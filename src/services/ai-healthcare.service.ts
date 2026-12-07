@@ -35,6 +35,7 @@ import { CLINIC_TIME_ZONE } from '@/server/services/appointment.service'
 import { todayIn } from '@/server/services/availability'
 import { addDaysIso, clinicDayStatus } from '@/lib/healthcare/today-status'
 import { appointmentsChanged } from '@/server/services/appointment-board.service'
+import { markFollowUpBooked, markFollowUpDeclined } from '@/server/services/follow-up.service'
 import {
   advance as advanceBookingFlow,
   isActiveWizard,
@@ -950,7 +951,7 @@ async function handleSlotBooking(options: {
   details: { patient_name?: string; patient_age?: string; reason_for_visit?: string; department?: string; department_id?: string; doctor_id?: string; doctor_name: string; date: string; time: string }
   contactId: string
   senderPhone?: string
-}): Promise<{ success: boolean; message: string; reason?: string }> {
+}): Promise<{ success: boolean; message: string; reason?: string; appointmentId?: string }> {
   const { tenantId, clinic, doctors, details, contactId, senderPhone } = options
   const doctor = (details.doctor_id && doctors.find((d) => d.id === details.doctor_id)) || matchDoctor(doctors, details.doctor_name, details.department)
   if (!doctor) {
@@ -978,6 +979,7 @@ async function handleSlotBooking(options: {
     const sent = (existing.remindersSent as Record<string, unknown> | null) ?? {}
     return {
       success: true,
+      appointmentId: existing.id,
       message: appointmentConfirmationText({
         clinicName: clinic.clinicName,
         patientName: existing.patientName || details.patient_name || null,
@@ -1028,6 +1030,7 @@ async function handleSlotBooking(options: {
     })
     return {
       success: true,
+      appointmentId: appt.id,
       message: appointmentConfirmationText({
         clinicName: clinic.clinicName,
         patientName: details.patient_name || null,
@@ -1240,6 +1243,7 @@ async function applyBookingFlowResult(o: {
         doctor_id: st.doctorId,
         doctor_name: st.doctorName ?? '',
         department_id: st.departmentId || undefined,
+        reason_for_visit: st.followUp ? 'Follow-up visit' : undefined,
         date: st.date!,
         time: st.time!,
       },
@@ -1249,6 +1253,10 @@ async function applyBookingFlowResult(o: {
     if (outcome.success) {
       await save(null, 'confirmed')
       appointmentsChanged(o.tenantId, { kind: 'created' })
+      // Booked from the clinic's follow-up invitation: the follow-up list shows it as booked.
+      if (st.followUp && outcome.appointmentId) {
+        await markFollowUpBooked(o.tenantId, st.followUp.id, outcome.appointmentId).catch((err: unknown) => log.warn('follow-up not marked booked', { err }))
+      }
       text = outcome.message
     } else {
       // Slot taken meanwhile: show fresh slots for the same date.
@@ -1263,6 +1271,9 @@ async function applyBookingFlowResult(o: {
     }
   } else if (result.kind === 'exit') {
     await save(null, 'idle')
+    if (result.followUpDeclined) {
+      await markFollowUpDeclined(o.tenantId, result.followUpDeclined).catch((err: unknown) => log.warn('follow-up decline not saved', { err }))
+    }
     text = result.text
   } else {
     await save(result.state, `wizard_${result.state.awaiting ?? 'open'}`)

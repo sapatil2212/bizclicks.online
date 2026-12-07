@@ -64,6 +64,21 @@ export interface WizardState {
   partOfDay?: PartOfDay;
   /** The booking was paused for a side question; the next reply may be "yes, continue". */
   paused?: boolean;
+  /**
+   * Started by the clinic to book a consultation's follow-up (see
+   * follow-up.service.ts): patient, doctor and date are already filled in,
+   * and picking a free time books it without a read-back.
+   */
+  followUp?: FollowUpLink;
+}
+
+export interface FollowUpLink {
+  /** ConsultationFollowUp.id */
+  id: string;
+  /** The invitation stays answerable until then (ms). */
+  expiresAt: number;
+  /** Sent as a template (outside the 24h window): the first reply, whatever it says, gets the free times. */
+  pending?: boolean;
 }
 
 export type PartOfDay = 'morning' | 'afternoon' | 'evening';
@@ -167,7 +182,8 @@ export interface UpcomingAppointment {
 export type FlowResult =
   /** `aside`: a side question asked in the same message, to be answered before `text`. */
   | { kind: 'reply'; text: string; state: WizardState; aside?: string }
-  | { kind: 'exit'; text: string }
+  /** `followUpDeclined`: the patient said no to the clinic's follow-up invitation (its id). */
+  | { kind: 'exit'; text: string; followUpDeclined?: string }
   /** Not about the booking — let the regular AI answer (state kept when given). */
   | { kind: 'release'; state?: WizardState }
   /** Book a new appointment — or move `state.targetId` when mode is 'reschedule'. */
@@ -217,6 +233,8 @@ export function isActiveWizard(v: unknown, now = Date.now()): v is WizardState {
   if (!v || typeof v !== 'object') return false;
   const s = v as Partial<WizardState>;
   if (s.flow !== 'wizard' || typeof s.updatedAt !== 'number') return false;
+  // A follow-up invitation waits for the patient until it expires (they may answer the next day).
+  if (s.followUp && typeof s.followUp.expiresAt === 'number' && now < s.followUp.expiresAt) return true;
   const ttl = s.reminders ? REMINDED_WIZARD_TTL_MS : WIZARD_TTL_MS;
   return now - s.updatedAt < ttl;
 }
@@ -719,6 +737,10 @@ export function extractRules(raw: string, ctx: { today: string; departments: Flo
 const onDay = (d: string) => (/^(today|tomorrow)\b/.test(d) ? d : `on ${d}`);
 
 const T = {
+  followUpDeclined: {
+    en: "No problem 🙏 We won't book the follow-up for now. If you'd like it later, just message us here.",
+    hi: 'Koi baat nahi 🙏 Abhi follow-up book nahi karte. Baad mein chahiye to yahin message kar dijiye.',
+  },
   askBoth: { en: 'Sure! 😊 Could you please tell me the patient\'s *name* and *age*?', hi: 'Ji zaroor! 😊 Patient ka *naam* aur *umar* bata dijiye.' },
   askName: { en: "May I have the patient's *full name*, please?", hi: 'Patient ka *poora naam* bata dijiye.' },
   askAge: { en: (n: string) => `Thanks${n ? ` ${n}` : ''}! And the patient's *age*?`, hi: (n: string) => `Shukriya${n ? ` ${n}` : ''}! Patient ki *umar* kitni hai?` },
@@ -1177,11 +1199,16 @@ async function respondFrom(s: WizardState, ctx: Ctx, data: FlowData, opener: str
   let lead = `${opener}${auto}`;
   // A chosen time that is still free → read everything back and ask for a
   // clear "yes" before booking (the booking engine checks the slot again then).
-  const confirm = (time: string, extra = ''): FlowResult => ({
-    kind: 'reply',
-    text: `${lead}${extra}${confirmText(s, doc, dayLabel(s.date!, data.today, L), time)}`,
-    state: { ...s, time, wantedTime: undefined, awaiting: 'confirm_booking', options: [] },
-  });
+  // A clinic's follow-up invitation already names the patient, doctor and
+  // day, so picking a time is the answer: it books straight away.
+  const confirm = (time: string, extra = ''): FlowResult =>
+    s.followUp && s.mode !== 'reschedule' && s.mode !== 'cancel'
+      ? { kind: 'book', state: { ...s, time, wantedTime: undefined, awaiting: undefined, options: [], invalid: 0 } }
+      : {
+          kind: 'reply',
+          text: `${lead}${extra}${confirmText(s, doc, dayLabel(s.date!, data.today, L), time)}`,
+          state: { ...s, time, wantedTime: undefined, awaiting: 'confirm_booking', options: [] },
+        };
   if (s.wantedTime) {
     const hadMeridiem = !s.wantedTime.endsWith('?');
     const wanted = s.wantedTime.replace('?', '');
@@ -1509,6 +1536,19 @@ export async function advance(state: WizardState, input: string, data: FlowData,
   // The patient is back: the reminder cycle ends with this reply.
   const s: WizardState = { ...state, updatedAt: now, lang: detectLang(raw, state.lang), reminders: undefined, remindedAt: undefined, reminderFor: undefined, paused: undefined };
 
+  // First reply to a follow-up invitation sent as a template ("Hi", "ok", "yes"):
+  // show the free times. A reply that already names a day or time goes on below.
+  if (state.followUp?.pending) {
+    s.followUp = { ...state.followUp, pending: false };
+    if (NO_AFTER_REMINDER.test(raw) || NO_AFTER_REMINDER_NATIVE.test(raw)) {
+      return { kind: 'exit', text: T.followUpDeclined[s.lang], followUpDeclined: state.followUp.id };
+    }
+    const ctx = await loadCtx(data);
+    const ex = extractRules(raw, { today: data.today, departments: ctx.departments, doctors: ctx.doctors, awaiting: 'time' });
+    const names = Boolean(ex.date || ex.time || ex.partOfDay || ex.unavailable?.length || ex.notBefore || ex.noneSuit || ex.doctor || ex.stop);
+    if (!names && !isCancel(raw.toLowerCase())) return respond({ ...s, invalid: 0 }, ctx, data, '', false);
+  }
+
   if ((afterReminder || resumed) && s.awaiting !== 'appointment' && s.awaiting !== 'confirm_cancel') {
     // "Yes" to "shall we continue?" → ask the pending question again; "no" → stop.
     if (NO_AFTER_REMINDER.test(raw) || NO_AFTER_REMINDER_NATIVE.test(raw)) {
@@ -1540,7 +1580,10 @@ export async function advance(state: WizardState, input: string, data: FlowData,
   const ctx = await loadCtx(data);
   const ex = await extractAll(raw, s, ctx, data, false);
   if (booking && ex.intents?.includes('CANCEL_APPOINTMENT')) return cancelDuringBooking(s, data);
-  if (ex.stop) return { kind: 'exit', text: s.mode === 'reschedule' ? T.keepAppt[s.lang] : T.cancelled[s.lang] };
+  if (ex.stop) {
+    if (s.followUp && booking) return { kind: 'exit', text: T.followUpDeclined[s.lang], followUpDeclined: s.followUp.id };
+    return { kind: 'exit', text: s.mode === 'reschedule' ? T.keepAppt[s.lang] : T.cancelled[s.lang] };
+  }
   const { learned, note, skipped } = apply(s, ex, ctx, data.today);
 
   if (!learned && !note && s.awaiting === 'confirm_booking' && s.time) {

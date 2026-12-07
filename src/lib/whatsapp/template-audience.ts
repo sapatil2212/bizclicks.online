@@ -50,6 +50,7 @@ const EVENT_AUDIENCE: Record<string, Audience> = {
   prescription: 'healthcare',
   doctor_ready: 'healthcare',
   queue_status: 'healthcare',
+  followup_invite: 'healthcare',
   member_welcome: 'fitness',
 };
 

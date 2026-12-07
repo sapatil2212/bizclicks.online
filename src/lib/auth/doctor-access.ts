@@ -96,6 +96,9 @@ export const DOCTOR_API_RULES: readonly ApiRule[] = [
   api(`healthcare/consultations/${ID}`, 'GET', 'PATCH', 'PUT', 'DELETE'),
   api(`healthcare/consultations/${ID}/(extract|finalize|reopen|suggest|transcribe)`, 'POST'),
   api(`healthcare/consultations/${ID}/pdf`, 'GET'),
+  // Follow-ups of their own consultations: close / reopen, book now, invite on WhatsApp.
+  api(`healthcare/follow-ups/${ID}`, 'GET'),
+  api(`healthcare/follow-ups/${ID}/(close|reopen|book|invite)`, 'POST'),
   api(`healthcare/prescriptions/${ID}/pdf`, 'GET'),
   api(`healthcare/prescriptions/${ID}/send`, 'POST'),
   api('healthcare/medicines', 'GET', 'POST'),

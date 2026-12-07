@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { CalendarClock, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Eye, FileClock, FileText, Loader2, Pencil, Play, Search, Stethoscope, Timer, Trash2, X, BellRing } from 'lucide-react';
+import { CalendarClock, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, FileClock, FileText, Loader2, Pencil, Play, Search, Stethoscope, Timer, Trash2, X, BellRing } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { api } from '@/lib/campaigns/api';
 import { getSocket } from '@/lib/socket';
 import { useAuth } from '@/hooks/use-auth';
 import { ConsultationQueueStrip } from '@/components/live-queue/consultation-queue-strip';
+import { FollowUpsPanel, type FollowUpItem } from '@/components/consultation/follow-ups-panel';
 
 type Tab = 'today' | 'upcoming' | 'waiting' | 'in_progress' | 'completed' | 'all';
 interface Row {
@@ -33,7 +34,8 @@ interface Queue {
   items: Row[];
   pagination: { page: number; pageSize: number; total: number; totalPages: number };
   stats: { today: number; pending: number; inProgress: number; completed: number; pendingReview: number; avgMinutes: number | null };
-  followUps: Array<{ consultationId: string; contactId: string; name: string; phone: string | null; doctor: string | null; date: string | null; overdue: boolean }>;
+  followUps: FollowUpItem[];
+  closedFollowUps: FollowUpItem[];
   doctors: Array<{ id: string; name: string }>;
   departments: Array<{ id: string; name: string }>;
   today: string;
@@ -316,21 +318,7 @@ export default function ConsultationsPage() {
 
       <ConsultationQueueStrip />
 
-      {data && data.followUps.length > 0 && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-3.5 py-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold"><ClipboardCheck className="size-3.5 text-amber-600" /> Follow-ups due ({data.followUps.length})</p>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {data.followUps.map((f) => (
-              <li key={f.consultationId}>
-                <button type="button" onClick={() => router.push(`/healthcare/patients/${f.contactId}`)} className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-colors hover:bg-background ${f.overdue ? 'border-rose-500/50 text-rose-700 dark:text-rose-400' : 'border-amber-500/50'}`}>
-                  {f.name} · {f.date ? fmtDate(f.date) : ''}{f.overdue ? ' (overdue)' : ''}{f.doctor ? ` · ${f.doctor}` : ''}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-[11px] text-muted-foreground">Patients without a later appointment. Book their follow-up from Appointments → New appointment.</p>
-        </div>
-      )}
+      {data && <FollowUpsPanel items={data.followUps} closed={data.closedFollowUps ?? []} onChanged={load} onPatient={(id) => router.push(`/healthcare/patients/${id}`)} />}
 
       {/* Tabs + filters */}
       <div className="flex flex-wrap items-center gap-2">

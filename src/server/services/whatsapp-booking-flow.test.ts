@@ -667,3 +667,71 @@ describe('the reported chat: fee question, then "appointment cancel karaychi ahe
     expect((await advance(paused.last.state, 'appointment cancel karaychi ahe', d)).kind).toBe('exit');
   });
 });
+
+// ── clinic follow-up invitations ─────────────────────────────────────
+
+describe('follow-up invitation (started by the clinic)', () => {
+  const now = Date.parse('2026-11-19T06:00:00Z');
+  const invited = (over: Partial<WizardState> = {}): WizardState => ({
+    flow: 'wizard',
+    updatedAt: now,
+    invalid: 0,
+    lang: 'en',
+    mode: 'book',
+    name: 'Kalpesh Shah',
+    age: '42',
+    doctorId: 'doc-minal',
+    doctorName: 'Dr. Minal Patil',
+    departmentId: 'd-skin',
+    date: '2026-11-20',
+    awaiting: 'time',
+    options: ['10:00', '10:30', '17:00', '17:30'],
+    followUp: { id: 'fu-1', expiresAt: now + 48 * 3600_000 },
+    ...over,
+  });
+
+  it('books straight away when the patient taps a time in the list (no read-back)', async () => {
+    const r = await advance(invited(), '10:30 AM', data(), now + 60_000);
+    expect(r.kind).toBe('book');
+    if (r.kind === 'book') expect(r.state).toMatchObject({ date: '2026-11-20', time: '10:30', doctorId: 'doc-minal', followUp: { id: 'fu-1' } });
+  });
+
+  it('a slot taken meanwhile gets the remaining times (no booking)', async () => {
+    const r = await advance(invited(), '10:30 AM', data({}, { '2026-11-20': ['10:00', '17:00'] }), now + 60_000);
+    const text = reply(r).text;
+    expect(text).toMatch(/10:30 AM isn't available/);
+    expect(reply(r).state.options).toEqual(['10:00', '17:00']);
+    expect(reply(r).state.followUp?.id).toBe('fu-1');
+  });
+
+  it('another day: shows that day\'s free times with the same doctor', async () => {
+    const r = reply(await advance(invited(), 'can I come on 23 nov instead?', data(), now + 60_000));
+    expect(r.state.date).toBe('2026-11-23');
+    expect(r.state.doctorId).toBe('doc-minal');
+    expect(r.state.awaiting).toBe('time');
+  });
+
+  it('after a template invitation, the first reply (any text) gets the free times', async () => {
+    const r = reply(await advance(invited({ awaiting: undefined, options: [], followUp: { id: 'fu-1', expiresAt: now + 48 * 3600_000, pending: true } }), 'Hi', data(), now + 60_000));
+    expect(r.state.awaiting).toBe('time');
+    expect(r.text).toMatch(/10:00 AM/);
+    expect(r.state.followUp?.pending).toBe(false);
+  });
+
+  it('"no" to a template invitation closes it as declined', async () => {
+    const r = await advance(invited({ awaiting: undefined, options: [], followUp: { id: 'fu-1', expiresAt: now + 48 * 3600_000, pending: true } }), 'no', data(), now + 60_000);
+    expect(r).toMatchObject({ kind: 'exit', followUpDeclined: 'fu-1' });
+  });
+
+  it('stays answerable until the invitation expires (longer than a normal booking chat)', () => {
+    const s = invited();
+    expect(isActiveWizard(s, now + WIZARD_TTL_MS + 3600_000)).toBe(true);
+    expect(isActiveWizard(s, now + 49 * 3600_000)).toBe(false);
+    expect(isActiveWizard({ ...s, followUp: undefined }, now + WIZARD_TTL_MS + 60_000)).toBe(false);
+  });
+
+  it('a normal booking still asks for a clear yes before booking', async () => {
+    const r = await advance(invited({ followUp: undefined }), '10:30 AM', data(), now + 60_000);
+    expect(reply(r).state.awaiting).toBe('confirm_booking');
+  });
+});

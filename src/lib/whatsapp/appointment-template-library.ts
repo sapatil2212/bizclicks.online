@@ -30,7 +30,7 @@ export function libraryVersionFor(event: string): number {
   return EVENT_VERSION[event as TemplateEvent] ?? 1;
 }
 
-export const TEMPLATE_EVENTS = ['confirmation', 'token_confirmation', 'reminder', 'doctor_ready', 'reinstated', 'cancelled', 'rescheduled', 'no_show', 'completed', 'prescription', 'member_welcome', 'queue_status'] as const;
+export const TEMPLATE_EVENTS = ['confirmation', 'token_confirmation', 'reminder', 'doctor_ready', 'reinstated', 'cancelled', 'rescheduled', 'no_show', 'completed', 'prescription', 'member_welcome', 'queue_status', 'followup_invite'] as const;
 export type TemplateEvent = (typeof TEMPLATE_EVENTS)[number];
 
 export const VERTICALS = ['clinic', 'dental', 'hospital', 'gym', 'salon', 'hotel', 'other'] as const;
@@ -116,6 +116,7 @@ export const TEMPLATE_KEYS: Record<TemplateEvent, string> = {
   no_show: 'appointment_missed',
   member_welcome: 'gym_membership_activated',
   queue_status: 'appointment_live_queue_status',
+  followup_invite: 'appointment_follow_up_due',
 };
 
 export const EVENT_LABEL: Record<TemplateEvent, string> = {
@@ -131,6 +132,7 @@ export const EVENT_LABEL: Record<TemplateEvent, string> = {
   no_show: 'Missed appointment (no-show)',
   member_welcome: 'Membership activated (welcome)',
   queue_status: 'Live queue status link',
+  followup_invite: 'Follow-up visit due (pick a time)',
 };
 
 interface Terms {
@@ -287,6 +289,18 @@ The page shows the number being seen now and how many patients are ahead of you.
         variables: vars(t, ['customer_name', 'business_name', 'appointment_date', 'token_number', 'appointment_time']),
         buttons: [{ type: 'URL', text: 'View live queue', path: QUEUE_BUTTON_PATH, source: 'queue_link_key', example: QUEUE_KEY_EXAMPLE }],
       };
+    case 'followup_invite':
+      return {
+        ...base,
+        title: 'Follow-up visit due',
+        description: 'Healthcare: sent when the clinic invites a patient to book the follow-up visit the doctor advised. The patient replies and picks a free time in the chat.',
+        bodyText: `Hello {{1}},
+
+{{2}} advised a follow-up visit at {{3}} around {{4}}.
+
+Reply to this message and we will send you the available times for that day, so you can pick one and we book it for you.`,
+        variables: vars(t, ['customer_name', 'doctor_name', 'business_name', 'appointment_date']),
+      };
     case 'prescription':
       return {
         ...base,
@@ -307,7 +321,7 @@ export const FITNESS_VERTICALS: readonly Vertical[] = ['gym'];
 
 /** The predefined collection for a vertical (one template per lifecycle event). */
 export function libraryFor(vertical: Vertical): LibraryTemplate[] {
-  const healthcareOnly: TemplateEvent[] = ['token_confirmation', 'prescription', 'queue_status'];
+  const healthcareOnly: TemplateEvent[] = ['token_confirmation', 'prescription', 'queue_status', 'followup_invite'];
   const fitnessOnly: TemplateEvent[] = ['member_welcome'];
   return TEMPLATE_EVENTS.filter((e) => (!healthcareOnly.includes(e) || TOKEN_VERTICALS.includes(vertical)) && (!fitnessOnly.includes(e) || FITNESS_VERTICALS.includes(vertical))).map((e) => build(vertical, e));
 }

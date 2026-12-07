@@ -38,6 +38,7 @@ import { CLINIC_TIME_ZONE } from './appointment.service';
 import { appointmentsChanged } from './appointment-board.service';
 import { todayIn } from './availability';
 import { bookingRef } from './booking-notify';
+import { listFollowUps } from './follow-up.service';
 import { renderPrescriptionPdf, type RxImages, type RxSnapshot } from './prescription-pdf';
 
 // ── access control ───────────────────────────────────────────────────
@@ -231,19 +232,10 @@ export async function consultationQueue(db: TenantDb, q: z.infer<typeof queueQue
     db.doctor.findMany({ where: { clinicId: clinic.id }, select: { id: true, doctorName: true }, orderBy: { doctorName: 'asc' } }),
     db.clinicDepartment.findMany({ where: { clinicId: clinic.id, isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     db.appointment.findMany({ where: { clinicId: clinic.id, appointmentDate: todayDate, status: { not: 'cancelled' } }, select: { status: true, appointmentDate: true, consultation: { select: { status: true, durationSec: true } } } }),
-    db.consultation.findMany({
-      where: { status: 'completed', followUpDate: { gte: new Date(Date.parse(`${today}T00:00:00Z`) - 3 * 864e5), lte: new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 864e5) } },
-      select: { id: true, followUpDate: true, contactId: true, completedAt: true, contact: { select: { name: true, phone: true } }, doctor: { select: { doctorName: true } } },
-      orderBy: { followUpDate: 'asc' },
-      take: 20,
-    }),
+    // Due / invited / booked today (and recently closed), per follow-up-service rules.
+    // A follow-up problem (e.g. its table not migrated yet) must not take the queue down.
+    listFollowUps(db).catch(() => ({ items: [], closed: [] })),
   ]);
-
-  // A follow-up is "due" unless the patient already booked after the consultation.
-  const later = followUps.length
-    ? await db.appointment.findMany({ where: { contactId: { in: followUps.map((f) => f.contactId) }, status: 'scheduled', appointmentDate: { gte: todayDate } }, select: { contactId: true } })
-    : [];
-  const booked = new Set(later.map((l) => l.contactId));
 
   const pendingReview = await db.prescription.count({ where: { status: 'draft', consultation: { status: 'in_progress' } } });
   const durations = todayRows.map((r) => r.consultation?.durationSec).filter((d): d is number => typeof d === 'number');
@@ -281,9 +273,8 @@ export async function consultationQueue(db: TenantDb, q: z.infer<typeof queueQue
       pendingReview,
       avgMinutes: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length / 60) : null,
     },
-    followUps: followUps
-      .filter((f) => !booked.has(f.contactId))
-      .map((f) => ({ consultationId: f.id, contactId: f.contactId, name: f.contact?.name ?? 'Patient', phone: f.contact?.phone ?? null, doctor: f.doctor?.doctorName ?? null, date: f.followUpDate ? dateOnly(f.followUpDate) : null, overdue: Boolean(f.followUpDate && dateOnly(f.followUpDate) < today) })),
+    followUps: followUps.items,
+    closedFollowUps: followUps.closed,
     doctors: doctors.map((d) => ({ id: d.id, name: d.doctorName })),
     departments,
     today,

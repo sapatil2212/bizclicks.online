@@ -1453,6 +1453,46 @@ model Consultation {
 
   transcripts  ConsultationTranscript[]
   prescription Prescription?
+  followUp     ConsultationFollowUp?
+
+  @@index([tenantId, status])
+  @@index([contactId])
+  @@index([doctorId])
+}
+
+/// What happened to a consultation's follow-up date (Consultation.followUpDate).
+/// No row means the follow-up is simply due. A row whose dueDate no longer
+/// matches the consultation's follow-up date is stale and read as due.
+model ConsultationFollowUp {
+  id              String       @id @default(uuid())
+  tenantId        String
+  clinicId        String
+  consultationId  String       @unique
+  consultation    Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  contactId       String
+  doctorId        String?
+  dueDate         DateTime     @db.Date
+  status          String       @default("due") @db.VarChar(20) // due | invited | booked | closed
+  // WhatsApp invitation (patient picks a slot in the chat)
+  invitedAt       DateTime?
+  invitedBy       String?
+  inviteChannel   String?      @db.VarChar(20) // list | text | template
+  inviteDate      DateTime?    @db.Date // the day whose slots were offered
+  inviteExpiresAt DateTime?
+  reminderSentAt  DateTime?
+  // Booking
+  appointmentId   String?
+  bookedAt        DateTime?
+  bookedVia       String?      @db.VarChar(20) // staff | whatsapp
+  bookedBy        String?
+  // Closed by staff (or declined by the patient on WhatsApp)
+  closedReason    String?      @db.VarChar(40)
+  closedNote      String?      @db.VarChar(500)
+  closedBy        String?
+  closedVia       String?      @db.VarChar(20) // staff | whatsapp
+  closedAt        DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   @@index([tenantId, status])
   @@index([contactId])

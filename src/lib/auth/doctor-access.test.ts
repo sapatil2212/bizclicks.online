@@ -76,3 +76,16 @@ describe('doctor APIs', () => {
     expect(isDoctorApiAllowed('GET', '/api/healthcare/live-queue-admin')).toBe(false);
   });
 });
+
+describe('doctor APIs — follow-ups', () => {
+  const id = '33333333-3333-4333-8333-333333333333';
+  it('opens the follow-up actions of the Consultations page', () => {
+    expect(isDoctorApiAllowed('GET', `/api/healthcare/follow-ups/${id}`)).toBe(true);
+    for (const a of ['close', 'reopen', 'book', 'invite']) expect(isDoctorApiAllowed('POST', `/api/healthcare/follow-ups/${id}/${a}`)).toBe(true);
+  });
+  it('nothing else under follow-ups', () => {
+    expect(isDoctorApiAllowed('DELETE', `/api/healthcare/follow-ups/${id}`)).toBe(false);
+    expect(isDoctorApiAllowed('POST', `/api/healthcare/follow-ups/${id}/delete`)).toBe(false);
+    expect(isDoctorApiAllowed('GET', '/api/healthcare/follow-ups')).toBe(false);
+  });
+});

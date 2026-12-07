@@ -52,6 +52,7 @@ export const DOCTOR_RULES: Readonly<Record<string, DoctorRule>> = {
   Appointment: { where: (d) => ({ doctorId: d }), doctorField: 'doctorId' },
   Consultation: { where: (d) => ({ doctorId: d }), doctorField: 'doctorId' },
   Prescription: { where: (d) => ({ doctorId: d }), doctorField: 'doctorId' },
+  ConsultationFollowUp: { where: (d) => ({ doctorId: d }), doctorField: 'doctorId' },
   PrescriptionTemplate: {
     where: (d) => ({ doctorId: d }),
     // Clinic-wide templates (no doctor) are shared shortcuts: readable, not editable.

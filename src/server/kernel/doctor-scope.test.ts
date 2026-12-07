@@ -124,3 +124,16 @@ describe('assertRouteAllowedFor', () => {
     expect(() => assertRouteAllowedFor(doctor, 'DELETE', `/api/healthcare/appointments/board/${OTHER}`)).toThrow(ForbiddenError);
   });
 });
+
+describe('doctor scope — consultation follow-ups', () => {
+  it('reads only the doctor\'s own follow-ups', async () => {
+    const args = await rule('ConsultationFollowUp', 'findMany', { where: { status: 'invited' } });
+    expect(args).toEqual({ where: { status: 'invited', AND: [{ doctorId: ME }] } });
+  });
+
+  it('cannot write a follow-up for another doctor; upserts are narrowed to the doctor', async () => {
+    await expect(rule('ConsultationFollowUp', 'upsert', { where: { consultationId: 'c' }, create: { doctorId: OTHER }, update: {} })).rejects.toBeInstanceOf(ForbiddenError);
+    const args = await rule('ConsultationFollowUp', 'upsert', { where: { consultationId: 'c' }, create: { doctorId: ME, status: 'closed' }, update: { status: 'closed' } });
+    expect(args.where).toEqual({ consultationId: 'c', AND: [{ doctorId: ME }] });
+  });
+});
