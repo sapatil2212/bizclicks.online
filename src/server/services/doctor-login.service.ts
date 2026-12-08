@@ -355,3 +355,66 @@ export async function removeDoctorLogin(db: TenantDb, ctx: AuthContext, doctorId
   log.info('doctor login removed', { doctorId, by: ctx.userId });
   return { removed: true };
 }
+
+// ── direct create (admin sets password, no OTP) ───────────────────────
+
+export const directCreateSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.').max(191),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
+});
+
+/** Admin sets credentials directly during doctor registration — no OTP required. */
+export async function createDoctorLoginDirect(
+  db: TenantDb,
+  ctx: AuthContext,
+  doctorId: string,
+  body: z.infer<typeof directCreateSchema>,
+  deps: DoctorLoginDeps = defaultDeps,
+) {
+  assertCanManageDoctorLogins(ctx);
+  const email = normalizeEmail(body.email);
+  if (!z.string().email().safeParse(email).success)
+    throw new ValidationError('Enter a valid email address.', { details: { field: 'email' } });
+  const doctor = await loadDoctor(db, doctorId);
+  if (doctor.userId) throw new ConflictError(`${drName(doctor.doctorName)} already has a login.`);
+  if (await deps.users.findByEmail(email))
+    throw new ConflictError('An account with this email already exists. Use a different email.', { details: { field: 'email' } });
+
+  const owner = await db.profile.findFirst({ where: { userId: ctx.userId }, select: { businessName: true, businessType: true } });
+  const passwordHash = await deps.hash(body.password);
+  const user = await deps.users.createDoctorUser({
+    email,
+    passwordHash,
+    tenantId: ctx.tenantId,
+    fullName: drName(doctor.doctorName),
+    phone: '',
+    businessName: owner?.businessName ?? doctor.clinic.clinicName,
+    businessType: owner?.businessType ?? 'healthcare',
+  });
+
+  // Link only if still unlinked — race-safe.
+  const linked = await db.doctor.updateMany({ where: { id: doctorId, userId: null }, data: { userId: user.id } });
+  if (linked.count !== 1) {
+    await deps.users.deleteUser(user.id);
+    throw new ConflictError(`${drName(doctor.doctorName)} already has a login.`);
+  }
+  await db.doctorDetail.upsert({ where: { doctorId }, create: { doctorId, email }, update: { email } });
+
+  let emailed = true;
+  try {
+    await deps.emailCredentials({ to: email, doctorName: drName(doctor.doctorName), clinicName: doctor.clinic.clinicName, password: body.password, loginUrl: deps.loginUrl() });
+  } catch (error) {
+    emailed = false;
+    log.warn('doctor credentials email failed (direct)', { doctorId, err: error });
+  }
+
+  await notifyAdmins(db, ctx.tenantId, {
+    type: 'doctor_login_created',
+    title: `Login created for ${drName(doctor.doctorName)}`,
+    body: `${email} · set by admin`,
+    href: '/healthcare/setup',
+    actorUserId: ctx.userId,
+  });
+  log.info('doctor login created (direct)', { doctorId, by: ctx.userId, emailed });
+  return { email, emailed, temporaryPassword: emailed ? undefined : body.password };
+}

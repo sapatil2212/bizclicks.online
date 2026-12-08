@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { CalendarClock, CalendarOff, Eye, Languages, Mail, Pencil, Phone, Plus, Search, Trash2, UserRound } from 'lucide-react';
 
@@ -41,6 +42,7 @@ function DayDots({ d }: { d: DirectoryDoctor }) {
 
 /** Clinic setup → Doctors: directory with per-doctor weekly schedules. */
 export function DoctorsDirectory({ onCountChange }: { onCountChange?: (n: number) => void }) {
+  const router = useRouter();
   const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,7 +103,7 @@ export function DoctorsDirectory({ onCountChange }: { onCountChange?: (n: number
             {unassigned > 0 && <option value="_none">No department ({unassigned})</option>}
           </select>
         )}
-        <Button size="sm" className="gap-1.5" onClick={() => setModal({ open: true, doctor: null })}>
+        <Button size="sm" className="gap-1.5" onClick={() => router.push('/healthcare/doctors/add')}>
           <Plus className="size-3.5" /> Add doctor
         </Button>
       </div>
@@ -119,7 +121,7 @@ export function DoctorsDirectory({ onCountChange }: { onCountChange?: (n: number
           <UserRound className="mx-auto mb-2 size-8 text-muted-foreground/50" />
           <p className="text-[13px] font-medium">No doctors yet</p>
           <p className="mx-auto mt-0.5 max-w-sm text-xs text-muted-foreground">Add each doctor with their departments and weekly availability. Booking slots are generated from these schedules.</p>
-          <Button size="sm" className="mt-3 gap-1.5" onClick={() => setModal({ open: true, doctor: null })}><Plus className="size-3.5" /> Add your first doctor</Button>
+          <Button size="sm" className="mt-3 gap-1.5" onClick={() => router.push('/healthcare/doctors/add')}><Plus className="size-3.5" /> Add your first doctor</Button>
         </div>
       ) : shown.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-[13px] text-muted-foreground">No doctors match your search.</p>
