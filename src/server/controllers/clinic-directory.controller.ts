@@ -107,6 +107,7 @@ function toDoctor(d: NonNullable<DoctorRow>) {
   const sum = summarize(schedule);
   return {
     id: d.id,
+    userId: d.userId ?? null,
     name: d.doctorName,
     photoUrl: d.profilePhoto,
     qualification: d.qualification,

@@ -29,6 +29,7 @@ export interface Department {
 
 export interface DirectoryDoctor {
   id: string;
+  userId: string | null;
   name: string;
   photoUrl: string | null;
   qualification: string | null;

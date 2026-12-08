@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { defaultSchedule, describeDay, summarize, validateSchedule, WEEKDAYS, type WeeklySchedule } from '@/lib/healthcare/schedule';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/use-auth';
 import { DoctorLoginAccess } from './doctor-login-access';
 import { ScheduleEditor } from './schedule-editor';
 import { api, type Department, type DirectoryDoctor } from './api';
@@ -80,6 +81,7 @@ export function DoctorFormModal({
   onClose: () => void;
   onSaved: (d: DirectoryDoctor) => void;
 }) {
+  const { user, refreshProfile } = useAuth();
   const [form, setForm] = useState<FormState>(() => initial(doctor));
   const [step, setStep] = useState(0);
   const [leaveDraft, setLeaveDraft] = useState({ date: '', reason: '' });
@@ -205,6 +207,24 @@ export function DoctorFormModal({
         ? await api<DirectoryDoctor>(`/api/healthcare/doctors/${doctor.id}`, { method: 'PATCH', json: payload })
         : await api<DirectoryDoctor>('/api/healthcare/doctors', { method: 'POST', json: payload });
       toast.success(doctor ? 'Doctor updated.' : 'Doctor added.');
+
+      // Sync the navbar avatar when the logged-in user is editing their own doctor profile.
+      const photoChanged = form.photoUrl.trim() !== (doctor?.photoUrl ?? '');
+      const isOwnProfile = doctor?.userId != null && user?.id != null && doctor.userId === user.id;
+      if (doctor && photoChanged && isOwnProfile) {
+        try {
+          await fetch('/api/auth/account', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ avatarUrl: form.photoUrl.trim() || null }),
+            credentials: 'include',
+          });
+          await refreshProfile();
+        } catch {
+          // Non-critical: the doctor record was saved; the navbar will sync on next login.
+        }
+      }
+
       onSaved(saved);
     } catch (e) {
       toast.error((e as Error).message);
