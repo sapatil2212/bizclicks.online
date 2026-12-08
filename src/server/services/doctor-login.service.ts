@@ -14,7 +14,7 @@
  * at any time; that deletes the account and ends its sessions.
  */
 
-import { randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 import { z } from 'zod';
 
@@ -356,6 +356,26 @@ export async function removeDoctorLogin(db: TenantDb, ctx: AuthContext, doctorId
   return { removed: true };
 }
 
+// ── process-wide password-reset OTP store ────────────────────────────
+
+interface ResetEntry {
+  hash: string;
+  salt: string;
+  expiresAt: number;
+  attempts: number;
+}
+
+const globalResetStore = globalThis as unknown as { __pwdResetOtpStore?: Map<string, ResetEntry> };
+
+/** Process-wide OTP store for password-reset codes, keyed by doctorId. */
+export function passwordResetOtpStore(): Map<string, ResetEntry> {
+  return (globalResetStore.__pwdResetOtpStore ??= new Map<string, ResetEntry>());
+}
+
+function hashResetCode(code: string, salt: string): string {
+  return createHash('sha256').update(`${salt}:${code}`).digest('hex');
+}
+
 // ── direct create (admin sets password, no OTP) ───────────────────────
 
 export const directCreateSchema = z.object({
@@ -417,4 +437,102 @@ export async function createDoctorLoginDirect(
   });
   log.info('doctor login created (direct)', { doctorId, by: ctx.userId, emailed });
   return { email, emailed, temporaryPassword: emailed ? undefined : body.password };
+}
+
+// ── password reset via email OTP ─────────────────────────────────────
+
+export const passwordResetSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters.').max(128),
+});
+
+/** Sends a 6-digit OTP to the doctor's registered email for a password reset. */
+export async function sendPasswordResetOtp(
+  db: TenantDb,
+  ctx: AuthContext,
+  doctorId: string,
+  deps: DoctorLoginDeps = defaultDeps,
+): Promise<{ sentTo: string; expiresAt: string }> {
+  assertCanManageDoctorLogins(ctx);
+  const doctor = await loadDoctor(db, doctorId);
+  if (!doctor.userId) throw new NotFoundError('Doctor login');
+  const user = await deps.users.findUser(doctor.userId);
+  if (!user) throw new NotFoundError('Doctor user');
+
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const salt = randomBytes(8).toString('hex');
+  const hash = hashResetCode(code, salt);
+  const store = passwordResetOtpStore();
+  store.set(doctorId, { hash, salt, expiresAt: Date.now() + 10 * 60_000, attempts: 0 });
+
+  const clinicName = doctor.clinic.clinicName;
+  await sendSystemEmail({
+    to: user.email,
+    subject: `Your password reset code — ${clinicName}`,
+    text: `Your password reset code for ${clinicName} is: ${code}\n\nThis code expires in 10 minutes. Do not share it with anyone.`,
+    html: emailLayout({
+      title: `Password reset — ${clinicName}`,
+      preview: `Your password reset code for ${clinicName}`,
+      contentHtml:
+        emailHeading('Password reset') +
+        emailSubtitle(`Use this code to reset the password for ${drName(doctor.doctorName)} on ${clinicName}.`) +
+        emailDetails([{ label: 'Reset code', value: code, highlight: true }]) +
+        emailNote('This code expires in 10 minutes. Do not share it with anyone.'),
+    }),
+  });
+
+  // Mask email: first char of local + *** + @ + first char of domain + *** + . + TLD
+  const atIdx = user.email.indexOf('@');
+  const local = atIdx > 0 ? user.email.slice(0, atIdx) : user.email;
+  const domain = atIdx >= 0 ? user.email.slice(atIdx + 1) : '';
+  const dotIdx = domain.lastIndexOf('.');
+  const tld = dotIdx >= 0 ? domain.slice(dotIdx + 1) : domain;
+  const maskedEmail = `${local.charAt(0)}***@${domain.charAt(0)}***.${tld}`;
+
+  log.info('password reset OTP sent', { doctorId, by: ctx.userId });
+  return { sentTo: maskedEmail, expiresAt: new Date(store.get(doctorId)!.expiresAt).toISOString() };
+}
+
+/** Verifies the reset OTP and updates the doctor's password. */
+export async function resetPasswordWithOtp(
+  db: TenantDb,
+  ctx: AuthContext,
+  doctorId: string,
+  body: z.infer<typeof passwordResetSchema>,
+  deps: DoctorLoginDeps = defaultDeps,
+): Promise<{ reset: true }> {
+  assertCanManageDoctorLogins(ctx);
+  const doctor = await loadDoctor(db, doctorId);
+  if (!doctor.userId) throw new NotFoundError('Doctor login');
+
+  const store = passwordResetOtpStore();
+  const entry = store.get(doctorId);
+  if (!entry || entry.expiresAt <= Date.now()) throw new ValidationError('No active reset code. Send a new OTP.');
+
+  const given = Buffer.from(hashResetCode(body.code, entry.salt), 'hex');
+  const expected = Buffer.from(entry.hash, 'hex');
+  const match = given.length === expected.length && timingSafeEqual(given, expected);
+
+  if (!match) {
+    entry.attempts += 1;
+    if (entry.attempts >= 5) {
+      store.delete(doctorId);
+      throw new ValidationError('Too many incorrect attempts. Request a new code.');
+    }
+    throw new ValidationError(`Incorrect code. ${5 - entry.attempts} attempt(s) left.`);
+  }
+
+  store.delete(doctorId);
+  const passwordHash = await deps.hash(body.newPassword);
+  await systemDb.user.update({ where: { id: doctor.userId }, data: { passwordHash } });
+  await deps.endSessions(doctor.userId);
+
+  await notifyAdmins(db, ctx.tenantId, {
+    type: 'doctor_login_created',
+    title: `Password reset for ${drName(doctor.doctorName)}`,
+    href: '/healthcare/setup',
+    actorUserId: ctx.userId,
+  });
+  log.info('doctor password reset', { doctorId, by: ctx.userId });
+  return { reset: true };
 }

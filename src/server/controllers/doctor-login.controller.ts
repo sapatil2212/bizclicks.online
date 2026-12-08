@@ -13,7 +13,7 @@
 import { z } from 'zod';
 
 import { createHandler, type AuthContext } from '../kernel';
-import { createDoctorLogin, createLoginSchema, getLoginStatus, loginTargetSchema, removeDoctorLogin, sendLoginOtp, createDoctorLoginDirect, directCreateSchema } from '../services/doctor-login.service';
+import { createDoctorLogin, createLoginSchema, getLoginStatus, loginTargetSchema, removeDoctorLogin, sendLoginOtp, createDoctorLoginDirect, directCreateSchema, sendPasswordResetOtp, resetPasswordWithOtp, passwordResetSchema } from '../services/doctor-login.service';
 
 const idParams = z.object({ id: z.string().uuid() });
 const loose = z.any();
@@ -71,5 +71,26 @@ export const doctorLoginController = {
     rateLimit: { limit: 20, windowMs: 10 * 60_000 },
     message: 'Doctor login created.',
     handle: ({ ctx, db, params, body }) => createDoctorLoginDirect(db, ctx as AuthContext, params.id, body),
+  }),
+
+  sendResetOtp: createHandler({
+    operation: 'doctors.login.reset.send',
+    auth: 'tenant',
+    params: idParams,
+    body: z.object({}),
+    response: loose,
+    rateLimit: { limit: 5, windowMs: 10 * 60_000 },
+    handle: ({ ctx, db, params }) => sendPasswordResetOtp(db, ctx as AuthContext, params.id),
+  }),
+
+  resetPassword: createHandler({
+    operation: 'doctors.login.reset.apply',
+    auth: 'tenant',
+    params: idParams,
+    body: passwordResetSchema,
+    response: loose,
+    rateLimit: { limit: 10, windowMs: 10 * 60_000 },
+    message: 'Password reset.',
+    handle: ({ ctx, db, params, body }) => resetPasswordWithOtp(db, ctx as AuthContext, params.id, body),
   }),
 };

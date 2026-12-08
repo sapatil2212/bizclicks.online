@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { BarChart2, FileText, Gift, Loader2, LogOut, Menu, Plug, Settings, ShieldCheck, UserPlus, Users, X } from "lucide-react";
+import { BarChart2, FileText, Gift, Loader2, LogOut, Menu, Plug, Settings, ShieldCheck, Stethoscope, UserPlus, Users, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/super-admin", label: "Overview", icon: BarChart2, title: "Overview" },
   { href: "/super-admin/new-users", label: "New users", icon: UserPlus, title: "New users" },
   { href: "/super-admin/users", label: "Users & tenants", icon: Users, title: "Users & tenants" },
+  { href: "/super-admin/doctors", label: "Doctors", icon: Stethoscope, title: "Doctors" },
   { href: "/super-admin/offers", label: "Offers", icon: Gift, title: "Offers" },
   { href: "/super-admin/integrations", label: "Integrations", icon: Plug, title: "Integrations" },
   { href: "/super-admin/cms", label: "CMS & content", icon: FileText, title: "CMS & content" },

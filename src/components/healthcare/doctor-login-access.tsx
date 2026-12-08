@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle2, Copy, KeyRound, Loader2, MailCheck, MessageCircle, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
+import { CheckCircle2, Copy, KeyRound, Loader2, MailCheck, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 
 import { OtpInput } from '@/components/auth/otp-input';
 import { Button } from '@/components/ui/button';
@@ -12,30 +12,50 @@ import { cn } from '@/lib/utils';
 import { api } from './api';
 
 interface LoginStatus { available: boolean; login: { email: string; createdAt: string } | null }
-interface OtpSent { sentTo: string; channel: 'template' | 'text'; expiresAt: string; resendAt: string }
 interface Created { email: string; emailed: boolean; temporaryPassword?: string }
+interface OtpSentReset { sentTo: string; expiresAt: string }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fieldCls = 'h-8 text-[13px] md:text-[13px]';
 const labelCls = 'text-[11px] font-medium text-muted-foreground';
 
-/**
- * "Login access" step of the doctor form: creates the doctor's own sign-in.
- * An OTP goes to the doctor's mobile on WhatsApp; the account is registered
- * only after the code is verified, and the credentials are emailed.
- */
-export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail, defaultPhone }: { doctorId: string | null; doctorName: string; defaultEmail: string; defaultPhone: string }) {
+function maskEmail(email: string): string {
+  const atIdx = email.indexOf('@');
+  if (atIdx < 1) return email;
+  const local = email.slice(0, atIdx);
+  const domain = email.slice(atIdx + 1);
+  const dotIdx = domain.lastIndexOf('.');
+  const tld = dotIdx >= 0 ? domain.slice(dotIdx + 1) : domain;
+  const domainFirst = domain.charAt(0);
+  return `${local.charAt(0)}***@${domainFirst}***.${tld}`;
+}
+
+export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doctorId: string | null; doctorName: string; defaultEmail: string; defaultPhone: string }) {
   const [status, setStatus] = useState<LoginStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [email, setEmail] = useState(defaultEmail);
-  const [phone, setPhone] = useState(defaultPhone);
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState<OtpSent | null>(null);
-  const [busy, setBusy] = useState<'send' | 'verify' | 'remove' | null>(null);
-  const [error, setError] = useState<{ field?: string; message: string } | null>(null);
-  const [created, setCreated] = useState<Created | null>(null);
+
+  // Create-flow state
+  const [useDifferentEmail, setUseDifferentEmail] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [createBusy, setCreateBusy] = useState(false);
+
+  // Active-panel state
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [created, setCreated] = useState<Created | null>(null);
+
+  // Reset-password state
+  const [showReset, setShowReset] = useState(false);
+  const [resetStep, setResetStep] = useState<'send' | 'verify'>('send');
+  const [resetSent, setResetSent] = useState<OtpSentReset | null>(null);
+  const [resetCode, setResetCode] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!doctorId) return;
@@ -51,24 +71,18 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail, defaultP
     void load();
   }, [load]);
 
-  // Ticks the resend countdown while a code is out.
-  useEffect(() => {
-    if (!sent) return;
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, [sent]);
-
   if (!doctorId) {
     return (
-      <Notice icon={KeyRound} title="Add the doctor first">
-        Save this doctor, then open <b>Edit → Login access</b> to give {doctorName || 'them'} their own sign-in.
+      <Notice icon={KeyRound} title="Save the doctor first">
+        Save this doctor first, then open <b>Edit → Login access</b> to create credentials.
       </Notice>
     );
   }
   if (loadError) {
     return (
       <Notice icon={ShieldAlert} tone="warn" title="Could not load login access">
-        {loadError} <button type="button" className="font-medium text-primary hover:underline" onClick={() => void load()}>Retry</button>
+        {loadError}{' '}
+        <button type="button" className="font-medium text-primary hover:underline" onClick={() => void load()}>Retry</button>
       </Notice>
     );
   }
@@ -81,153 +95,323 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail, defaultP
     );
   }
 
-  const validate = (): boolean => {
-    if (!EMAIL_RE.test(email.trim())) {
-      setError({ field: 'email', message: 'Enter a valid email address.' });
-      return false;
-    }
-    if (phone.replace(/\D/g, '').length < 10) {
-      setError({ field: 'phone', message: 'Enter the mobile number with country code, e.g. +91 98765 43210.' });
-      return false;
-    }
-    return true;
-  };
+  // ── Create form (no login yet) ───────────────────────────────────────────
 
-  const sendOtp = async () => {
-    setError(null);
-    if (!validate()) return;
-    setBusy('send');
-    try {
-      const r = await api<OtpSent>(`/api/healthcare/doctors/${doctorId}/login/otp`, { method: 'POST', json: { email: email.trim(), phone: phone.trim() } });
-      setSent(r);
-      setCode('');
-      setNow(Date.now());
-      toast.success(`OTP sent to ${r.sentTo} on WhatsApp.`);
-    } catch (e) {
-      setError({ message: (e as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  };
+  if (!status.login) {
+    const effectiveEmail = useDifferentEmail ? loginEmail.trim() : defaultEmail;
 
-  const verify = async () => {
-    setError(null);
-    if (!/^\d{6}$/.test(code)) return setError({ field: 'code', message: 'Enter the 6-digit code.' });
-    setBusy('verify');
-    try {
-      const r = await api<Created>(`/api/healthcare/doctors/${doctorId}/login`, { method: 'POST', json: { email: email.trim(), phone: phone.trim(), code } });
-      setCreated(r);
-      setSent(null);
-      toast.success(r.emailed ? `Login created. Credentials emailed to ${r.email}.` : 'Login created. The email could not be sent; share the password below.');
-      await load();
-    } catch (e) {
-      setError({ field: 'code', message: (e as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  };
+    const handleCreate = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setCreateError(null);
+      if (!EMAIL_RE.test(effectiveEmail)) {
+        setCreateError('Enter a valid email address.');
+        return;
+      }
+      if (password.length < 8) {
+        setCreateError('Password must be at least 8 characters.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setCreateError('Passwords do not match.');
+        return;
+      }
+      setCreateBusy(true);
+      try {
+        const r = await api<Created>(`/api/healthcare/doctors/${doctorId}/login/direct`, {
+          method: 'POST',
+          json: { email: effectiveEmail, password },
+        });
+        setCreated(r);
+        toast.success(r.emailed ? `Login created. Credentials emailed to ${r.email}.` : 'Login created. The email could not be sent; share the password below.');
+        await load();
+      } catch (err) {
+        setCreateError((err as Error).message);
+      } finally {
+        setCreateBusy(false);
+      }
+    };
 
-  const remove = async () => {
-    setBusy('remove');
-    try {
-      await api(`/api/healthcare/doctors/${doctorId}/login`, { method: 'DELETE' });
-      toast.success('Login removed. The doctor has been signed out.');
-      setCreated(null);
-      await load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  if (status.login) {
     return (
-      <div className="space-y-3">
-        {created && <CreatedPanel created={created} />}
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"><ShieldCheck className="size-4" /></span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold">Login active</p>
-            <p className="truncate text-[12px] text-muted-foreground">{status.login.email} · created {new Date(status.login.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</p>
-          </div>
-          <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs text-destructive hover:text-destructive" disabled={busy === 'remove'} onClick={() => setConfirmRemove(true)}>
-            {busy === 'remove' ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />} Remove login
-          </Button>
+      <div className="space-y-4">
+        <div>
+          <p className="text-[13px] font-semibold">Create login credentials</p>
+          <p className="text-[11px] text-muted-foreground">Create the doctor&apos;s login credentials.</p>
         </div>
-        <ul className="space-y-1 text-[12px] text-muted-foreground">
-          <li>• The doctor signs in on the normal login page and sees only their own appointments, consultations, live queue and patients.</li>
-          <li>• They can add their own prescription signature and change their email and password. You are notified of every password change.</li>
-        </ul>
-        <ConfirmationDialog
-          isOpen={confirmRemove}
-          onOpenChange={setConfirmRemove}
-          title={`Remove ${doctorName}'s login?`}
-          description="Their account is deleted and every device they are signed in on is signed out at once."
-          notes={['Their appointments, consultations and prescriptions are kept.', 'You can create a new login later.']}
-          confirmText="Remove login"
-          variant="destructive"
-          onConfirm={async () => { setConfirmRemove(false); await remove(); }}
-        />
+
+        <form className="space-y-3" onSubmit={handleCreate}>
+          {/* Email row */}
+          <div className="space-y-1">
+            <span className={labelCls}>Login email</span>
+            {useDifferentEmail ? (
+              <Input
+                type="email"
+                maxLength={191}
+                value={loginEmail}
+                placeholder="doctor@clinic.com"
+                className={fieldCls}
+                disabled={createBusy}
+                onChange={(e) => { setLoginEmail(e.target.value); setCreateError(null); }}
+              />
+            ) : (
+              <div className="flex h-8 items-center rounded-md border border-input bg-muted/50 px-3 text-[13px] text-muted-foreground">
+                {defaultEmail || <span className="italic">No email set</span>}
+              </div>
+            )}
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground select-none">
+              <input
+                type="checkbox"
+                checked={useDifferentEmail}
+                className="accent-primary"
+                onChange={(e) => { setUseDifferentEmail(e.target.checked); setLoginEmail(''); setCreateError(null); }}
+              />
+              Use a different email for login
+            </label>
+          </div>
+
+          {/* Password */}
+          <label className="block min-w-0 space-y-1">
+            <span className={labelCls}>Password</span>
+            <Input
+              type="password"
+              minLength={8}
+              maxLength={128}
+              value={password}
+              placeholder="Password (min 8 characters)"
+              className={fieldCls}
+              disabled={createBusy}
+              onChange={(e) => { setPassword(e.target.value); setCreateError(null); }}
+            />
+          </label>
+
+          {/* Confirm password */}
+          <label className="block min-w-0 space-y-1">
+            <span className={labelCls}>Confirm password</span>
+            <Input
+              type="password"
+              maxLength={128}
+              value={confirmPassword}
+              placeholder="Re-enter password"
+              className={fieldCls}
+              disabled={createBusy}
+              onChange={(e) => { setConfirmPassword(e.target.value); setCreateError(null); }}
+            />
+          </label>
+
+          {createError && (
+            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
+              {createError}
+            </p>
+          )}
+
+          <Button size="sm" type="submit" className="gap-1.5" disabled={createBusy}>
+            {createBusy ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
+            Create login
+          </Button>
+        </form>
       </div>
     );
   }
 
-  const resendIn = sent ? Math.max(0, Math.ceil((new Date(sent.resendAt).getTime() - now) / 1000)) : 0;
-  const expired = sent ? new Date(sent.expiresAt).getTime() <= now : false;
+  // ── Active panel ─────────────────────────────────────────────────────────
+
+  const handleRemove = async () => {
+    setRemoveBusy(true);
+    try {
+      await api(`/api/healthcare/doctors/${doctorId}/login`, { method: 'DELETE' });
+      toast.success('Login removed. The doctor has been signed out.');
+      setCreated(null);
+      setShowReset(false);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setRemoveBusy(false);
+    }
+  };
+
+  // Reset step A: send OTP
+  const handleSendResetOtp = async () => {
+    setResetError(null);
+    setResetBusy(true);
+    try {
+      const r = await api<OtpSentReset>(`/api/healthcare/doctors/${doctorId}/login/reset`, { method: 'POST', json: {} });
+      setResetSent(r);
+      setResetStep('verify');
+      setResetCode('');
+    } catch (err) {
+      setResetError((err as Error).message);
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  // Reset step B: verify OTP + set new password
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError(null);
+    if (!/^\d{6}$/.test(resetCode)) {
+      setResetError('Enter the 6-digit code.');
+      return;
+    }
+    if (resetPassword.length < 8) {
+      setResetError('Password must be at least 8 characters.');
+      return;
+    }
+    if (resetPassword !== resetConfirm) {
+      setResetError('Passwords do not match.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await api(`/api/healthcare/doctors/${doctorId}/login/reset`, {
+        method: 'PATCH',
+        json: { code: resetCode, newPassword: resetPassword },
+      });
+      toast.success('Password reset. The doctor has been signed out of all devices.');
+      setShowReset(false);
+      setResetStep('send');
+      setResetSent(null);
+      setResetCode('');
+      setResetPassword('');
+      setResetConfirm('');
+    } catch (err) {
+      setResetError((err as Error).message);
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const cancelReset = () => {
+    setShowReset(false);
+    setResetStep('send');
+    setResetSent(null);
+    setResetCode('');
+    setResetPassword('');
+    setResetConfirm('');
+    setResetError(null);
+  };
 
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-[13px] font-semibold">Create login credentials</p>
-        <p className="text-[11px] text-muted-foreground">An OTP is sent to the doctor&apos;s mobile on WhatsApp. The account is registered only after the code is verified, and the login details are emailed to the doctor.</p>
-      </div>
+    <div className="space-y-3">
+      {created && <CreatedPanel created={created} />}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block min-w-0 space-y-1" htmlFor="login-email">
-          <span className={labelCls}>Login email *</span>
-          <Input id="login-email" type="email" maxLength={191} value={email} disabled={!!sent || busy !== null} aria-invalid={error?.field === 'email'} placeholder="doctor@clinic.com" className={fieldCls} onChange={(e) => { setEmail(e.target.value); setError(null); }} />
-          {error?.field === 'email' && <span className="block text-[11px] text-destructive">{error.message}</span>}
-        </label>
-        <label className="block min-w-0 space-y-1" htmlFor="login-phone">
-          <span className={labelCls}>Mobile number (WhatsApp) *</span>
-          <Input id="login-phone" inputMode="tel" maxLength={32} value={phone} disabled={!!sent || busy !== null} aria-invalid={error?.field === 'phone'} placeholder="+91 98765 43210" className={fieldCls} onChange={(e) => { setPhone(e.target.value); setError(null); }} />
-          {error?.field === 'phone' && <span className="block text-[11px] text-destructive">{error.message}</span>}
-        </label>
-      </div>
-
-      {!sent ? (
-        <div className="space-y-2">
-          {error && !error.field && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-[12px] text-destructive">{error.message}</p>}
-          <Button size="sm" className="gap-1.5" disabled={busy !== null} onClick={sendOtp}>
-            {busy === 'send' ? <Loader2 className="size-3.5 animate-spin" /> : <MessageCircle className="size-3.5" />} Send OTP on WhatsApp
+      {/* Login active row */}
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+          <ShieldCheck className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold">Login active</p>
+          <p className="truncate text-[12px] text-muted-foreground">
+            {status.login.email} · created {new Date(status.login.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 text-xs"
+            onClick={() => setShowReset((v) => !v)}
+          >
+            <KeyRound className="size-3.5" /> Reset password
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 gap-1 text-xs text-destructive hover:text-destructive"
+            disabled={removeBusy}
+            onClick={() => setConfirmRemove(true)}
+          >
+            {removeBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />} Remove login
           </Button>
         </div>
-      ) : (
-        <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3">
-          <p className="text-[12px]">Code sent to <b>{sent.sentTo}</b> on WhatsApp. Ask {doctorName || 'the doctor'} to read it out, then enter it here.</p>
-          {sent.channel === 'text' && (
-            <p className="rounded-md bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-400">
-              Sent as a normal WhatsApp message, which arrives only if the doctor messaged the clinic&apos;s WhatsApp number in the last 24 hours. If it does not arrive, ask them to send &quot;Hi&quot; to the clinic number and resend. An approved Authentication template (Templates) delivers it at any time.
-            </p>
+      </div>
+
+      {/* Reset password inline panel */}
+      {showReset && (
+        <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-3">
+          {resetStep === 'send' ? (
+            <>
+              <p className="text-[13px] font-medium">Reset password</p>
+              <p className="text-[12px] text-muted-foreground">
+                An OTP will be sent to <b>{maskEmail(status.login.email)}</b>.
+              </p>
+              {resetError && (
+                <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-[12px] text-destructive">{resetError}</p>
+              )}
+              <div className="flex items-center gap-2">
+                <Button size="sm" className="gap-1.5" disabled={resetBusy} onClick={handleSendResetOtp}>
+                  {resetBusy ? <Loader2 className="size-3.5 animate-spin" /> : <MailCheck className="size-3.5" />} Send OTP to email
+                </Button>
+                <button type="button" className="text-[12px] font-medium text-primary hover:underline" onClick={cancelReset}>Cancel</button>
+              </div>
+            </>
+          ) : (
+            <form className="space-y-3" onSubmit={handleResetPassword}>
+              <p className="text-[13px] font-medium">Enter the OTP sent to <b>{resetSent?.sentTo}</b></p>
+              <div className="space-y-1">
+                <span className={labelCls}>6-digit code</span>
+                <OtpInput
+                  value={resetCode}
+                  onChange={(v) => { setResetCode(v.replace(/\D/g, '')); setResetError(null); }}
+                  disabled={resetBusy}
+                  autoFocus
+                />
+              </div>
+              <label className="block min-w-0 space-y-1">
+                <span className={labelCls}>New password</span>
+                <Input
+                  type="password"
+                  minLength={8}
+                  maxLength={128}
+                  value={resetPassword}
+                  placeholder="Password (min 8 characters)"
+                  className={fieldCls}
+                  disabled={resetBusy}
+                  onChange={(e) => { setResetPassword(e.target.value); setResetError(null); }}
+                />
+              </label>
+              <label className="block min-w-0 space-y-1">
+                <span className={labelCls}>Confirm new password</span>
+                <Input
+                  type="password"
+                  maxLength={128}
+                  value={resetConfirm}
+                  placeholder="Re-enter password"
+                  className={fieldCls}
+                  disabled={resetBusy}
+                  onChange={(e) => { setResetConfirm(e.target.value); setResetError(null); }}
+                />
+              </label>
+              {resetError && (
+                <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-[12px] text-destructive">{resetError}</p>
+              )}
+              <div className="flex items-center gap-2">
+                <Button size="sm" type="submit" className="gap-1.5" disabled={resetBusy || resetCode.length !== 6}>
+                  {resetBusy ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Reset password
+                </Button>
+                <button type="button" className="text-[12px] font-medium text-primary hover:underline" onClick={cancelReset}>Cancel</button>
+              </div>
+            </form>
           )}
-          <div className="space-y-1">
-            <span className={labelCls}>6-digit code</span>
-            <OtpInput value={code} onChange={(v) => { setCode(v.replace(/\D/g, '')); setError(null); }} disabled={busy === 'verify' || expired} autoFocus />
-            {expired && <span className="block text-[11px] text-destructive">This code has expired. Send a new one.</span>}
-            {error && <span role="alert" className="block text-[11px] text-destructive">{error.message}</span>}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" className="gap-1.5" disabled={busy !== null || code.length !== 6 || expired} onClick={verify}>
-              {busy === 'verify' ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Verify &amp; create login
-            </Button>
-            <Button size="sm" variant="outline" disabled={busy !== null || resendIn > 0} onClick={sendOtp} className="text-xs">
-              {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend OTP'}
-            </Button>
-            <button type="button" disabled={busy !== null} onClick={() => { setSent(null); setCode(''); setError(null); }} className="text-[12px] font-medium text-primary hover:underline disabled:opacity-50">Change details</button>
-          </div>
         </div>
       )}
+
+      <ul className="space-y-1 text-[12px] text-muted-foreground">
+        <li>• The doctor signs in on the normal login page and sees only their own appointments, consultations, live queue and patients.</li>
+        <li>• They can add their own prescription signature and change their email and password. You are notified of every password change.</li>
+      </ul>
+
+      <ConfirmationDialog
+        isOpen={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        title={`Remove ${doctorName}'s login?`}
+        description="Their account is deleted and every device they are signed in on is signed out at once."
+        notes={['Their appointments, consultations and prescriptions are kept.', 'You can create a new login later.']}
+        confirmText="Remove login"
+        variant="destructive"
+        onConfirm={async () => { setConfirmRemove(false); await handleRemove(); }}
+      />
     </div>
   );
 }
