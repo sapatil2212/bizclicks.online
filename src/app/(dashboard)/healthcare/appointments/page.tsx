@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Ban, Bell, CalendarCheck, CalendarClock, CalendarDays, CalendarX, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, Globe,
+  Ban, Bell, CalendarCheck, CalendarClock, CalendarDays, CalendarX, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, Globe,
   LayoutDashboard, Link2, Loader2, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw, Search, Stethoscope, Trash2, UserRound, UserX, X,
 } from 'lucide-react';
 
@@ -21,7 +21,7 @@ import { useAuth } from '@/hooks/use-auth';
 // ── types ────────────────────────────────────────────────────────────
 
 type Status = 'scheduled' | 'completed' | 'cancelled' | 'no_show';
-type Tab = 'upcoming' | 'today' | 'past' | 'cancelled' | 'all';
+type Tab = 'upcoming' | 'today' | 'past' | 'cancelled' | 'all' | 'follow_up';
 
 interface Row {
   id: string;
@@ -40,6 +40,7 @@ interface Row {
   messages: string[];
   rescheduledFrom: string | null;
   createdAt: string;
+  appointmentType?: string;
 }
 interface Detail extends Row {
   log: Record<string, unknown>;
@@ -51,7 +52,7 @@ interface Detail extends Row {
 interface Board {
   items: Row[];
   pagination: { page: number; pageSize: number; total: number; totalPages: number };
-  stats: { today: number; upcoming: number; completed: number; cancelled: number; noShow: number; total: number };
+  stats: { today: number; upcoming: number; completed: number; cancelled: number; noShow: number; total: number; follow_up: number };
   doctors: Array<{ id: string; name: string; specialization: string | null }>;
   today: string;
 }
@@ -64,6 +65,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'past', label: 'Past' },
   { id: 'cancelled', label: 'Cancelled' },
   { id: 'all', label: 'All' },
+  { id: 'follow_up', label: 'Follow-ups' },
 ];
 const STATUS_META: Record<Status, { label: string; cls: string }> = {
   scheduled: { label: 'Scheduled', cls: 'bg-sky-500/10 text-sky-700 dark:text-sky-400' },
@@ -114,9 +116,65 @@ function relDay(d: string, today: string): string | null {
   return null;
 }
 
+const ALL_STATUSES: Status[] = ['scheduled', 'completed', 'cancelled', 'no_show'];
+
 function StatusBadge({ status }: { status: Status }) {
   const m = STATUS_META[status] ?? STATUS_META.scheduled;
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${m.cls}`}>{m.label}</span>;
+}
+
+function StatusDropdown({ row, busy, onConfirm, onAct }: {
+  row: Row;
+  busy: string | null;
+  onConfirm: (row: Row, status: Status) => void;
+  onAct: (row: Row, body: Record<string, unknown>, success: string) => Promise<void>;
+}) {
+  const m = STATUS_META[row.status] ?? STATUS_META.scheduled;
+  const isBusy = busy === row.id;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={
+        <button
+          type="button"
+          disabled={isBusy}
+          aria-label="Change status"
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80 disabled:opacity-50 ${m.cls}`}
+        />
+      }>
+        {isBusy ? <Loader2 className="size-3 animate-spin" /> : m.label}
+        {!isBusy && <ChevronDown className="size-2.5 opacity-60" />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-44">
+        {ALL_STATUSES.map((s) => {
+          const sm = STATUS_META[s];
+          const isCurrent = s === row.status;
+          return (
+            <DropdownMenuItem
+              key={s}
+              disabled={isCurrent}
+              className={isCurrent ? 'opacity-50 cursor-default' : ''}
+              onClick={() => {
+                if (isCurrent) return;
+                if (s === 'cancelled' || s === 'no_show') {
+                  onConfirm(row, s);
+                } else {
+                  void onAct(row, { action: 'status', status: s }, `Marked as ${sm.label.toLowerCase()}.`);
+                }
+              }}
+            >
+              <span className={`mr-1.5 inline-block size-1.5 rounded-full ${
+                s === 'scheduled' ? 'bg-sky-500' :
+                s === 'completed' ? 'bg-emerald-500' :
+                s === 'cancelled' ? 'bg-rose-500' : 'bg-amber-500'
+              }`} />
+              {sm.label}
+              {isCurrent && <Check className="ml-auto size-3 opacity-50" />}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 function SourceBadge({ source, consent }: { source: string; consent: boolean }) {
@@ -355,6 +413,7 @@ export default function AppointmentsPage() {
       { label: 'Completed', value: board?.stats.completed, icon: CalendarCheck, onClick: () => setTab('past') },
       { label: 'Cancelled', value: board?.stats.cancelled, icon: CalendarX, onClick: () => setTab('cancelled') },
       { label: 'No-shows', value: board?.stats.noShow, icon: UserX, onClick: () => setTab('past') },
+      { label: 'Follow-ups', value: board?.stats.follow_up, icon: CalendarCheck, onClick: () => setTab('follow_up') },
     ],
     [board],
   );
@@ -400,7 +459,7 @@ export default function AppointmentsPage() {
       {showLink && <BookingLinkCard />}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {stats.map((s) => (
           <button key={s.label} type="button" onClick={s.onClick} className="rounded-xl border border-border/70 bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40">
             <div className="flex items-center justify-between">
@@ -512,6 +571,9 @@ export default function AppointmentsPage() {
                       <td className="px-3 py-2">
                         <p className="truncate font-mono text-[11px]">{r.ref}</p>
                         {r.token !== null && <p className="text-[11px] text-muted-foreground">Queue #{r.token}</p>}
+                        {r.appointmentType === 'follow_up' && (
+                          <span className="ml-1 inline-flex items-center rounded-full bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium text-violet-700 dark:text-violet-400">Follow-up</span>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         <p className="truncate">{drName(r.doctor?.name)}</p>
@@ -523,7 +585,9 @@ export default function AppointmentsPage() {
                       </td>
                       <td className="px-3 py-2"><p className="line-clamp-2 text-[11px] text-foreground/80">{r.complaint || <span className="text-muted-foreground">—</span>}</p></td>
                       <td className="px-3 py-2"><SourceBadge source={r.source} consent={r.whatsappConsent} /></td>
-                      <td className="px-3 py-2"><StatusBadge status={r.status} /></td>
+                      <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                        <StatusDropdown row={r} busy={busy} onConfirm={(row, status) => setConfirm({ row, status })} onAct={act} />
+                      </td>
                       <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>{actionsFor(r)}</td>
                     </tr>
                   );

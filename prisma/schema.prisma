@@ -975,6 +975,7 @@ model Appointment {
   patientAge      String?
   reasonForVisit  String?
   sheetsSynced    Boolean  @default(false)
+  appointmentType String   @default("regular") @db.VarChar(20)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -989,6 +990,7 @@ model Appointment {
   @@index([doctorId])
   @@index([status, feedbackSent])
   @@index([status, followupSent])
+  @@index([clinicId, appointmentType])
 }
 
 model PatientIntake {

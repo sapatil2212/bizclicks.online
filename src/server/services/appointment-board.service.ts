@@ -26,7 +26,7 @@ import { appointmentValues, deliverAppointmentMessage, type NotifyEvent } from '
 import { newAppointmentRef, normalizeBookingPhone } from './public-booking.service';
 import { bookAppointmentBodySchema, rescheduleAppointmentBodySchema } from '../validators/clinic.validator';
 
-export const BOARD_TABS = ['upcoming', 'today', 'past', 'cancelled', 'all'] as const;
+export const BOARD_TABS = ['upcoming', 'today', 'past', 'cancelled', 'all', 'follow_up'] as const;
 export type BoardTab = (typeof BOARD_TABS)[number];
 const STATUSES = ['scheduled', 'completed', 'cancelled', 'no_show'] as const;
 
@@ -54,6 +54,7 @@ export const boardCreateSchema = z.object({
   time: z.string().regex(/^\d{2}:\d{2}$/),
   complaint: z.string().trim().max(1000).optional(),
   whatsappConsent: z.boolean().default(false),
+  appointmentType: z.enum(['regular', 'follow_up']).default('regular').optional(),
 });
 
 export const boardActionSchema = z.discriminatedUnion('action', [
@@ -97,6 +98,7 @@ type Row = {
   createdAt: Date;
   updatedAt: Date;
   contactId: string;
+  appointmentType?: string;
   contact: { id: string; name: string | null; phone: string; email: string | null } | null;
   doctor: { id: string; doctorName: string; specialization: string | null } | null;
   detail: {
@@ -174,6 +176,7 @@ export function toBoardRow(r: Row) {
     rescheduledFrom: typeof log.rescheduledFrom === 'string' ? log.rescheduledFrom : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
+    appointmentType: (r as unknown as { appointmentType?: string }).appointmentType ?? 'regular',
   };
 }
 export type BoardRow = ReturnType<typeof toBoardRow>;
@@ -204,6 +207,7 @@ export async function listBoard(db: TenantDb, q: BoardQuery) {
   if (q.tab === 'today') and.push({ appointmentDate: todayDate });
   if (q.tab === 'past') and.push({ OR: [{ appointmentDate: { lt: todayDate } }, { status: { in: ['completed', 'no_show'] } }], status: { not: 'cancelled' } });
   if (q.tab === 'cancelled') and.push({ status: 'cancelled' });
+  if (q.tab === 'follow_up') and.push({ appointmentType: 'follow_up' });
   if (q.status) and.push({ status: q.status });
   if (q.doctorId) and.push({ doctorId: q.doctorId });
   if (q.from) and.push({ appointmentDate: { gte: new Date(`${q.from}T00:00:00Z`) } });
@@ -225,13 +229,14 @@ export async function listBoard(db: TenantDb, q: BoardQuery) {
   const ascending = q.tab === 'upcoming' || q.tab === 'today';
   const orderBy = [{ appointmentDate: ascending ? 'asc' : 'desc' }, { appointmentTime: ascending ? 'asc' : 'desc' }] as const;
 
-  const [total, rows, counts, todayCount, upcomingCount, doctors] = await Promise.all([
+  const [total, rows, counts, todayCount, upcomingCount, doctors, followUpCount] = await Promise.all([
     db.appointment.count({ where: where as never }),
     db.appointment.findMany({ where: where as never, include, orderBy: orderBy as never, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
     db.appointment.groupBy({ by: ['status'], where: { clinicId: clinic.id }, _count: { _all: true } }),
     db.appointment.count({ where: { clinicId: clinic.id, appointmentDate: todayDate, status: { not: 'cancelled' } } }),
     db.appointment.count({ where: { clinicId: clinic.id, status: 'scheduled', appointmentDate: { gte: todayDate } } }),
     db.doctor.findMany({ where: { clinicId: clinic.id }, select: { id: true, doctorName: true, specialization: true }, orderBy: { doctorName: 'asc' } }),
+    db.appointment.count({ where: { clinicId: clinic.id, appointmentType: 'follow_up' } }),
   ]);
   const byStatus = Object.fromEntries(counts.map((c) => [c.status, c._count._all])) as Record<string, number>;
 
@@ -245,6 +250,7 @@ export async function listBoard(db: TenantDb, q: BoardQuery) {
       cancelled: byStatus.cancelled ?? 0,
       noShow: byStatus.no_show ?? 0,
       total: Object.values(byStatus).reduce((a, b) => a + b, 0),
+      follow_up: followUpCount,
     },
     doctors: doctors.map((d) => ({ id: d.id, name: d.doctorName, specialization: d.specialization })),
     today,
@@ -319,6 +325,9 @@ export async function createFromBoard(db: TenantDb, ctx: { tenantId: string; use
       reasonForVisit: body.complaint || null,
     }),
   );
+  if (body.appointmentType && body.appointmentType !== 'regular') {
+    await db.appointment.updateMany({ where: { id: appt.id }, data: { appointmentType: body.appointmentType } });
+  }
   const token = await assignToken(appt.id);
   const ref = await newAppointmentRef(body.date);
   await db.appointmentDetail.create({

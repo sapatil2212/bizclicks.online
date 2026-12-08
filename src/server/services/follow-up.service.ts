@@ -477,6 +477,7 @@ export async function bookFollowUp(db: TenantDb, ctx: AuthContext, consultationI
     time: body.time,
     complaint: 'Follow-up visit',
     whatsappConsent: Boolean(body.notify && consent && phone),
+    appointmentType: 'follow_up',
   }));
   const row = await saveRow(db, c, { status: 'booked', appointmentId: appt.id, bookedAt: now, bookedVia: 'staff', bookedBy: ctx.userId });
   if (view.state === 'invited') await dropInvitation(c, row.id, deps);

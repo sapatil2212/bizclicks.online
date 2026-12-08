@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ClipboardList, Copy, Download, Eye, FileText, Info, Loader2, Megaphone, Mic, Plus, Printer,
+  AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ClipboardList, Clock, Copy, Download, Eye, FileText, Info, Loader2, Megaphone, Mic, Plus, Printer,
   Pencil, Save, Send, ShieldCheck, Sparkles, Trash2, X,
 } from 'lucide-react';
 
@@ -63,6 +63,11 @@ const plusDays = (n: number) => {
   return d.toISOString().slice(0, 10);
 };
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const fmtTime = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return Number.isFinite(h) ? `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}` : t;
+};
+const fmtDate2 = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // Compact form controls used throughout the workspace.
 const Inp = (props: React.ComponentProps<typeof Input>) => <Input {...props} className={cn('h-8 text-xs md:text-xs', props.className)} />;
@@ -105,6 +110,15 @@ export default function ConsultationWorkspacePage() {
   const [dxQuery, setDxQuery] = useState('');
   const [invInput, setInvInput] = useState('');
   const revision = useRef(0);
+
+  // ── slot picker state ──────────────────────────────────────────────
+  const [slotPickerOpen, setSlotPickerOpen] = useState(false);
+  const [slotDays, setSlotDays] = useState<Array<{ date: string; slots: string[]; closedReason: string | null }>>([]);
+  const [slotLoading, setSlotLoading] = useState(false);
+  const [selectedSlotDate, setSelectedSlotDate] = useState('');
+  const [selectedSlotTime, setSelectedSlotTime] = useState('');
+  const [bookingFollowUp, setBookingFollowUp] = useState(false);
+  const [followUpBookingResult, setFollowUpBookingResult] = useState<{ ref: string; date: string; time: string; name: string } | null>(null);
   const pending = useRef<Record<string, unknown>>({});
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -191,6 +205,57 @@ export default function ConsultationWorkspacePage() {
     },
     [flush],
   );
+
+  const fetchSlots = useCallback(async (followUpDate: string, doctorId: string) => {
+    setSlotLoading(true);
+    setSlotDays([]);
+    setSelectedSlotDate('');
+    setSelectedSlotTime('');
+    try {
+      const res = await api<{ days: Array<{ date: string; slots: string[]; closedReason: string | null }> }>(
+        `/api/appointments/availability?doctorId=${encodeURIComponent(doctorId)}&from=${followUpDate}&days=14`
+      );
+      const daysWithSlots = res.data.days.filter((d) => d.slots.length > 0);
+      setSlotDays(daysWithSlots);
+      if (daysWithSlots.length > 0) setSelectedSlotDate(daysWithSlots[0].date);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSlotLoading(false);
+    }
+  }, []);
+
+  const bookFollowUpSlot = useCallback(async () => {
+    if (!ws || !selectedSlotDate || !selectedSlotTime) return;
+    setBookingFollowUp(true);
+    try {
+      // [id] in /api/healthcare/follow-ups/[id]/book is the CONSULTATION id.
+      // bookFollowUpSchema: { date, time, notify }.
+      const res = await api<{ state: string; appointment: { ref: string; date: string; time: string; token: number | null } }>(
+        `/api/healthcare/follow-ups/${ws.id}/book`,
+        { method: 'POST', json: { date: selectedSlotDate, time: selectedSlotTime, notify: ws.patient.whatsappConsent } }
+      );
+      setFollowUpBookingResult({ ref: res.data.appointment.ref, date: selectedSlotDate, time: selectedSlotTime, name: ws.patient.name });
+      setSlotPickerOpen(false);
+      toast.success(`Follow-up booked \u00b7 ${res.data.appointment.ref}${ws.patient.whatsappConsent ? ' \u00b7 WhatsApp confirmation sent.' : ''}`);
+    } catch (e) {
+      if (ws.doctor) {
+        try {
+          const fb = await api<{ ref: string; date: string; time: string }>(
+            '/api/healthcare/appointments/board',
+            { method: 'POST', json: { name: ws.patient.name, phone: ws.patient.phone ?? '', doctorId: ws.doctor.id, date: selectedSlotDate, time: selectedSlotTime, complaint: 'Follow-up visit', whatsappConsent: ws.patient.whatsappConsent, appointmentType: 'follow_up' } }
+          );
+          setFollowUpBookingResult({ ref: fb.data.ref, date: selectedSlotDate, time: selectedSlotTime, name: ws.patient.name });
+          setSlotPickerOpen(false);
+          toast.success(`Follow-up booked \u00b7 ${fb.data.ref}${ws.patient.whatsappConsent ? ' \u00b7 WhatsApp confirmation sent.' : ''}`);
+          return;
+        } catch { /* fall through */ }
+      }
+      toast.error((e as Error).message);
+    } finally {
+      setBookingFollowUp(false);
+    }
+  }, [ws, selectedSlotDate, selectedSlotTime]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (Object.keys(pending.current).length) e.preventDefault();
@@ -502,6 +567,71 @@ export default function ConsultationWorkspacePage() {
                 {[3, 7, 14, 30].map((n) => <Button key={n} type="button" size="sm" variant="outline" onClick={() => update('followUpDate', plusDays(n), { followUpDate: plusDays(n) })}>+{n}d</Button>)}
                 {ws.followUpDate && <Button type="button" size="sm" variant="ghost" onClick={() => update('followUpDate', null, { followUpDate: null })}>Clear</Button>}
               </div>
+              {ws.followUpDate && ws.doctor && !followUpBookingResult && (
+                <div className="mt-3 border-t border-border/50 pt-3">
+                  {!slotPickerOpen ? (
+                    <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 text-xs"
+                      onClick={() => { setSlotPickerOpen(true); void fetchSlots(ws.followUpDate!, ws.doctor!.id); }}>
+                      <Clock className="size-3.5" /> Book slot
+                    </Button>
+                  ) : (
+                    <div className="space-y-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold">Pick a follow-up slot</p>
+                        <button type="button" aria-label="Close slot picker" className="text-muted-foreground hover:text-foreground" onClick={() => setSlotPickerOpen(false)}>
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                      {slotLoading ? (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Loading available slots…</div>
+                      ) : slotDays.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No free slots in the next 14 days.</p>
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap gap-1.5">
+                            {slotDays.map((d) => (
+                              <button key={d.date} type="button"
+                                onClick={() => { setSelectedSlotDate(d.date); setSelectedSlotTime(''); }}
+                                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${selectedSlotDate === d.date ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary/60'}`}>
+                                {fmtDate2(d.date)}
+                              </button>
+                            ))}
+                          </div>
+                          {selectedSlotDate && (() => {
+                            const day = slotDays.find((d) => d.date === selectedSlotDate);
+                            return day ? (
+                              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                                {day.slots.map((t) => (
+                                  <button key={t} type="button" onClick={() => setSelectedSlotTime(t)}
+                                    className={`rounded-lg border px-2 py-1.5 text-[11px] transition-colors ${selectedSlotTime === t ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary/60'}`}>
+                                    {fmtTime(t)}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : null;
+                          })()}
+                          {selectedSlotDate && selectedSlotTime && (
+                            <Button type="button" size="sm" className="h-7 gap-1.5 text-xs" disabled={bookingFollowUp} onClick={() => void bookFollowUpSlot()}>
+                              {bookingFollowUp ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
+                              Confirm · {fmtDate2(selectedSlotDate)} {fmtTime(selectedSlotTime)}
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              {followUpBookingResult && (
+                <div className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+                  <div>
+                    <p className="font-semibold">Follow-up booked</p>
+                    <p>{followUpBookingResult.name} · {fmtDate2(followUpBookingResult.date)} · {fmtTime(followUpBookingResult.time)}</p>
+                    <p className="font-mono">{followUpBookingResult.ref}</p>
+                  </div>
+                </div>
+              )}
             </Section>
 
             {rx && (
