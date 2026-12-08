@@ -46,6 +46,7 @@ function makeDeps(overrides: Partial<DoctorLoginDeps> = {}) {
     createDoctorUser: vi.fn(async () => ({ id: 'user-doc-1' })),
     deleteUser: vi.fn(async () => undefined),
     findUser: vi.fn(async () => ({ id: 'user-doc-1', email: 'priya@clinic.com', role: 'doctor', createdAt: new Date('2026-12-01T00:00:00Z') })),
+    updateUser: vi.fn(async () => undefined),
   };
   const deps: DoctorLoginDeps = {
     otp,

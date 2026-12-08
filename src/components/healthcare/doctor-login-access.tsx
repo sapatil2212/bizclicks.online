@@ -47,6 +47,14 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
   const [removeBusy, setRemoveBusy] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
 
+  // Edit credentials state
+  const [showEditCreds, setShowEditCreds] = useState(false);
+  const [editEmail, setEditEmail] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [editConfirmPassword, setEditConfirmPassword] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
+
   // Reset-password state
   const [showReset, setShowReset] = useState(false);
   const [resetStep, setResetStep] = useState<'send' | 'verify'>('send');
@@ -66,6 +74,52 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
       setLoadError((e as Error).message);
     }
   }, [doctorId]);
+
+  const cancelEditCreds = () => {
+    setShowEditCreds(false);
+    setEditEmail('');
+    setEditPassword('');
+    setEditConfirmPassword('');
+    setEditError(null);
+  };
+
+  const handleEditCreds = async () => {
+    setEditError(null);
+    if (!editEmail.trim() && !editPassword) {
+      setEditError('Enter a new email, a new password, or both.');
+      return;
+    }
+    if (editEmail.trim() && !EMAIL_RE.test(editEmail.trim())) {
+      setEditError('Enter a valid email address.');
+      return;
+    }
+    if (editPassword && editPassword.length < 8) {
+      setEditError('Password must be at least 8 characters.');
+      return;
+    }
+    if (editPassword && editPassword !== editConfirmPassword) {
+      setEditError('Passwords do not match.');
+      return;
+    }
+    setEditBusy(true);
+    try {
+      await api(`/api/healthcare/doctors/${doctorId}/login/direct`, {
+        method: 'PATCH',
+        json: {
+          ...(editEmail.trim() ? { email: editEmail.trim() } : {}),
+          ...(editPassword ? { password: editPassword } : {}),
+        },
+      });
+      toast.success('Credentials updated.');
+      setShowEditCreds(false);
+      cancelEditCreds();
+      await load();
+    } catch (err) {
+      setEditError((err as Error).message);
+    } finally {
+      setEditBusy(false);
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -317,6 +371,14 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
           </Button>
           <Button
             size="sm"
+            variant="outline"
+            className="h-7 gap-1 text-xs"
+            onClick={() => setShowEditCreds((v) => !v)}
+          >
+            <KeyRound className="size-3.5" /> Edit credentials
+          </Button>
+          <Button
+            size="sm"
             variant="ghost"
             className="h-7 gap-1 text-xs text-destructive hover:text-destructive"
             disabled={removeBusy}
@@ -394,6 +456,40 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
               </div>
             </form>
           )}
+        </div>
+      )}
+
+      {/* Edit credentials inline panel */}
+      {showEditCreds && (
+        <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-3">
+          <p className="text-[13px] font-medium">Edit credentials</p>
+          <div className="space-y-1">
+            <span className={labelCls}>Current email (read-only)</span>
+            <div className="flex h-8 items-center rounded-md border border-input bg-muted/50 px-3 text-[13px] text-muted-foreground">
+              {status.login.email}
+            </div>
+          </div>
+          <label className="block min-w-0 space-y-1">
+            <span className={labelCls}>New email (optional)</span>
+            <Input type="email" maxLength={191} value={editEmail} placeholder="Leave blank to keep current" className={fieldCls} disabled={editBusy} onChange={(e) => { setEditEmail(e.target.value); setEditError(null); }} />
+          </label>
+          <label className="block min-w-0 space-y-1">
+            <span className={labelCls}>New password (optional, min 8)</span>
+            <Input type="password" minLength={8} maxLength={128} value={editPassword} placeholder="Leave blank to keep current" className={fieldCls} disabled={editBusy} onChange={(e) => { setEditPassword(e.target.value); setEditError(null); }} />
+          </label>
+          <label className="block min-w-0 space-y-1">
+            <span className={labelCls}>Confirm new password</span>
+            <Input type="password" maxLength={128} value={editConfirmPassword} placeholder="Re-enter new password" className={fieldCls} disabled={editBusy} onChange={(e) => { setEditConfirmPassword(e.target.value); setEditError(null); }} />
+          </label>
+          {editError && (
+            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-[12px] text-destructive">{editError}</p>
+          )}
+          <div className="flex items-center gap-2">
+            <Button size="sm" className="gap-1.5" disabled={editBusy} onClick={() => void handleEditCreds()}>
+              {editBusy ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Save changes
+            </Button>
+            <button type="button" className="text-[12px] font-medium text-primary hover:underline" onClick={cancelEditCreds}>Cancel</button>
+          </div>
         </div>
       )}
 

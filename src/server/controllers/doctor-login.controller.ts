@@ -13,7 +13,7 @@
 import { z } from 'zod';
 
 import { createHandler, type AuthContext } from '../kernel';
-import { createDoctorLogin, createLoginSchema, getLoginStatus, loginTargetSchema, removeDoctorLogin, sendLoginOtp, createDoctorLoginDirect, directCreateSchema, sendPasswordResetOtp, resetPasswordWithOtp, passwordResetSchema } from '../services/doctor-login.service';
+import { createDoctorLogin, createLoginSchema, getLoginStatus, loginTargetSchema, removeDoctorLogin, sendLoginOtp, createDoctorLoginDirect, directCreateSchema, directUpdateSchema, updateDoctorLoginDirect, sendPasswordResetOtp, resetPasswordWithOtp, passwordResetSchema } from '../services/doctor-login.service';
 
 const idParams = z.object({ id: z.string().uuid() });
 const loose = z.any();
@@ -71,6 +71,17 @@ export const doctorLoginController = {
     rateLimit: { limit: 20, windowMs: 10 * 60_000 },
     message: 'Doctor login created.',
     handle: ({ ctx, db, params, body }) => createDoctorLoginDirect(db, ctx as AuthContext, params.id, body),
+  }),
+
+  directUpdate: createHandler({
+    operation: 'doctors.login.direct_update',
+    auth: 'tenant',
+    params: idParams,
+    body: directUpdateSchema,
+    response: loose,
+    rateLimit: { limit: 20, windowMs: 10 * 60_000 },
+    message: 'Doctor credentials updated.',
+    handle: ({ ctx, db, params, body }) => updateDoctorLoginDirect(db, ctx as AuthContext, params.id, body),
   }),
 
   sendResetOtp: createHandler({

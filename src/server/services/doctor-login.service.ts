@@ -109,6 +109,7 @@ export interface DoctorLoginDeps {
     createDoctorUser: (input: { email: string; passwordHash: string; tenantId: string; fullName: string; phone: string; businessName: string | null; businessType: string | null }) => Promise<{ id: string }>;
     deleteUser: (userId: string) => Promise<void>;
     findUser: (userId: string) => Promise<{ id: string; email: string; role: string; createdAt: Date } | null>;
+    updateUser: (userId: string, data: { email?: string; passwordHash?: string; profileEmail?: string }) => Promise<void>;
   };
   endSessions: (userId: string) => Promise<void>;
   loginUrl: () => string;
@@ -211,6 +212,20 @@ const defaultDeps: DoctorLoginDeps = {
       await systemDb.user.deleteMany({ where: { id: userId, role: DOCTOR_ROLE } });
     },
     findUser: (userId) => systemDb.user.findUnique({ where: { id: userId }, select: { id: true, email: true, role: true, createdAt: true } }),
+    updateUser: async (userId, data) => {
+      if (data.email !== undefined || data.passwordHash !== undefined) {
+        await systemDb.user.update({
+          where: { id: userId },
+          data: {
+            ...(data.email !== undefined ? { email: data.email } : {}),
+            ...(data.passwordHash !== undefined ? { passwordHash: data.passwordHash } : {}),
+          },
+        });
+      }
+      if (data.profileEmail !== undefined) {
+        await systemDb.profile.updateMany({ where: { userId }, data: { email: data.profileEmail } });
+      }
+    },
   },
   endSessions: async (userId) => {
     await revokeUserSessions(userId);
@@ -383,6 +398,15 @@ export const directCreateSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
 });
 
+export const directUpdateSchema = z
+  .object({
+    email: z.string().trim().email('Enter a valid email address.').max(191).optional(),
+    password: z.string().min(8, 'Password must be at least 8 characters.').max(128).optional(),
+  })
+  .refine((v) => v.email !== undefined || v.password !== undefined, {
+    message: 'Provide at least a new email or a new password.',
+  });
+
 /** Admin sets credentials directly during doctor registration — no OTP required. */
 export async function createDoctorLoginDirect(
   db: TenantDb,
@@ -437,6 +461,55 @@ export async function createDoctorLoginDirect(
   });
   log.info('doctor login created (direct)', { doctorId, by: ctx.userId, emailed });
   return { email, emailed, temporaryPassword: emailed ? undefined : body.password };
+}
+
+// ── direct update (admin updates credentials, no OTP) ────────────────
+
+/** Admin updates credentials directly (email and/or password) — no OTP required. */
+export async function updateDoctorLoginDirect(
+  db: TenantDb,
+  ctx: AuthContext,
+  doctorId: string,
+  body: z.infer<typeof directUpdateSchema>,
+  deps: DoctorLoginDeps = defaultDeps,
+): Promise<{ updated: true }> {
+  assertCanManageDoctorLogins(ctx);
+  const doctor = await loadDoctor(db, doctorId);
+  if (!doctor.userId) throw new NotFoundError('Doctor login');
+  const userId = doctor.userId;
+
+  const updateData: { email?: string; passwordHash?: string; profileEmail?: string } = {};
+
+  if (body.email !== undefined) {
+    const email = normalizeEmail(body.email);
+    if (!z.string().email().safeParse(email).success)
+      throw new ValidationError('Enter a valid email address.', { details: { field: 'email' } });
+    // Check not taken by a different user
+    const existing = await deps.users.findByEmail(email);
+    if (existing && existing.id !== userId)
+      throw new ConflictError('An account with this email already exists. Use a different email.', { details: { field: 'email' } });
+    updateData.email = email;
+    updateData.profileEmail = email;
+    // Update doctorDetail email too
+    await db.doctorDetail.upsert({ where: { doctorId }, create: { doctorId, email }, update: { email } });
+  }
+
+  if (body.password !== undefined) {
+    updateData.passwordHash = await deps.hash(body.password);
+    // Revoke sessions so stale tokens are invalid
+    await deps.endSessions(userId);
+  }
+
+  await deps.users.updateUser(userId, updateData);
+
+  await notifyAdmins(db, ctx.tenantId, {
+    type: 'doctor_login_updated',
+    title: `Credentials updated for ${drName(doctor.doctorName)}`,
+    href: '/healthcare/setup',
+    actorUserId: ctx.userId,
+  });
+  log.info('doctor login credentials updated (direct)', { doctorId, by: ctx.userId });
+  return { updated: true };
 }
 
 // ── password reset via email OTP ─────────────────────────────────────

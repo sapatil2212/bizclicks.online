@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CalendarClock, CalendarOff, Camera, Check, ChevronLeft, ChevronRight, KeyRound, Loader2, Plus, Save, Trash2, UserRound, Wallet, X } from 'lucide-react';
+import { CalendarClock, CalendarOff, Camera, Check, ChevronLeft, ChevronRight, KeyRound, Loader2, Plus, Save, Trash2, UserRound, Wallet } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,7 @@ interface FormState {
   languages: string;
   consultationFee: string;
   bio: string;
-  departmentIds: string[];
+  departmentId: string;
   schedule: WeeklySchedule;
   leaves: Array<{ date: string; reason: string }>;
 }
@@ -44,7 +44,7 @@ function initial(d?: DirectoryDoctor | null): FormState {
     languages: d?.languages ?? 'English',
     consultationFee: d ? String(d.consultationFee ?? 0) : '',
     bio: d?.bio ?? '',
-    departmentIds: d?.departments.map((x) => x.id) ?? [],
+    departmentId: d?.departments?.[0]?.id ?? '',
     schedule: d?.schedule ?? defaultSchedule(),
     leaves: d?.leaves ?? [],
   };
@@ -68,17 +68,15 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]['id'];
 
-export function DoctorFormModal({
-  open,
+export function DoctorEditForm({
   doctor,
   departments,
-  onClose,
+  onCancel,
   onSaved,
 }: {
-  open: boolean;
-  doctor: DirectoryDoctor | null;
+  doctor: DirectoryDoctor;
   departments: Department[];
-  onClose: () => void;
+  onCancel: () => void;
   onSaved: (d: DirectoryDoctor) => void;
 }) {
   const { user, refreshProfile } = useAuth();
@@ -89,34 +87,13 @@ export function DoctorFormModal({
   const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) {
-      setForm(initial(doctor));
-      setStep(0);
-      setErrors({});
-      setLeaveDraft({ date: '', reason: '' });
-    }
-  }, [open, doctor]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !saving && onClose();
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, saving, onClose]);
-
-  useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 });
-  }, [step]);
-
-  if (!open) return null;
+    setForm(initial(doctor));
+    setStep(0);
+    setErrors({});
+    setLeaveDraft({ date: '', reason: '' });
+  }, [doctor]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -199,7 +176,7 @@ export function DoctorFormModal({
         languages: form.languages.trim() || null,
         consultationFee: form.consultationFee.trim() === '' ? 0 : Number(form.consultationFee),
         bio: form.bio.trim() || null,
-        departmentIds: form.departmentIds,
+        departmentIds: form.departmentId ? [form.departmentId] : [],
         schedule: form.schedule,
         leaves: form.leaves,
       };
@@ -233,8 +210,7 @@ export function DoctorFormModal({
     }
   };
 
-  const toggleDept = (id: string) => set('departmentIds', form.departmentIds.includes(id) ? form.departmentIds.filter((x) => x !== id) : [...form.departmentIds, id]);
-  const activeDepts = departments.filter((d) => d.isActive || form.departmentIds.includes(d.id));
+  const activeDepts = departments.filter((d) => d.isActive || d.id === form.departmentId);
   const sum = summarize(form.schedule);
   const last = step === STEPS.length - 1;
   const current = STEPS[step].id;
@@ -248,19 +224,9 @@ export function DoctorFormModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="doctor-modal-title" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
-      <div className="flex h-[95dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-popover text-popover-foreground shadow-2xl ring-1 ring-foreground/10 sm:h-[min(56rem,calc(100dvh-2rem))] sm:rounded-xl">
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3">
-          <div className="min-w-0">
-            <h2 id="doctor-modal-title" className="truncate text-base font-semibold">{doctor ? `Edit ${doctor.name}` : 'Add doctor'}</h2>
-            <p className="text-[11px] text-muted-foreground">{sum.workingDays} working day{sum.workingDays === 1 ? '' : 's'} · {sum.slotsPerWeek} slots per week</p>
-          </div>
-          <Button size="icon-sm" variant="ghost" aria-label="Close" disabled={saving} onClick={onClose}><X className="size-4" /></Button>
-        </div>
-
-        {/* Steps */}
-        <ol className="grid shrink-0 grid-cols-5 gap-1.5 border-b border-border px-5 py-2.5" aria-label="Steps">
+    <div className="flex flex-col border-border bg-card">
+      {/* Steps */}
+      <ol className="grid shrink-0 grid-cols-5 gap-1.5 border-b border-border px-5 py-2.5" aria-label="Steps">
           {STEPS.map((s, i) => {
             const done = i < step;
             const on = i === step;
@@ -287,7 +253,7 @@ export function DoctorFormModal({
         </ol>
 
         {/* Body */}
-        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {current === 'profile' && (
             <div className="space-y-4">
               <div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-3">
@@ -334,19 +300,16 @@ export function DoctorFormModal({
                 {activeDepts.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-border p-3 text-[12px] text-muted-foreground">No departments yet. Add them in the Departments step so patients can find this doctor by department.</p>
                 ) : (
-                  <>
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeDepts.map((d) => {
-                        const on = form.departmentIds.includes(d.id);
-                        return (
-                          <button key={d.id} type="button" aria-pressed={on} onClick={() => toggleDept(d.id)} className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] transition-colors', on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:border-primary/50')}>
-                            {on && <Check className="size-3" />} {d.name}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {form.departmentIds.length === 0 && <p className="text-[11px] text-amber-600 dark:text-amber-400">Not in any department yet. Choose one so patients can find this doctor when booking.</p>}
-                  </>
+                  <select
+                    value={form.departmentId}
+                    onChange={(e) => set('departmentId', e.target.value)}
+                    className="h-8 w-full rounded-md border border-input bg-background px-2 text-[13px]"
+                  >
+                    <option value="">— None —</option>
+                    {activeDepts.map((d) => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </select>
                 )}
               </div>
 
@@ -423,7 +386,7 @@ export function DoctorFormModal({
                 </div>
                 <dl className="grid grid-cols-[80px_minmax(0,1fr)] gap-y-1">
                   <dt className="text-muted-foreground">Fee</dt><dd>₹{form.consultationFee || 0}</dd>
-                  <dt className="text-muted-foreground">Departments</dt><dd className="truncate">{departments.filter((d) => form.departmentIds.includes(d.id)).map((d) => d.name).join(', ') || <span className="text-amber-600 dark:text-amber-400">None</span>}</dd>
+                  <dt className="text-muted-foreground">Department</dt><dd className="truncate">{departments.find((d) => d.id === form.departmentId)?.name ?? <span className="text-amber-600 dark:text-amber-400">None</span>}</dd>
                   <dt className="text-muted-foreground">Week</dt><dd>{sum.workingDays} days · {sum.slotsPerWeek} slots</dd>
                   <dt className="text-muted-foreground">Leaves</dt><dd>{form.leaves.length || 'None'}</dd>
                 </dl>
@@ -444,22 +407,21 @@ export function DoctorFormModal({
 
         {/* Footer */}
         <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-muted/30 px-5 py-2.5">
-          <Button size="sm" variant="outline" className="gap-1" disabled={saving} onClick={step === 0 ? onClose : () => goTo(step - 1)}>
+          <Button size="sm" variant="outline" className="gap-1" disabled={saving} onClick={step === 0 ? onCancel : () => goTo(step - 1)}>
             {step === 0 ? 'Cancel' : <><ChevronLeft className="size-3.5" /> Back</>}
           </Button>
           <div className="flex items-center gap-2">
             <span className="hidden text-[11px] text-muted-foreground sm:inline">Step {step + 1} of {STEPS.length}</span>
-            {doctor && !last && <Button size="sm" variant="ghost" disabled={saving || uploading} onClick={save}>Save now</Button>}
+            {!last && <Button size="sm" variant="ghost" disabled={saving || uploading} onClick={save}>Save now</Button>}
             {last ? (
               <Button size="sm" className="gap-1.5" disabled={saving || uploading} onClick={save}>
-                {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} {doctor ? 'Save changes' : 'Add doctor'}
+                {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save changes
               </Button>
             ) : (
               <Button size="sm" className="gap-1" disabled={saving} onClick={() => goTo(step + 1)}>Next <ChevronRight className="size-3.5" /></Button>
             )}
           </div>
         </div>
-      </div>
     </div>
   );
 }
