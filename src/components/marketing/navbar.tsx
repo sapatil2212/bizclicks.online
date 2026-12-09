@@ -17,7 +17,7 @@ const NAV_LINKS = [
 ];
 
 const FEATURE_LINKS: { name: string; desc: string; href: string; icon: LucideIcon }[] = [
-  { name: "WhatsApp Campaigns", desc: "Personalized broadcasts to your whole opted-in list", href: "/whatsapp-marketing", icon: Megaphone },
+  { name: "WhatsApp Broadcast", desc: "Personalized broadcasts to your whole opted-in list", href: "/whatsapp-broadcast", icon: Megaphone },
   { name: "AI Automation", desc: "AI replies, chatbot flows and follow-ups", href: "/ai-automation", icon: Bot },
   { name: "Shared Team Inbox", desc: "One WhatsApp number for your whole team", href: "/shared-team-inbox", icon: Inbox },
   { name: "CRM and Pipelines", desc: "Leads, tags and deals in one place", href: "/crm", icon: KanbanSquare },

@@ -22,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/security",
     "/customer-stories",
     "/data-deletion",
-    "/whatsapp-marketing",
+    "/whatsapp-broadcast",
     "/integrations",
     "/book-demo",
     "/blog",

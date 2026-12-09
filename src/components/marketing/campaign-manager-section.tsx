@@ -79,7 +79,7 @@ export function CampaignManagerSection() {
               Start a campaign free <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
-              href="/whatsapp-marketing"
+              href="/whatsapp-broadcast"
               className="text-xs font-semibold text-[var(--m-text-secondary)] transition-colors hover:text-emerald-600"
             >
               Learn about campaigns →

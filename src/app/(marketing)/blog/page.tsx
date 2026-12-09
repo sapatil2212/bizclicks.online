@@ -15,7 +15,7 @@ export default function BlogPage() {
       date: "May 2026",
       read: "4 min read",
       desc: "Learn how to optimize quick-reply configurations and variables to bypass customer inbox fatigue and boost returns.",
-      href: "/whatsapp-marketing",
+      href: "/whatsapp-broadcast",
     },
     {
       title: "Avoiding Meta Number Bans: A Complete Compliance Guideline",

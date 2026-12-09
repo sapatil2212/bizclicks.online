@@ -79,6 +79,11 @@ const nextConfig: NextConfig = {
         destination: "/about-us",
         permanent: true,
       },
+      {
+        source: "/whatsapp-marketing",
+        destination: "/whatsapp-broadcast",
+        permanent: true,
+      },
     ];
   },
   /**
