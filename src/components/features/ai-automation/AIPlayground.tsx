@@ -26,38 +26,38 @@ interface Persona {
 const PERSONAS: Persona[] = [
   {
     id: "support",
-    label: "Customer Support",
-    shortLabel: "Support Agent",
+    label: "UNESCO World Heritage Bot",
+    shortLabel: "UNESCO Bot",
     systemPrompt:
-      "You are a friendly customer support agent for ChatNexGen. Answer product questions, troubleshoot issues, and escalate to a human if the customer is upset or the issue is unresolved after 2 attempts. Always maintain a helpful, professional tone.",
+      "Smart Multilingual Assistant: Users from across the globe engage in 19+ languages including English, French, Spanish, Portuguese, German, Arabic, and Indian regional languages. Voice + Text: Whether through text or audio, the chatbot delivers rich content about historical sites. Educational, Engaging & Scalable: Designed to educate users about Indian World Heritage sites — perfect for students, tourists, and history enthusiasts.",
     capabilities: [
-      "Answers FAQs and product queries instantly",
-      "Troubleshoots common issues with guided steps",
-      "Escalates complex issues to human agents with full context",
+      "Responds in 19+ languages including Hindi, Tamil, and Telugu",
+      "Handles both voice and text queries about heritage sites",
+      "Educates users about Indian World Heritage sites at scale",
     ],
   },
   {
     id: "qualifier",
-    label: "Lead Qualifier",
-    shortLabel: "Lead Qualifier",
+    label: "KrishiAI: Agriculture Bot",
+    shortLabel: "KrishiAI",
     systemPrompt:
-      "You are a lead qualification agent. During the conversation, determine: (1) Company size, (2) Monthly message volume, (3) Current CRM used, (4) Decision timeline. Score leads 1-100 based on fit. Tag as High/Medium/Low value and route High leads to sales immediately.",
+      "Smart Multilingual Farming Assistant: Responds fluently in Hindi, English, and regional Indian languages. Voice + Text Integration: Whether through text or audio, delivers rich agricultural advice. Crop Consultation: Provides detailed advice on crop selection, planting seasons, and regional suitability based on the farmer's location and soil type.",
     capabilities: [
-      "Scores leads by intent, budget & timeline automatically",
-      "Tags contacts as High/Medium/Low value in real time",
-      "Routes qualified leads to sales team with conversation summary",
+      "Answers all farming and agriculture queries in regional languages",
+      "Provides crop selection and planting season guidance",
+      "Voice and text support for farmers with varying literacy levels",
     ],
   },
   {
     id: "booker",
-    label: "Appointment Booker",
-    shortLabel: "Appt. Booker",
+    label: "Sunfeast Dark Fantasy",
+    shortLabel: "Sunfeast",
     systemPrompt:
-      "You are an appointment scheduling agent. Collect: (1) Customer name, (2) Preferred date and time, (3) Service type, (4) Contact number. Confirm available slots and send a WhatsApp confirmation message with calendar details once booked.",
+      "Interactive Fan Engagement: Participants chat with the AI, answer questions, upload a selfie, and receive their own personalized Fantasy Avatar. Personalization + Automation: Delivers an innovative blend of automation and personalization — making every customer feel like part of the brand's fantasy world. Click to WhatsApp Ads: Sunfeast used Click to WhatsApp Ads to instantly connect ad viewers with their AI chatbot, driving higher campaign participation.",
     capabilities: [
-      "Collects booking details conversationally via WhatsApp",
-      "Checks availability and confirms slots instantly",
-      "Sends WhatsApp confirmation with calendar invite link",
+      "Personalized Fantasy Avatar creation via AI + selfie upload",
+      "Click to WhatsApp Ads integration driving direct conversations",
+      "Deep brand engagement through interactive AI-driven campaigns",
     ],
   },
 ];
@@ -99,14 +99,13 @@ export function AIPlayground() {
         <div className="max-w-3xl mx-auto text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-500">
             <Sparkles className="size-3.5" />
-            Live AI Playground
+            Real-World Examples
           </span>
           <h2 className="mt-3 text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[var(--m-text-heading)]">
-            Customize Your AI Agent Behavior
+            AI WhatsApp Chatbots Already Transforming Businesses
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-            Select a persona to preview the system prompt and capabilities. Each agent persona is
-            pre-configured and ready to deploy on your WhatsApp Business number.
+            ChatNexGen deploys AI WhatsApp chatbots for anything you can think of. Here's how leading brands and creators are using AI to transform engagement.
           </p>
         </div>
 
@@ -115,10 +114,10 @@ export function AIPlayground() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--m-border-primary)] pb-5">
             <div>
               <h3 className="text-lg sm:text-xl font-extrabold text-[var(--m-text-heading)]">
-                AI Agent Persona Explorer
+                Real-World AI Chatbot Examples
               </h3>
               <p className="mt-1 text-xs sm:text-sm text-[var(--m-text-tertiary)]">
-                Click a persona to inspect its system prompt and what it does.
+                Click a case study to see how the AI chatbot was deployed.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-500">
@@ -171,13 +170,13 @@ export function AIPlayground() {
             {/* Left — System Prompt */}
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                System Prompt Instructions
+                How It Works
               </p>
               <div className="rounded-lg border border-[var(--m-border-primary)] bg-[var(--m-bg-secondary)] p-4 font-mono text-xs leading-relaxed text-[var(--m-text-secondary)] min-h-[120px]">
                 {currentPersona.systemPrompt}
               </div>
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[10px] text-slate-500">Auto-saves to agent memory</span>
+                <span className="text-[10px] text-slate-500">How this deployment works</span>
                 <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
                   ACTIVE
                 </span>
@@ -187,7 +186,7 @@ export function AIPlayground() {
             {/* Right — Capabilities */}
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                What This Agent Does
+                Key Highlights
               </p>
               <ul className="space-y-2.5">
                 {currentPersona.capabilities.map((cap) => (

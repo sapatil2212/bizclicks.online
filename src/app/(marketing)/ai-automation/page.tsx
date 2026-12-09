@@ -9,23 +9,23 @@ import { AIAutomationFAQ } from "@/components/features/ai-automation/AIAutomatio
 import { FAQ_ITEMS } from "@/components/features/ai-automation/faq-data";
 
 export const metadata: Metadata = {
-  title: "AI Chat Agents & WhatsApp Automation – ChatNexGen",
+  title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | ChatNexGen",
   description:
-    "Deploy 24/7 AI chat agents on WhatsApp. Auto-reply to FAQs, qualify leads, book appointments, and hand off to human agents — all via the official Meta Cloud API.",
+    "Deploy an AI WhatsApp Chatbot on the official Meta Cloud API. Automate customer support, qualify leads, book appointments, and reply in 50+ languages — 24/7 without human intervention.",
   alternates: { canonical: "/ai-automation" },
   openGraph: {
-    title: "AI Chat Agents & WhatsApp Automation – ChatNexGen",
+    title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | ChatNexGen",
     description:
-      "Deploy 24/7 AI chat agents on WhatsApp. Auto-reply to FAQs, qualify leads, book appointments, and hand off to human agents — all via the official Meta Cloud API.",
+      "Deploy an AI WhatsApp Chatbot on the official Meta Cloud API. Automate customer support, qualify leads, book appointments, and reply in 50+ languages — 24/7 without human intervention.",
     url: "https://chatnexgen.online/ai-automation",
     siteName: "ChatNexGen",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Chat Agents & WhatsApp Automation – ChatNexGen",
+    title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | ChatNexGen",
     description:
-      "Deploy 24/7 AI chat agents on WhatsApp. Auto-reply to FAQs, qualify leads, book appointments, and hand off to human agents — all via the official Meta Cloud API.",
+      "Deploy an AI WhatsApp Chatbot on the official Meta Cloud API. Automate customer support, qualify leads, book appointments, and reply in 50+ languages — 24/7 without human intervention.",
   },
 };
 

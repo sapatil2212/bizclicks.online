@@ -7,7 +7,7 @@ import { BookDemoTrigger } from "@/components/marketing/book-demo-trigger";
 
 const CTA_TRUST = [
   "Official Meta Cloud API",
-  "AI Setup in Minutes",
+  "AI Setup in 2 Minutes",
   "Human Handoff Built-in",
 ] as const;
 
@@ -39,7 +39,7 @@ export function AIFinalCTA() {
         >
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34d399]/35 bg-[#10b981]/15 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6ee7b7]">
             <Sparkles className="size-3.5" />
-            Ready to Deploy Your AI Agent?
+            ⚡ Powered by Official WhatsApp Business API
           </span>
         </motion.div>
 
@@ -50,7 +50,7 @@ export function AIFinalCTA() {
           transition={{ duration: reduced ? 0 : 0.45 }}
           className="text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[#ffffff]"
         >
-          Launch Your AI Chat Agent Today
+          Ready to Build Your AI Success Story?
         </motion.h2>
 
         <motion.p
@@ -60,8 +60,7 @@ export function AIFinalCTA() {
           transition={{ duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.08 }}
           className="text-sm sm:text-base text-[#cbd5e1] leading-relaxed max-w-2xl mx-auto"
         >
-          Deploy a 24/7 AI agent on WhatsApp that auto-replies, qualifies leads, books
-          appointments, and hands off to your team — all via the official Meta Cloud API.
+          ChatNexGen can deploy AI WhatsApp chatbots for anything you can think of. Imagine it, and ChatNexGen will make it real. Start in under 2 minutes.
         </motion.p>
 
         {/* Trust badges */}
@@ -94,7 +93,7 @@ export function AIFinalCTA() {
             href="/signup"
             className="group inline-flex items-center gap-2 rounded-lg bg-[#00C975] px-7 py-3.5 text-sm font-bold text-[#ffffff] shadow-[0_6px_24px_rgba(0,201,117,0.4)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#00B368]"
           >
-            Launch AI Agent
+            Get Started Free
             <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
 

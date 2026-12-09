@@ -209,14 +209,13 @@ export function AIUseCases() {
       <div className="max-w-[1360px] mx-auto">
         <div className="max-w-2xl mx-auto text-center mb-10">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-500">
-            AI Use Cases by Industry
+            Industries We Power
           </p>
           <h2 className="mt-2.5 text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[var(--m-text-heading)]">
-            AI Chat Agents Across Every Industry
+            AI WhatsApp Chatbot for Every Industry
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-            Select your industry to see how AI automation handles customer conversations, qualifies
-            leads, and books appointments — 24/7 without human intervention.
+            From healthcare to finance, retail to real estate — ChatNexGen's AI Chatbot automates customer conversations, qualifies leads, and books appointments 24/7 without human intervention.
           </p>
         </div>
 

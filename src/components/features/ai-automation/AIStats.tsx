@@ -30,48 +30,49 @@ interface StatCard {
 const STATS: StatCard[] = [
   {
     id: "response-time",
-    target: 3,
+    target: 1,
     prefix: "<",
     suffix: "s",
-    label: "Average AI Response Time",
+    label: "AI Response Time",
     description:
-      "AI responds to every customer query instantly — day or night, no queue, no wait.",
+      "AI responds to every customer instantly — day or night, no queue, no wait times. While humans take 2–8 minutes, AI replies in under 1 second.",
     icon: Zap,
     cardClassName:
       "bg-emerald-500/8 border-emerald-500/20 hover:border-emerald-500/50 hover:shadow-emerald-500/10",
     iconClassName: "text-emerald-500",
   },
   {
-    id: "lead-qualification",
-    target: 87,
+    id: "automation-rate",
+    target: 73,
     suffix: "%",
-    label: "Lead Qualification Rate",
+    label: "Conversations Automated",
     description:
-      "AI scores and qualifies leads from WhatsApp chats before routing to your sales team.",
+      "Percentage of customer queries fully resolved by AI without human intervention, freeing your team for complex, high-value tasks.",
     icon: TrendingUp,
     cardClassName:
       "bg-sky-500/8 border-sky-500/20 hover:border-sky-500/50 hover:shadow-sky-500/10",
     iconClassName: "text-sky-600",
   },
   {
-    id: "automation-rate",
-    target: 73,
-    suffix: "%",
-    label: "Conversation Automation Rate",
+    id: "languages",
+    target: 50,
+    suffix: "+",
+    label: "Languages Supported",
     description:
-      "Percentage of conversations fully resolved by AI without any human intervention needed.",
+      "Auto-detects and responds in the customer's language. Supports text, voice, image and video — across Hindi, Arabic, Spanish, French and 46 more.",
     icon: Bot,
     cardClassName:
       "bg-teal-500/8 border-teal-500/20 hover:border-teal-500/50 hover:shadow-teal-500/10",
     iconClassName: "text-teal-600",
   },
   {
-    id: "conversion-multiplier",
-    target: 5,
-    suffix: "x",
-    label: "Higher Conversion Rate",
+    id: "businesses",
+    target: 2.5,
+    decimals: 1,
+    suffix: "L+",
+    label: "Businesses Trust ChatNexGen",
     description:
-      "AI-guided conversations convert leads 5x better than static broadcast-only campaigns.",
+      "Trusted by businesses across healthcare, finance, e-commerce, travel and more to run their WhatsApp AI agents on the official Meta Cloud API.",
     icon: ArrowUp,
     cardClassName:
       "bg-amber-500/8 border-amber-500/20 hover:border-amber-500/50 hover:shadow-amber-500/10",
@@ -97,53 +98,53 @@ interface AgentBenchmark {
 const AGENTS: AgentBenchmark[] = [
   {
     id: "ai-agent",
-    name: "AI Agent",
-    tagline: "24/7 automated WhatsApp AI · Zero wait time",
+    name: "AI WhatsApp Chatbot",
+    tagline: "NLP-powered · Learns from every interaction",
     badge: "Best Performance",
-    responseTime: 97,
-    responseLabel: "< 3 seconds",
-    leadQualification: 87,
-    leadLabel: "87%",
-    automationCoverage: 73,
-    automationLabel: "73%",
+    responseTime: 95,
+    responseLabel: "NLP + Machine Learning",
+    leadQualification: 98,
+    leadLabel: "< 1 second",
+    automationCoverage: 100,
+    automationLabel: "Unlimited concurrent",
   },
   {
     id: "human-only",
-    name: "Human-Only",
-    tagline: "Fully manual agent responses · Business hours only",
+    name: "Human Agent",
+    tagline: "Full empathy · Business hours only",
     badge: "High Cost",
-    responseTime: 20,
-    responseLabel: "2–8 minutes",
-    leadQualification: 55,
-    leadLabel: "55%",
-    automationCoverage: 5,
-    automationLabel: "< 5%",
+    responseTime: 100,
+    responseLabel: "Full reasoning & empathy",
+    leadQualification: 20,
+    leadLabel: "2–8 minutes",
+    automationCoverage: 15,
+    automationLabel: "1–2 chats at once",
   },
   {
     id: "no-automation",
-    name: "No Automation",
-    tagline: "No auto-replies · Customers wait for a rep",
-    badge: "Lowest ROI",
-    responseTime: 5,
-    responseLabel: "Hours / Never",
-    leadQualification: 10,
-    leadLabel: "~10%",
-    automationCoverage: 0,
-    automationLabel: "0%",
+    name: "Traditional Chatbot",
+    tagline: "Rule-based · Keyword-triggered responses",
+    badge: "Limited",
+    responseTime: 25,
+    responseLabel: "Rule-based keywords",
+    leadQualification: 90,
+    leadLabel: "Fast but scripted only",
+    automationCoverage: 80,
+    automationLabel: "Within rigid flows",
   },
 ];
 
 const FEATURE_CARDS = [
   {
     id: "always-on",
-    title: "Always-On Availability",
-    desc: "AI agents work 24/7/365 — no shift changes, no sick days, no overtime costs. Human-Only and No-Automation lack this.",
+    title: "24/7 Availability — All Year Round",
+    desc: "AI agents work 365 days with no shift changes or overtime. Human agents are business-hours only; traditional chatbots have 24/7 but only for scripted paths.",
     supported: ["ai-agent"] as AgentId[],
   },
   {
     id: "crm-sync",
-    title: "Instant CRM Sync",
-    desc: "Every AI conversation auto-tags, scores, and syncs to your CRM. Human-only teams rely on manual entry with frequent gaps.",
+    title: "Emotional Intelligence & Sentiment",
+    desc: "AI detects sentiment and responds empathetically for basic emotional context. Human agents offer deep empathy; traditional chatbots have none — no tone understanding at all.",
     supported: ["ai-agent"] as AgentId[],
   },
 ];
@@ -221,17 +222,16 @@ export function AIStats() {
         <div className="grid items-end gap-6 md:grid-cols-12 md:gap-8">
           <div className="md:col-span-7">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-500">
-              Why AI Automation Wins
+              What is an AI WhatsApp Chatbot?
             </p>
             <h2 className="mt-3 text-2xl font-extrabold leading-[1.12] tracking-tight text-[var(--m-text-heading)] sm:text-3xl lg:text-4xl">
-              Numbers That Prove AI-Powered Customer Engagement Works
+              An AI Agent Available 24/7 — Providing Human-Like Support Without the Wait
             </h2>
           </div>
 
           <div className="flex flex-col items-start md:col-span-5 md:pl-4">
             <p className="text-sm leading-relaxed text-[var(--m-text-tertiary)]">
-              Stop losing leads to slow response times and missed messages. AI agents deliver
-              instant, consistent, and always-on engagement at a fraction of the cost.
+              Unlike basic chatbots with scripted responses, ChatNexGen's AI Chatbot uses artificial intelligence and machine learning to understand your customers' needs, respond intelligently, and deliver personalized, engaging experiences.
             </p>
             <Link
               href="/signup"
@@ -295,13 +295,13 @@ export function AIStats() {
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-500">
-                  Agent Benchmark
+                  Comparison Table
                 </p>
                 <h3 className="mt-1 text-lg sm:text-xl font-extrabold text-[var(--m-text-heading)]">
-                  AI Agent vs Human Agent vs No Automation
+                  AI WhatsApp Chatbot vs Human Agent vs Traditional Chatbot
                 </h3>
                 <p className="mt-1 text-xs sm:text-sm text-[var(--m-text-tertiary)]">
-                  Select an agent type to compare response time, lead qualification rate, and automation coverage.
+                  Select an agent type to compare intelligence, response speed, and scalability.
                 </p>
               </div>
 
@@ -369,25 +369,25 @@ export function AIStats() {
             <div className="space-y-5">
               {[
                 {
-                  label: "Response Time (Speed)",
+                  label: "Intelligence & Context",
                   pct: currentAgent.responseTime,
                   text: currentAgent.responseLabel,
-                  vsAi: 97, vsHuman: 20, vsNone: 5,
-                  vsAiLabel: "< 3s", vsHumanLabel: "2–8m", vsNoneLabel: "Hours",
+                  vsAi: 95, vsHuman: 100, vsNone: 25,
+                  vsAiLabel: "NLP + Machine Learning", vsHumanLabel: "Full reasoning & empathy", vsNoneLabel: "Rule-based keywords",
                 },
                 {
-                  label: "Lead Qualification Rate",
+                  label: "Response Speed",
                   pct: currentAgent.leadQualification,
                   text: currentAgent.leadLabel,
-                  vsAi: 87, vsHuman: 55, vsNone: 10,
-                  vsAiLabel: "87%", vsHumanLabel: "55%", vsNoneLabel: "~10%",
+                  vsAi: 98, vsHuman: 20, vsNone: 90,
+                  vsAiLabel: "< 1 second", vsHumanLabel: "2–8 minutes", vsNoneLabel: "Fast but scripted only",
                 },
                 {
-                  label: "Automation Coverage",
+                  label: "Scalability",
                   pct: currentAgent.automationCoverage,
                   text: currentAgent.automationLabel,
-                  vsAi: 73, vsHuman: 5, vsNone: 0,
-                  vsAiLabel: "73%", vsHumanLabel: "< 5%", vsNoneLabel: "0%",
+                  vsAi: 100, vsHuman: 15, vsNone: 80,
+                  vsAiLabel: "Unlimited concurrent", vsHumanLabel: "1–2 chats at once", vsNoneLabel: "Within rigid flows",
                 },
               ].map((bar) => (
                 <div key={bar.label}>
@@ -417,9 +417,9 @@ export function AIStats() {
                   {/* VS mini-comparison row */}
                   <div className="mt-2 grid grid-cols-3 gap-2">
                     {[
-                      { id: "ai-agent" as AgentId, label: "AI Agent", value: bar.vsAi, displayLabel: bar.vsAiLabel },
-                      { id: "human-only" as AgentId, label: "Human", value: bar.vsHuman, displayLabel: bar.vsHumanLabel },
-                      { id: "no-automation" as AgentId, label: "None", value: bar.vsNone, displayLabel: bar.vsNoneLabel },
+                      { id: "ai-agent" as AgentId, label: "AI Chatbot", value: bar.vsAi, displayLabel: bar.vsAiLabel },
+                      { id: "human-only" as AgentId, label: "Human Agent", value: bar.vsHuman, displayLabel: bar.vsHumanLabel },
+                      { id: "no-automation" as AgentId, label: "Traditional", value: bar.vsNone, displayLabel: bar.vsNoneLabel },
                     ].map((mini, idx) => {
                       const isActive = mini.id === activeAgent;
                       const isWinner = mini.value === Math.max(bar.vsAi, bar.vsHuman, bar.vsNone);

@@ -20,53 +20,43 @@ export const FAQ_CATEGORIES: readonly ("All" | FAQCategory)[] = [
 
 export const FAQ_ITEMS: FAQEntry[] = [
   {
-    q: "What is a WhatsApp AI Chat Agent?",
-    a: "A WhatsApp AI Chat Agent is an automated conversational AI that replies to customer messages on your WhatsApp Business number 24/7. It handles FAQs, qualifies leads, books appointments, and escalates to human agents when needed — all without any manual intervention.",
+    q: "What is the difference between an AI WhatsApp Chatbot and a regular WhatsApp chatbot?",
+    a: "A regular WhatsApp chatbot follows scripted, keyword-triggered flows — it can only respond to predefined questions in a fixed order. ChatNexGen's AI WhatsApp Chatbot uses Natural Language Processing and machine learning to understand context, intent, and nuance. It learns from interactions, responds to open-ended questions, detects sentiment, and handles multi-turn conversations — far beyond what rule-based bots can do.",
     category: "Getting Started",
   },
   {
-    q: "How does the AI know what to say to customers?",
-    a: "The AI is powered by a knowledge base you configure — including FAQs, product information, pricing, and policies. You also set a system prompt that defines the agent's persona, tone, and goals. ChatNexGen's playground lets you preview and refine these instructions before going live.",
-    category: "Getting Started",
-  },
-  {
-    q: "Can the AI qualify sales leads automatically?",
-    a: "Yes. The AI collects intent signals, budget range, company size, and decision timeline through natural conversation. It scores each lead from 1–100, tags them as High, Medium, or Low value, and routes high-intent leads directly to your sales team with a conversation summary.",
-    category: "Automation",
-  },
-  {
-    q: "What happens when the AI can't answer a question?",
-    a: "When the AI's confidence score drops below 70%, or the topic requires human judgment, it automatically escalates the conversation to a human agent in your Shared Team Inbox. The full chat history and AI-generated context summary transfer instantly so the agent picks up without asking repeat questions.",
-    category: "AI & Handoff",
-  },
-  {
-    q: "Does the AI work in multiple languages?",
-    a: "Yes. The AI automatically detects the customer's language from their first message and replies in that same language. ChatNexGen's AI engine supports 50+ languages including Hindi, Arabic, Spanish, French, Portuguese, German, and more — with no additional configuration needed.",
-    category: "Automation",
-  },
-  {
-    q: "Will AI messages count against my Meta WhatsApp fees?",
-    a: "Yes. Every AI-generated conversation counts as a standard Meta WhatsApp Business Platform conversation and is billed at the official Meta rate based on message category and recipient country. ChatNexGen charges 0% markup on these Meta fees — you pay exactly what Meta charges.",
+    q: "Is ChatNexGen's AI WhatsApp Chatbot built on the official WhatsApp Business API?",
+    a: "Yes, 100%. ChatNexGen runs entirely on the official WhatsApp Business Platform (Cloud API) provided by Meta. This means zero risk of number bans, access to verified business profiles, full support for rich media messages (buttons, carousels, PDFs), and 0% markup on Meta's official conversation fees.",
     category: "Pricing & API",
   },
   {
-    q: "How do I set up the AI agent on my WhatsApp number?",
-    a: "Setup takes minutes. Connect your WhatsApp Business number via Meta Embedded Signup inside ChatNexGen, choose an AI persona (Support, Lead Qualifier, or Appointment Booker), configure your knowledge base and system prompt, and your AI agent goes live immediately on your existing number.",
-    category: "Getting Started",
-  },
-  {
-    q: "Can the AI book appointments through WhatsApp?",
-    a: "Yes. The Appointment Booker persona collects the customer's name, preferred date and time, service type, and contact number conversationally inside the WhatsApp chat. It checks slot availability, confirms the booking, and sends a WhatsApp confirmation message with calendar details — no external forms needed.",
+    q: "Can I integrate the AI chatbot with my existing CRM, eCommerce platform, or other tools?",
+    a: "Yes. ChatNexGen integrates with popular CRMs (HubSpot, Salesforce, Zoho), eCommerce platforms (Shopify, WooCommerce), and custom backends via webhooks and REST APIs. Every AI conversation can automatically sync lead data, update deal stages, trigger order actions, and push notes — without any manual data entry.",
     category: "Automation",
   },
   {
-    q: "How does human handoff work?",
-    a: "When the AI detects low confidence, a sensitive topic, or a customer explicitly asking for a human, it pauses auto-replies and routes the conversation to your Shared Team Inbox with a full transcript and AI-generated summary. Any human agent can pick it up immediately and continue from where the AI left off.",
+    q: "Can I hand over conversations from the AI chatbot to a human agent?",
+    a: "Yes, seamlessly. When the AI's confidence score drops below the threshold, the topic requires human judgment, or the customer explicitly requests a human, ChatNexGen automatically escalates the conversation to your Shared Team Inbox. The full chat history and an AI-generated context summary transfer instantly — so your agent picks up without asking repeat questions.",
     category: "AI & Handoff",
   },
   {
-    q: "Is the AI available 24/7 even on weekends and holidays?",
-    a: "Yes. ChatNexGen's AI agents are hosted in the cloud and run continuously — 24 hours a day, 7 days a week, 365 days a year. There are no shift schedules, no sick days, and no overtime costs. Your customers always get an instant response regardless of the time or day.",
+    q: "How much does it cost to set up an AI WhatsApp Chatbot?",
+    a: "ChatNexGen offers a free plan to get started. Paid plans begin based on the volume of conversations and features you need. Meta's WhatsApp Business Platform conversation fees apply at the official rates with 0% markup from ChatNexGen. There is no setup fee, no developer required, and you can go live in under 2 minutes.",
+    category: "Pricing & API",
+  },
+  {
+    q: "How do I train the AI WhatsApp Chatbot for my business?",
+    a: "You train the AI by configuring your knowledge base (FAQs, product info, policies), setting a system prompt that defines the agent's persona and goals, and selecting a pre-built persona (Support Agent, Lead Qualifier, or Appointment Booker). ChatNexGen's AI Playground lets you preview and test responses before going live — no technical skills required.",
+    category: "Getting Started",
+  },
+  {
+    q: "Can the AI WhatsApp Chatbot send rich messages like buttons, lists, images, and documents?",
+    a: "Yes. Because ChatNexGen runs on the official WhatsApp Business API, the AI can send interactive messages with Quick Reply buttons, List menus, Call-to-Action URLs, images, videos, PDFs, and product carousels. All rich media requires Meta-approved templates for the first outbound message, after which the conversation is fully interactive.",
+    category: "Automation",
+  },
+  {
+    q: "Does the AI chatbot support voice messages?",
+    a: "Yes. ChatNexGen's AI can receive and transcribe WhatsApp voice notes (Voice-to-Text), reply with AI-generated voice messages (Text-to-Voice), and handle full Voice-to-Voice conversations. This is especially valuable for markets where voice is the preferred communication mode, such as rural India, the Middle East, and Latin America.",
     category: "AI & Handoff",
   },
 ];

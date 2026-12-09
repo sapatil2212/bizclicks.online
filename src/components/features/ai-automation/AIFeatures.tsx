@@ -291,30 +291,30 @@ const FEATURES: FeatureItem[] = [
   {
     id: "auto-replies",
     num: "01",
-    title: "24/7 AI Auto-Replies",
-    shortTitle: "Auto-Replies",
-    desc: "AI instantly answers FAQs, product queries, and support tickets around the clock — no human needed for routine conversations.",
-    highlight: "Instant response to every inbound message",
+    title: "Human-Like Customer Support",
+    shortTitle: "AI Support",
+    desc: "Delight customers with fast, empathetic, and context-aware conversations that feel like chatting with a real agent. Available 24/7 across all time zones.",
+    highlight: "Instant, context-aware support 24/7",
     icon: MessageCircle,
     mockup: AutoRepliesMockup,
   },
   {
     id: "lead-qualification",
     num: "02",
-    title: "Lead Qualification",
-    shortTitle: "Lead Scoring",
-    desc: "AI automatically scores intent, budget, and timeline from natural conversation — routing hot leads to sales before they go cold.",
-    highlight: "Intent + budget + timeline scoring from chat",
+    title: "Smart Product Recommendations",
+    shortTitle: "Recommendations",
+    desc: "Boost sales with spot-on product recommendations based on user behavior, purchase history, and stated preferences — all within the WhatsApp conversation.",
+    highlight: "Personalized recommendations from chat data",
     icon: Filter,
     mockup: LeadQualificationMockup,
   },
   {
     id: "appointment-booking",
     num: "03",
-    title: "Appointment Booking",
-    shortTitle: "Booking",
-    desc: "AI collects required details and books appointment slots directly inside the WhatsApp conversation — zero forms, zero friction.",
-    highlight: "WhatsApp-native slot selection & confirmation",
+    title: "Effortless Appointment Scheduling",
+    shortTitle: "Scheduling",
+    desc: "Streamline client bookings by collecting details and automatically syncing appointments with your calendar. Reduce scheduling conflicts and no-shows while providing a seamless booking experience.",
+    highlight: "Zero-friction booking inside WhatsApp",
     icon: CalendarClock,
     mockup: AppointmentBookingMockup,
   },
@@ -323,28 +323,28 @@ const FEATURES: FeatureItem[] = [
     num: "04",
     title: "Smart Human Handoff",
     shortTitle: "Handoff",
-    desc: "AI automatically escalates to a human agent when confidence drops, the topic is sensitive, or the customer explicitly requests human help.",
-    highlight: "Seamless escalation with full context transfer",
+    desc: "AI automatically escalates to a human agent when confidence drops, the topic is sensitive, or the customer explicitly requests human help — with full context transferred.",
+    highlight: "Seamless escalation with full context",
     icon: Users,
     mockup: SmartHandoffMockup,
   },
   {
     id: "multilingual",
     num: "05",
-    title: "Multilingual Support",
+    title: "Multi-Language Support",
     shortTitle: "Multilingual",
-    desc: "AI auto-detects the customer's language and replies in that language — supporting 50+ languages including Hindi, Arabic, Spanish, and French.",
-    highlight: "Auto language detection · 50+ languages",
+    desc: "Auto-detects the customer's language and replies fluently in that language. Supports 50+ languages including Hindi, Arabic, Spanish, French, and regional Indian languages.",
+    highlight: "50+ languages · Auto-detect · Text + Voice",
     icon: Globe,
     mockup: MultilingualMockup,
   },
   {
     id: "crm-sync",
     num: "06",
-    title: "CRM Auto-Update",
-    shortTitle: "CRM Sync",
-    desc: "Every AI conversation automatically syncs contact data, deal stage changes, and conversation notes back to your CRM — no manual entry.",
-    highlight: "Zero-touch contact & deal stage sync",
+    title: "Automated Financial Tasks",
+    shortTitle: "Finance AI",
+    desc: "From payment reminders to instant account updates, simplify your financial interactions. The AI handles EMI reminders, balance queries, and payment link delivery automatically.",
+    highlight: "Payment reminders & account queries automated",
     icon: Database,
     mockup: CRMSyncMockup,
   },
@@ -353,18 +353,18 @@ const FEATURES: FeatureItem[] = [
     num: "07",
     title: "Campaign Follow-up AI",
     shortTitle: "Campaign AI",
-    desc: "AI continues conversations started by broadcast campaigns — responding to replies, answering questions, and converting broadcast opens to sales.",
-    highlight: "Turn broadcast replies into live sales conversations",
+    desc: "AI continues conversations started by broadcast campaigns — responding to replies, answering questions, and converting broadcast opens to sales with personalized follow-ups.",
+    highlight: "Turn broadcast replies into live sales",
     icon: Megaphone,
     mockup: CampaignFollowupMockup,
   },
   {
     id: "ai-analytics",
     num: "08",
-    title: "AI Analytics & Insights",
-    shortTitle: "AI Analytics",
-    desc: "Sentiment analysis, topic clustering, and response quality scoring give you full visibility into what your AI is doing and where to improve.",
-    highlight: "Sentiment · Topics · Quality scores",
+    title: "Smart Feedback Collection",
+    shortTitle: "Feedback AI",
+    desc: "Easily collect and analyze valuable feedback with interactive, low-friction surveys. Increase response rates with real-time, personalized interactions and instant sentiment analysis.",
+    highlight: "Automated surveys · Sentiment analysis",
     icon: BarChart3,
     mockup: AIAnalyticsMockup,
   },
@@ -386,14 +386,13 @@ export function AIFeatures() {
       <div className="max-w-[1360px] mx-auto">
         <div className="max-w-2xl mx-auto text-center mb-12">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-500">
-            Interactive Feature Explorer
+            AI Chatbot Capabilities
           </p>
           <h2 className="mt-2.5 text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[var(--m-text-heading)]">
-            AI Automation: Key Capabilities
+            Built for Businesses That Want to Scale
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-            Explore every AI automation capability hands-on. Click any feature below to test the
-            live interactive workbench.
+            No matter your industry — retail, finance, healthcare, travel, or beyond — ChatNexGen's AI WhatsApp Chatbot automates your most important workflows on autopilot.
           </p>
         </div>
 

@@ -6,9 +6,9 @@ import { BookDemoTrigger } from "@/components/marketing/book-demo-trigger";
 import { AIChatSimulation } from "@/components/marketing/ai-chat-simulation";
 
 const TRUST_POINTS = [
-  "Official Meta Cloud API",
-  "Instant AI Setup",
-  "Human Handoff Ready",
+  "Human-like answers day and night",
+  "No missed messages or repetitive queries",
+  "Free WhatsApp Business API with zero setup fee",
 ] as const;
 
 export function AIAutomationHero() {
@@ -37,19 +37,18 @@ export function AIAutomationHero() {
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
-              AI Chat Agents · 24/7 Automation
+              AI WhatsApp Chatbot · Official Meta Cloud API
             </div>
 
             {/* Headline */}
             <h1 className="text-3xl font-extrabold tracking-tight text-[var(--m-text-heading)] sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]">
-              Automate Every Customer Conversation with{" "}
+              Reply to Every Customer 24/7 with{" "}
               <span className="relative inline-block text-emerald-500">Intelligent AI</span>
             </h1>
 
             {/* Subtitle */}
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--m-text-tertiary)]">
-              Deploy AI chat agents on WhatsApp that auto-reply to FAQs, qualify leads, book
-              appointments, and hand off to human agents — all 24/7 via the official Meta Cloud API.
+              Say goodbye to missed messages and repetitive queries. With ChatNexGen's AI WhatsApp Chatbot, you can deliver human-like conversations 24/7 while your team focuses on what really matters: growth.
             </p>
 
             {/* CTAs */}
@@ -58,7 +57,7 @@ export function AIAutomationHero() {
                 href="/signup"
                 className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#00C975] px-5 py-2.5 text-xs font-semibold !text-white shadow-[0_6px_24px_rgba(0,201,117,0.3)] transition-all duration-300 ease-out hover:-translate-y-px hover:bg-[#00B368]"
               >
-                Get Started
+                Get Started Free
                 <ArrowRight className="size-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
               </Link>
 
