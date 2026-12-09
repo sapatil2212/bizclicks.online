@@ -6,7 +6,7 @@ import { ProductBenefits } from "@/components/features/whatsapp-broadcasting/Pro
 import { PlatformFeatures } from "@/components/features/whatsapp-broadcasting/PlatformFeatures";
 import { IndustriesSection } from "@/components/features/whatsapp-broadcasting/IndustriesSection";
 import { FAQ_ITEMS } from "@/components/features/whatsapp-broadcasting/faq-data";
-import { BelowFold } from "./BelowFold";
+import { BelowFoldTop, BelowFoldBottom } from "./BelowFold";
 
 export const metadata: Metadata = {
   title: "WhatsApp Broadcast Software | Bulk WhatsApp Campaigns – ChatNexGen",
@@ -59,6 +59,9 @@ export default function WhatsAppBroadcastPage() {
       {/* 3 — Why WhatsApp (SSR server component) */}
       <WhyWhatsApp />
 
+      {/* 4 — BroadcastingFeatures + 5 — HowItWorks (client, ssr:false) */}
+      <BelowFoldTop />
+
       {/* 6 — Product Benefits (SSR server component) */}
       <ProductBenefits />
 
@@ -68,8 +71,8 @@ export default function WhatsAppBroadcastPage() {
       {/* 8 — Industries (SSR server component) */}
       <IndustriesSection />
 
-      {/* 4+5+9+10 — Heavy client sections deferred with ssr:false */}
-      <BelowFold />
+      {/* 9 — FinalCTA + 10 — BroadcastingFAQ (client, ssr:false) */}
+      <BelowFoldBottom />
     </div>
   );
 }

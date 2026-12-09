@@ -82,7 +82,7 @@ export function BroadcastingFeatures() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ duration: 0.5 }}
-                className={`grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center ${isEven ? "" : "lg:flex lg:flex-row-reverse"}`}
+                className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center"
               >
                 <div className={`space-y-4 ${isEven ? "" : "lg:pl-8"}`}>
                   <span className="inline-block rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-500">

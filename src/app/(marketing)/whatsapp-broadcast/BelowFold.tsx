@@ -34,12 +34,20 @@ const BroadcastingFAQ = dynamic(
   { ssr: false }
 );
 
-/** Renders all below-the-fold client-heavy sections with ssr:false deferred loading. */
-export function BelowFold() {
+/** Sections 4–5: BroadcastingFeatures and HowItWorks (placed between WhyWhatsApp and ProductBenefits). */
+export function BelowFoldTop() {
   return (
     <>
       <BroadcastingFeatures />
       <HowItWorks />
+    </>
+  );
+}
+
+/** Sections 9–10: FinalCTA and BroadcastingFAQ (placed after IndustriesSection). */
+export function BelowFoldBottom() {
+  return (
+    <>
       <FinalCTA />
       <BroadcastingFAQ />
     </>
