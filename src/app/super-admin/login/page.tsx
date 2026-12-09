@@ -7,7 +7,6 @@ import { Eye, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 
 export default function SuperAdminLoginPage() {
   const router = useRouter();
@@ -54,7 +53,7 @@ export default function SuperAdminLoginPage() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setError(res.status === 429 ? "Too many attempts. Wait a minute and try again." : d.error ?? `Sign-in failed (${res.status}).`);
+        setError(res.status === 429 ? "Too many attempts. Wait a minute and try again." : (d.error as string) ?? `Sign-in failed (${res.status}).`);
         setLoading(false);
         return;
       }
@@ -145,10 +144,15 @@ export default function SuperAdminLoginPage() {
                 </div>
               </div>
 
-              <Button type="submit" id="super-admin-login-btn" disabled={loading || !email.trim() || !password} className="h-9 w-full gap-1.5">
+              <button
+                type="submit"
+                id="super-admin-login-btn"
+                disabled={loading || !email.trim() || !password}
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-all disabled:pointer-events-none disabled:opacity-50"
+              >
                 {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Lock className="size-3.5" />}
-                {loading ? "Signing in…" : "Sign in"}
-              </Button>
+                {loading ? "Signing in..." : "Sign in"}
+              </button>
             </form>
           </div>
 

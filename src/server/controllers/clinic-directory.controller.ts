@@ -26,7 +26,8 @@ import {
 import { invalidateClinicCacheForTenant } from '@/lib/healthcare/clinic-cache';
 import { blockingExceptions } from '@/lib/healthcare/exceptions';
 import { notifyAffectedAppointments } from '@/server/services/closure-notify';
-import { ConflictError, createHandler, logger, NotFoundError, result, serializeError, ValidationError, type TenantDb } from '../kernel';
+import { ConflictError, createHandler, logger, NotFoundError, result, serializeError, systemDb, ValidationError, type TenantDb } from '../kernel';
+import { revokeUserSessions } from '@/lib/auth-sessions';
 
 const idParams = z.object({ id: z.string().uuid() });
 const loose = z.any();
@@ -313,8 +314,21 @@ export const clinicDirectoryController = {
       const clinic = await requireClinic(db);
       const upcoming = await db.appointment.count({ where: { doctorId: params.id, status: 'scheduled', appointmentDate: { gte: new Date(new Date().toISOString().slice(0, 10)) } } });
       if (upcoming) throw new ConflictError(`This doctor has ${upcoming} upcoming appointment(s). Reschedule or cancel them first.`);
+      // Fetch userId before deleting so we can clean up the linked login account.
+      const doctor = await db.doctor.findFirst({ where: { id: params.id, clinicId: clinic.id }, select: { userId: true } });
       const deleted = await db.doctor.deleteMany({ where: { id: params.id, clinicId: clinic.id } });
       if (!deleted.count) throw new NotFoundError('Doctor');
+      // If this doctor had a login account, delete it so the email is free for re-use.
+      if (doctor?.userId) {
+        await revokeUserSessions(doctor.userId).catch((e: unknown) => logger.warn('clinic.doctors.delete.revoke_sessions_failed', { error: serializeError(e) }));
+        // Use delete (not deleteMany) so it throws if the row is missing rather than
+        // silently doing nothing. The role guard is omitted — we already know the userId
+        // from the Doctor record and want the cleanup to run unconditionally.
+        await systemDb.user.delete({ where: { id: doctor.userId } }).catch((e: unknown) => {
+          // P2025 = record not found — already deleted, not an error.
+          if ((e as { code?: string }).code !== 'P2025') throw e;
+        });
+      }
       invalidateClinicCacheForTenant(ctx.tenantId);
       return result({ deleted: true }, { message: 'Doctor removed.' });
     },

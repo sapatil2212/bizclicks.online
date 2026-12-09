@@ -11,7 +11,6 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { describeDay, WEEKDAYS } from '@/lib/healthcare/schedule';
 import { cn } from '@/lib/utils';
-import { DoctorFormModal } from './doctor-form-modal';
 import { api, type Department, type DirectoryDoctor } from './api';
 
 const money = (n: number) => (n > 0 ? `₹${n.toLocaleString('en-IN')}` : 'Free');
@@ -48,10 +47,8 @@ export function DoctorsDirectory({ onCountChange }: { onCountChange?: (n: number
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [dept, setDept] = useState('');
-  const [modal, setModal] = useState<{ open: boolean; doctor: DirectoryDoctor | null }>({ open: false, doctor: null });
   const [viewing, setViewing] = useState<DirectoryDoctor | null>(null);
   const [toDelete, setToDelete] = useState<DirectoryDoctor | null>(null);
-
   const load = useCallback(async () => {
     try {
       const [docs, deps] = await Promise.all([api<DirectoryDoctor[]>('/api/healthcare/doctors'), api<Department[]>('/api/healthcare/departments')]);
@@ -87,7 +84,7 @@ export function DoctorsDirectory({ onCountChange }: { onCountChange?: (n: number
       (!term || [d.name, d.specialization, d.qualification, ...d.departments.map((x) => x.name)].some((v) => v?.toLowerCase().includes(term))),
   );
   const unassigned = doctors.filter((d) => d.departments.length === 0).length;
-  const edit = (d: DirectoryDoctor) => setModal({ open: true, doctor: d });
+  const edit = (d: DirectoryDoctor) => router.push(`/healthcare/doctors/edit/${d.id}`);
 
   return (
     <div className="space-y-3">
@@ -229,16 +226,6 @@ export function DoctorsDirectory({ onCountChange }: { onCountChange?: (n: number
         </DialogContent>
       </Dialog>
 
-      <DoctorFormModal
-        open={modal.open}
-        doctor={modal.doctor}
-        departments={departments}
-        onClose={() => setModal({ open: false, doctor: null })}
-        onSaved={() => {
-          setModal({ open: false, doctor: null });
-          void load();
-        }}
-      />
       <ConfirmationDialog
         isOpen={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}

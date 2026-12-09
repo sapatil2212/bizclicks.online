@@ -9,6 +9,8 @@ import {
   Loader2,
   KeyRound,
   Edit2,
+  Trash2,
+  AlertTriangle,
   CheckCircle,
   X,
 } from "lucide-react";
@@ -293,6 +295,107 @@ function EditDoctorModal({
   );
 }
 
+// ─── Delete Doctor Modal ──────────────────────────────────────────────────────
+function DeleteDoctorModal({
+  doctor,
+  onDeleted,
+  onClose,
+}: {
+  doctor: DoctorRow;
+  onDeleted: () => void;
+  onClose: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleDelete = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/super-admin/doctors", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: doctor.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? "Something went wrong"); return; }
+      onDeleted();
+      onClose();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="relative w-full max-w-sm rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+          <h2 className="font-bold text-slate-800 flex items-center gap-2">
+            <AlertTriangle className="size-4 text-red-500" /> Delete Doctor
+          </h2>
+          <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 transition-colors">
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3 flex gap-3">
+            <Trash2 className="size-4 text-red-500 shrink-0 mt-0.5" />
+            <div className="text-xs text-red-700 space-y-1">
+              <p className="font-semibold">This action cannot be undone.</p>
+              <p>
+                The account for <span className="font-semibold">{doctor.fullName || doctor.email}</span> will
+                be permanently deleted, including their profile and all sessions.
+              </p>
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3">
+              <p className="text-xs text-red-600">{error}</p>
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-500 hover:bg-slate-50 disabled:opacity-50 transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={loading}
+              className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 transition-all"
+            >
+              {loading ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              {loading ? "Deleting..." : "Delete Doctor"}
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function SuperAdminDoctorsPage() {
   const [doctors, setDoctors] = useState<DoctorRow[]>([]);
@@ -300,6 +403,7 @@ export default function SuperAdminDoctorsPage() {
   const [search, setSearch] = useState("");
   const [resetDoctor, setResetDoctor] = useState<DoctorRow | null>(null);
   const [editDoctor, setEditDoctor] = useState<DoctorRow | null>(null);
+  const [deleteDoctor, setDeleteDoctor] = useState<DoctorRow | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -411,7 +515,12 @@ export default function SuperAdminDoctorsPage() {
                               >
                                 <Edit2 className="size-3" /> Edit
                               </button>
-                            </div>
+                              <button
+                                onClick={() => setDeleteDoctor(d)}
+                                className="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:bg-red-50 hover:border-red-200 hover:text-red-600 transition-all"
+                              >
+                                <Trash2 className="size-3" /> Delete
+                              </button>                            </div>
                           </td>
                         </motion.tr>
                       ))
@@ -447,6 +556,14 @@ export default function SuperAdminDoctorsPage() {
             doctor={editDoctor}
             onSave={load}
             onClose={() => setEditDoctor(null)}
+          />
+        )}
+        {deleteDoctor && (
+          <DeleteDoctorModal
+            key="delete"
+            doctor={deleteDoctor}
+            onDeleted={load}
+            onClose={() => setDeleteDoctor(null)}
           />
         )}
       </AnimatePresence>

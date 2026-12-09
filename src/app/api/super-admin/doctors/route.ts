@@ -44,6 +44,34 @@ export async function GET() {
   }
 }
 
+// ─── DELETE /api/super-admin/doctors — Delete a doctor user ─────────────────
+export async function DELETE(req: NextRequest) {
+  if (!(await isAuthed()))
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const { id } = (await req.json()) as { id?: string };
+    if (!id) return NextResponse.json({ error: "Missing user id" }, { status: 400 });
+
+    // Verify the target is actually a doctor before deleting.
+    const user = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+    if (!user) return NextResponse.json({ error: "Doctor not found" }, { status: 404 });
+    if (user.role !== "doctor")
+      return NextResponse.json({ error: "User is not a doctor" }, { status: 400 });
+
+    // Revoke all sessions first, then delete. Profile and DoctorProfile
+    // cascade automatically via the schema's onDelete: Cascade rules.
+    await revokeAllSessionsForUser(id);
+    await prisma.user.delete({ where: { id } });
+
+    return NextResponse.json({ ok: true });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[SuperAdmin Doctors DELETE]", err);
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}
+
 // ─── PATCH /api/super-admin/doctors — Update a doctor user ──────────────────
 export async function PATCH(req: NextRequest) {
   if (!(await isAuthed()))

@@ -424,7 +424,7 @@ html[data-theme="rose"] {
 html[data-mtheme="light"],
 html[data-mtheme="light"][data-theme] {
   /* Override core dashboard variables */
-  --background: oklch(0.985 0.003 260); /* clean, high-end slate white */
+  --background: oklch(1 0 0); /* pure white */
   --foreground: oklch(0.18 0.01 260); /* deep carbon grey for readability */
   --card: oklch(1 0 0); /* pure white card backgrounds */
   --card-foreground: oklch(0.18 0.01 260);

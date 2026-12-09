@@ -165,16 +165,17 @@ export function SuperAdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <ShellFrame admin={admin} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} onSignOut={signOut} pathname={pathname}>{children}</ShellFrame>;
+  return <ShellFrame admin={admin} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} onSignOut={signOut} pathname={pathname} router={router}>{children}</ShellFrame>;
 }
 
-function ShellFrame({ children, admin, sidebarOpen, setSidebarOpen, onSignOut, pathname }: {
+function ShellFrame({ children, admin, sidebarOpen, setSidebarOpen, onSignOut, pathname, router }: {
   children: React.ReactNode;
   admin: string | null;
   sidebarOpen: boolean;
   setSidebarOpen: (v: boolean) => void;
   onSignOut: () => void;
   pathname: string;
+  router: ReturnType<typeof useRouter>;
 }) {
   const pending = usePendingCount();
   const title = NAV.find((n) => isActive(n.href, pathname))?.title ?? "Admin";
@@ -211,7 +212,7 @@ function ShellFrame({ children, admin, sidebarOpen, setSidebarOpen, onSignOut, p
                   <span className="truncate">{admin ?? "Super admin"}</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/super-admin/settings" />}><Settings className="size-4" /> Settings</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/super-admin/settings")}><Settings className="size-4" /> Settings</DropdownMenuItem>
                 <DropdownMenuItem variant="destructive" onClick={onSignOut}><LogOut className="size-4" /> Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

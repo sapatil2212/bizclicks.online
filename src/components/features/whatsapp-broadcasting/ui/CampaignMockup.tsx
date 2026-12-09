@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { CheckCheck, TrendingUp, Users, BarChart2, ChevronDown } from "lucide-react";
+import { CheckCheck, TrendingUp, Users, BarChart2 } from "lucide-react";
 
 export function CampaignMockup() {
   const reduced = useReducedMotion();
@@ -34,7 +34,7 @@ export function CampaignMockup() {
           <div className="rounded-xl border border-[var(--m-border-primary)] bg-[var(--m-bg-card)] p-3.5">
             <div className="flex items-start justify-between mb-2.5">
               <div>
-                <p className="text-xs font-bold text-[var(--m-text-heading)]">Summer Launch 2024</p>
+                <p className="text-xs font-bold text-[var(--m-text-heading)]">Summer Launch 2026</p>
                 <p className="text-[10px] text-[var(--m-text-muted)] mt-0.5 flex items-center gap-1.5">
                   <Users className="size-3" />
                   <span>2,450 contacts</span>
@@ -79,9 +79,9 @@ export function CampaignMockup() {
               {/* WA green header */}
               <div className="flex items-center gap-2 px-3 py-2 bg-[#075E54]">
                 <div className="size-5 rounded-full bg-white/20 flex items-center justify-center">
-                  <span className="text-[8px] font-bold text-white">CN</span>
+                  <span className="text-[8px] font-bold text-[#ffffff]">CN</span>
                 </div>
-                <p className="text-[10px] font-bold text-white">ChatNexGen</p>
+                <p className="text-[10px] font-bold text-[#ffffff]">ChatNexGen</p>
               </div>
               {/* Message bubble */}
               <div className="p-2 bg-[#ECE5DD] dark:bg-[#1a1a2e] min-h-[72px]">

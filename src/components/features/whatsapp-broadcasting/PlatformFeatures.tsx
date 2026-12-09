@@ -1,51 +1,134 @@
 import Link from "next/link";
-import { Inbox, Bot, Workflow, KanbanSquare, Megaphone, Users, CalendarCheck, Sparkles, type LucideIcon } from "lucide-react";
+import {
+  ArrowUpRight,
+  BarChart3,
+  Bot,
+  CalendarCheck,
+  Inbox,
+  KanbanSquare,
+  Megaphone,
+  PlugZap,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
 
-type FeatureCard = {
+interface EcosystemCard {
   icon: LucideIcon;
   title: string;
+  tag: string;
   desc: string;
   href: string;
-};
+}
 
-const PLATFORM_FEATURES: FeatureCard[] = [
-  { icon: Inbox, title: "Shared Inbox", desc: "Manage all customer conversations in one team inbox. Assign, reply and collaborate.", href: "/shared-team-inbox" },
-  { icon: Bot, title: "Chatbots", desc: "Build automated conversation flows to handle FAQs and qualify leads 24/7.", href: "/ai-automation" },
-  { icon: Workflow, title: "Automation", desc: "Automate follow-ups, reminders and triggered messages based on customer actions.", href: "/ai-automation" },
-  { icon: KanbanSquare, title: "CRM", desc: "Track leads and deals in a visual pipeline. Keep your sales process organized.", href: "/crm" },
-  { icon: Megaphone, title: "Campaign Management", desc: "Plan, create, send and track WhatsApp broadcast campaigns from one dashboard.", href: "/whatsapp-broadcast" },
-  { icon: Users, title: "Lead Management", desc: "Capture and manage leads from WhatsApp, forms and Click-to-WhatsApp ads.", href: "/crm" },
-  { icon: CalendarCheck, title: "Appointment Automation", desc: "Automate appointment booking, confirmations and reminders via WhatsApp.", href: "/ai-automation" },
-  { icon: Sparkles, title: "AI Assistance", desc: "Let AI handle routine queries using your knowledge base. Human agents take over when needed.", href: "/ai-automation" },
+const PLATFORM_FEATURES: EcosystemCard[] = [
+  {
+    icon: Megaphone,
+    title: "Bulk Broadcasting",
+    tag: "Campaigns",
+    desc: "Launch personalized promotions, product drops, and alerts to opted-in lists with smart retargeting.",
+    href: "/whatsapp-broadcast",
+  },
+  {
+    icon: Inbox,
+    title: "Shared Team Inbox",
+    tag: "Collaboration",
+    desc: "Route every broadcast reply into one multi-agent inbox with assignments, labels, and internal notes.",
+    href: "/shared-team-inbox",
+  },
+  {
+    icon: Bot,
+    title: "AI WhatsApp Agents",
+    tag: "24/7 AI",
+    desc: "Answer FAQs, qualify broadcast leads, and book slots automatically using your knowledge base.",
+    href: "/ai-automation",
+  },
+  {
+    icon: Workflow,
+    title: "No-Code Flow Builder",
+    tag: "Automation",
+    desc: "Trigger multi-step follow-ups, drip sequences, and abandoned-cart nudges from button taps.",
+    href: "/ai-automation",
+  },
+  {
+    icon: KanbanSquare,
+    title: "Visual WhatsApp CRM",
+    tag: "Pipelines",
+    desc: "Track leads from first broadcast click to closed deal inside customizable Kanban sales stages.",
+    href: "/crm",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Appointment Automation",
+    tag: "Scheduling",
+    desc: "Automate booking confirmations, reminders, and rescheduling directly inside WhatsApp chats.",
+    href: "/ai-automation",
+  },
+  {
+    icon: BarChart3,
+    title: "Campaign Analytics",
+    tag: "Insights",
+    desc: "Measure delivery, read rate, link clicks, agent response speed, and campaign conversion ROI.",
+    href: "/analytics",
+  },
+  {
+    icon: PlugZap,
+    title: "Webhooks & Integrations",
+    tag: "Ecosystem",
+    desc: "Connect Shopify, WooCommerce, Google Sheets, Razorpay, and custom APIs in minutes.",
+    href: "/integrations",
+  },
 ];
 
 export function PlatformFeatures() {
   return (
-    <section className="relative overflow-x-hidden bg-[var(--m-bg-secondary)]/30 border-y border-[var(--m-border-primary)] px-6 sm:px-10 lg:px-16 xl:px-24 py-20 lg:py-28">
+    <section className="relative overflow-x-clip bg-[var(--m-bg-primary)] border-b border-[var(--m-border-primary)] px-6 sm:px-10 lg:px-16 xl:px-24 py-20 lg:py-24">
       <div className="max-w-[1360px] mx-auto">
-        <div className="max-w-2xl mx-auto text-center mb-14">
-          <h2 className="text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[var(--m-text-heading)] mb-4">
-            One Platform. Complete WhatsApp Communication.
+        <div className="max-w-2xl mx-auto text-center mb-12">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
+            Unified WhatsApp Suite
+          </p>
+          <h2 className="mt-2.5 text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[var(--m-text-heading)]">
+            Everything You Need for WhatsApp Engagement
           </h2>
-          <p className="text-sm text-[var(--m-text-tertiary)] leading-relaxed">
-            ChatNexGen brings together every tool your business needs to communicate, automate and grow on WhatsApp.
+          <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
+            Broadcasting is only half the journey. ChatNexGen connects campaigns directly to AI
+            workflows, CRM pipelines, and your shared team inbox.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {PLATFORM_FEATURES.map((f) => (
-            <Link
-              key={f.title}
-              href={f.href}
-              className="group rounded-xl border border-[var(--m-border-primary)] bg-[var(--m-bg-card)] p-5 transition-all duration-300 hover:border-emerald-500/40 hover:shadow-lg hover:-translate-y-1"
-            >
-              <span className="grid size-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500 mb-4 transition-transform duration-300 group-hover:scale-110">
-                <f.icon className="size-5" />
-              </span>
-              <h3 className="text-sm font-bold text-[var(--m-text-heading)] mb-1.5">{f.title}</h3>
-              <p className="text-xs text-[var(--m-text-tertiary)] leading-relaxed">{f.desc}</p>
-            </Link>
-          ))}
+          {PLATFORM_FEATURES.map((f) => {
+            const Icon = f.icon;
+            return (
+              <Link
+                key={f.title}
+                href={f.href}
+                className="group flex flex-col justify-between rounded-2xl border border-[var(--m-border-primary)] bg-[var(--m-bg-secondary)] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/50 hover:shadow-[0_14px_34px_rgba(0,201,117,0.10)]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <span className="grid size-10 place-items-center rounded-xl bg-emerald-500/12 text-emerald-700 transition-transform duration-300 group-hover:scale-105">
+                      <Icon className="size-5" />
+                    </span>
+                    <span className="rounded-full border border-[var(--m-border-primary)] bg-[var(--m-bg-primary)] px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+                      {f.tag}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-extrabold text-[var(--m-text-heading)] group-hover:text-emerald-700 transition-colors">
+                    {f.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                    {f.desc}
+                  </p>
+                </div>
+
+                <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                  Explore feature
+                  <ArrowUpRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </section>

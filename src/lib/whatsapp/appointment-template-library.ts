@@ -328,6 +328,10 @@ export function libraryFor(vertical: Vertical): LibraryTemplate[] {
 
 /** Maps free-text business / clinic types to a vertical. */
 export function detectVertical(input: { hasClinic: boolean; clinicType?: string | null; businessType?: string | null; name?: string | null }): Vertical {
+  // Signup's "Other" category runs on the general business dashboard, so it
+  // gets the general appointment wording. A typed category does not change
+  // that; an Other business that set up a clinic anyway keeps clinic wording.
+  if (/^\s*other\s*(?::|$)/i.test(input.businessType ?? '')) return input.hasClinic ? classify((input.clinicType ?? '').toLowerCase(), true) : 'other';
   const byType = classify(`${input.clinicType ?? ''} ${input.businessType ?? ''}`.toLowerCase(), input.hasClinic);
   // A vague type ("wellness", "services") falls back to the business name ("Get Fit Gym").
   return byType === 'other' && input.name ? classify(input.name.toLowerCase(), false) : byType;

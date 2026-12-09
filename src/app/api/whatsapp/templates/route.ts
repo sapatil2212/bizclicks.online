@@ -13,7 +13,8 @@ import { isMediaHandle, validateTemplate } from '@/lib/whatsapp/template-rules'
 import { requireTenant, requireWhatsAppCreds } from '@/lib/whatsapp/template-context'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { tenantDb } from '@/server/kernel'
-import { provisionTemplates } from '@/server/services/utility-template.service'
+import { provisionTemplates, resolveVertical } from '@/server/services/utility-template.service'
+import { TOKEN_VERTICALS } from '@/lib/whatsapp/appointment-template-library'
 
 /**
  * WhatsApp Message Template management with Meta's approval workflow.
@@ -39,12 +40,25 @@ export async function GET() {
     const ctx = await requireTenant()
     if (!ctx.ok) return ctx.response
 
-    // The built-in appointment templates (incl. the live queue link) appear
-    // here by default, as drafts ready to submit. Idempotent and best-effort.
-    await provisionTemplates(tenantDb(ctx.value.tenantId), ctx.value).catch((e) => console.warn('Template provisioning skipped:', e instanceof Error ? e.message : e))
+    // Healthcare businesses (clinic, dental, hospital) get the built-in
+    // appointment templates (incl. the live queue link) here by default, as
+    // drafts ready to submit. Other businesses manage booking notifications
+    // under Integrations → WhatsApp templates, so their Templates page shows
+    // only templates they made or sent for approval. Best-effort.
+    const db = tenantDb(ctx.value.tenantId)
+    const isHealthcare = await resolveVertical(db)
+      .then((v) => TOKEN_VERTICALS.includes(v))
+      .catch(() => false)
+    if (isHealthcare) {
+      await provisionTemplates(db, ctx.value).catch((e) => console.warn('Template provisioning skipped:', e instanceof Error ? e.message : e))
+    }
 
     const templates = await prisma.messageTemplate.findMany({
-      where: { tenantId: ctx.value.tenantId },
+      where: {
+        tenantId: ctx.value.tenantId,
+        // Untouched built-in drafts (never submitted) stay off a non-healthcare list.
+        ...(isHealthcare ? {} : { NOT: { eventType: { not: null }, status: 'Draft', submittedAt: null } }),
+      },
       orderBy: { updatedAt: 'desc' },
     })
 

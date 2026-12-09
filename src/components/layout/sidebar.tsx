@@ -19,7 +19,6 @@ import {
   ListOrdered,
   Settings,
   X,
-  History,
   Calendar,
   Shield,
   Briefcase,
@@ -125,7 +124,6 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     { href: `/${segment}/setup`, label: term.businessSetupLabel, icon: Building },
     // Healthcare trains the AI inside Business Setup (AI Training step).
     ...(isHealthcare ? [] : [{ href: `/${segment}/faqs`, label: "AI Knowledge Base", icon: HelpCircle }]),
-    { href: `/${segment}/logs`, label: "AI Chat Logs", icon: History },
   ];
   const mainItems = isDoctor ? doctorNavItems : navItems;
   const dynamicNavItems = isDoctor ? doctorPracticeItems : clinicNavItems;

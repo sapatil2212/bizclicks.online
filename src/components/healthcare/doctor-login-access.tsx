@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle2, Copy, KeyRound, Loader2, MailCheck, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
+import { CheckCircle2, Copy, Eye, EyeOff, KeyRound, Loader2, MailCheck, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 
 import { OtpInput } from '@/components/auth/otp-input';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,8 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
   const [loginEmail, setLoginEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createBusy, setCreateBusy] = useState(false);
 
@@ -52,6 +54,8 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
   const [editEmail, setEditEmail] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [editConfirmPassword, setEditConfirmPassword] = useState('');
+  const [showEditPassword, setShowEditPassword] = useState(false);
+  const [showEditConfirmPassword, setShowEditConfirmPassword] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editBusy, setEditBusy] = useState(false);
 
@@ -80,6 +84,8 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
     setEditEmail('');
     setEditPassword('');
     setEditConfirmPassword('');
+    setShowEditPassword(false);
+    setShowEditConfirmPassword(false);
     setEditError(null);
   };
 
@@ -222,34 +228,57 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
             </label>
           </div>
 
-          {/* Password */}
-          <label className="block min-w-0 space-y-1">
-            <span className={labelCls}>Password</span>
-            <Input
-              type="password"
-              minLength={8}
-              maxLength={128}
-              value={password}
-              placeholder="Password (min 8 characters)"
-              className={fieldCls}
-              disabled={createBusy}
-              onChange={(e) => { setPassword(e.target.value); setCreateError(null); }}
-            />
-          </label>
+          {/* Password fields — side by side */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <span className={labelCls}>Password</span>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  minLength={8}
+                  maxLength={128}
+                  value={password}
+                  placeholder="Min 8 characters"
+                  className={`${fieldCls} w-full rounded-lg border border-input bg-transparent px-2.5 pr-8 py-1 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-[13px]`}
+                  disabled={createBusy}
+                  onChange={(e) => { setPassword(e.target.value); setCreateError(null); }}
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                </button>
+              </div>
+            </div>
 
-          {/* Confirm password */}
-          <label className="block min-w-0 space-y-1">
-            <span className={labelCls}>Confirm password</span>
-            <Input
-              type="password"
-              maxLength={128}
-              value={confirmPassword}
-              placeholder="Re-enter password"
-              className={fieldCls}
-              disabled={createBusy}
-              onChange={(e) => { setConfirmPassword(e.target.value); setCreateError(null); }}
-            />
-          </label>
+            <div className="space-y-1">
+              <span className={labelCls}>Confirm password</span>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  maxLength={128}
+                  value={confirmPassword}
+                  placeholder="Re-enter password"
+                  className={`${fieldCls} w-full rounded-lg border border-input bg-transparent px-2.5 pr-8 py-1 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-[13px]`}
+                  disabled={createBusy}
+                  onChange={(e) => { setConfirmPassword(e.target.value); setCreateError(null); }}
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showConfirmPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                </button>
+              </div>
+            </div>
+          </div>
 
           {createError && (
             <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
@@ -473,14 +502,43 @@ export function DoctorLoginAccess({ doctorId, doctorName, defaultEmail }: { doct
             <span className={labelCls}>New email (optional)</span>
             <Input type="email" maxLength={191} value={editEmail} placeholder="Leave blank to keep current" className={fieldCls} disabled={editBusy} onChange={(e) => { setEditEmail(e.target.value); setEditError(null); }} />
           </label>
-          <label className="block min-w-0 space-y-1">
-            <span className={labelCls}>New password (optional, min 8)</span>
-            <Input type="password" minLength={8} maxLength={128} value={editPassword} placeholder="Leave blank to keep current" className={fieldCls} disabled={editBusy} onChange={(e) => { setEditPassword(e.target.value); setEditError(null); }} />
-          </label>
-          <label className="block min-w-0 space-y-1">
-            <span className={labelCls}>Confirm new password</span>
-            <Input type="password" maxLength={128} value={editConfirmPassword} placeholder="Re-enter new password" className={fieldCls} disabled={editBusy} onChange={(e) => { setEditConfirmPassword(e.target.value); setEditError(null); }} />
-          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <span className={labelCls}>New password (optional, min 8)</span>
+              <div className="relative">
+                <input
+                  type={showEditPassword ? 'text' : 'password'}
+                  minLength={8}
+                  maxLength={128}
+                  value={editPassword}
+                  placeholder="Leave blank to keep"
+                  className={`${fieldCls} w-full rounded-lg border border-input bg-transparent px-2.5 pr-8 py-1 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-[13px]`}
+                  disabled={editBusy}
+                  onChange={(e) => { setEditPassword(e.target.value); setEditError(null); }}
+                />
+                <button type="button" tabIndex={-1} onClick={() => setShowEditPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" aria-label={showEditPassword ? 'Hide password' : 'Show password'}>
+                  {showEditPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                </button>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <span className={labelCls}>Confirm new password</span>
+              <div className="relative">
+                <input
+                  type={showEditConfirmPassword ? 'text' : 'password'}
+                  maxLength={128}
+                  value={editConfirmPassword}
+                  placeholder="Re-enter new password"
+                  className={`${fieldCls} w-full rounded-lg border border-input bg-transparent px-2.5 pr-8 py-1 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-[13px]`}
+                  disabled={editBusy}
+                  onChange={(e) => { setEditConfirmPassword(e.target.value); setEditError(null); }}
+                />
+                <button type="button" tabIndex={-1} onClick={() => setShowEditConfirmPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" aria-label={showEditConfirmPassword ? 'Hide password' : 'Show password'}>
+                  {showEditConfirmPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                </button>
+              </div>
+            </div>
+          </div>
           {editError && (
             <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-[12px] text-destructive">{editError}</p>
           )}

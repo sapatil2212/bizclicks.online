@@ -322,7 +322,7 @@ export function DoctorAddForm({
   );
 
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card shadow-sm">
+    <div className="flex flex-col border-border bg-card">
       {/* Steps */}
       <ol className="grid shrink-0 grid-cols-5 gap-1.5 border-b border-border px-5 py-2.5" aria-label="Steps">
         {STEPS.map((s, i) => {

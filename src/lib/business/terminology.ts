@@ -152,8 +152,36 @@ export const SEGMENTS: Record<string, BusinessTerminology> = {
   },
 };
 
+/**
+ * Signup's "Other" category. The business types its own category, saved as
+ * "Other: <category>" (just "Other" for older accounts).
+ */
+export const OTHER_CATEGORY = "Other";
+
+export function isOtherBusinessType(businessType: string | null | undefined): boolean {
+  return /^\s*other\s*(?::|$)/i.test(businessType ?? "");
+}
+
+/** "Other: Event Planning" → "Event Planning"; null when none was typed. */
+export function otherBusinessCategory(businessType: string | null | undefined): string | null {
+  if (!isOtherBusinessType(businessType)) return null;
+  const typed = (businessType ?? "").replace(/^\s*other\s*:?/i, "").trim();
+  return typed || null;
+}
+
+/** What signup saves for "Other" with a typed category. */
+export function otherBusinessType(category: string): string {
+  const typed = category.trim().replace(/\s+/g, " ").slice(0, 80);
+  return typed ? `${OTHER_CATEGORY}: ${typed}` : OTHER_CATEGORY;
+}
+
 export function getBusinessSegment(businessType: string | null | undefined): string {
   if (!businessType) return "business";
+  // "Other" businesses get the general business dashboard: WhatsApp
+  // automation, bookings and business setup, with no clinic features.
+  // Checked first so a typed category ("Other: pet care") is not matched by
+  // the keywords below.
+  if (isOtherBusinessType(businessType)) return "business";
   const type = businessType.toLowerCase().trim();
   if (type.includes("beauty")) return "beauty";
   // "Gym & Fitness" (signup) and the older "Health & Wellness" both open the fitness dashboard.

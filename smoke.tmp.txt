@@ -1,0 +1,6 @@
+GET /api/public/offers -> ERR Unable to connect to the remote server
+POST /api/billing/promo/validate -> ERR Unable to connect to the remote server
+POST /api/billing/razorpay/webhook -> ERR Unable to connect to the remote server
+GET /api/super-admin/offers -> ERR Unable to connect to the remote server
+GET /api/super-admin/approve?userId=00000000-0000-4000-8000-000000000000 -> ERR Unable to connect to the remote server
+POST /api/admin/login -> ERR Unable to connect to the remote server

@@ -209,7 +209,10 @@ const defaultDeps: DoctorLoginDeps = {
         select: { id: true },
       }),
     deleteUser: async (userId) => {
-      await systemDb.user.deleteMany({ where: { id: userId, role: DOCTOR_ROLE } });
+      await systemDb.user.delete({ where: { id: userId } }).catch((e: unknown) => {
+        // P2025 = record not found — already gone, not an error.
+        if ((e as { code?: string }).code !== 'P2025') throw e;
+      });
     },
     findUser: (userId) => systemDb.user.findUnique({ where: { id: userId }, select: { id: true, email: true, role: true, createdAt: true } }),
     updateUser: async (userId, data) => {

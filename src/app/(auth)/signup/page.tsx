@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { CategoryPicker } from "@/components/auth/category-picker";
+import { OTHER_CATEGORY, otherBusinessType } from "@/lib/business/terminology";
 import { ArrowLeft, ArrowRight, Check, CheckCircle, Eye, EyeOff, Loader2, PartyPopper, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -32,14 +33,17 @@ const STEP_TABS = [
 const STEP_INDEX: Record<Step, number> = { form: 0, otp: 1, payment: 2, done: 3 };
 const MIN_PASSWORD = 8;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-type FieldKey = "fullName" | "email" | "mobileNumber" | "businessCategory" | "password" | "confirmPassword";
-const FIELD_ORDER: FieldKey[] = ["fullName", "email", "mobileNumber", "businessCategory", "password", "confirmPassword"];
+type FieldKey = "fullName" | "email" | "mobileNumber" | "businessCategory" | "otherCategory" | "password" | "confirmPassword";
+const FIELD_ORDER: FieldKey[] = ["fullName", "email", "mobileNumber", "businessCategory", "otherCategory", "password", "confirmPassword"];
 
 export default function SignupPage() {
   const [fullName, setFullName]                     = useState("");
   const [email, setEmail]                           = useState("");
   const [mobileNumber, setMobileNumber]             = useState("");
   const [businessCategory, setBusinessCategory]     = useState("");
+  // Typed category when "Other" is chosen; saved as "Other: <category>".
+  const [otherCategory, setOtherCategory]           = useState("");
+  const isOther = businessCategory === OTHER_CATEGORY;
   const [password, setPassword]                     = useState("");
   const [confirmPassword, setConfirmPassword]       = useState("");
   const [showPassword, setShowPassword]             = useState(false);
@@ -104,6 +108,7 @@ export default function SignupPage() {
     else if (!EMAIL_RE.test(email.trim())) errs.email = "Enter a valid email, like you@company.com.";
     if (mobileNumber.replace(/\D/g, "").length < 10) errs.mobileNumber = "Enter a valid mobile number.";
     if (!businessCategory) errs.businessCategory = "Choose your business category.";
+    else if (isOther && otherCategory.trim().length < 2) errs.otherCategory = "Enter your business category.";
     if (!password) errs.password = "Create a password.";
     else if (password.length < MIN_PASSWORD) errs.password = `Use at least ${MIN_PASSWORD} characters.`;
     if (!confirmPassword) errs.confirmPassword = "Re-enter your password.";
@@ -119,7 +124,7 @@ export default function SignupPage() {
       options: {
         data: {
           full_name: fullName,
-          business_category: businessCategory,
+          business_category: isOther ? otherBusinessType(otherCategory) : businessCategory,
           phone_number: mobileNumber,
           selected_plan: selectedPlan.id,
         },
@@ -252,6 +257,11 @@ export default function SignupPage() {
                 <AuthField label="Business category" htmlFor="businessCategory" error={fieldErrors.businessCategory}>
                   <CategoryPicker id="businessCategory" value={businessCategory} onChange={edit("businessCategory", setBusinessCategory)} triggerClassName={cn(authInputClass, "cursor-pointer")} />
                 </AuthField>
+                {isOther && (
+                  <AuthField label="Your business category" htmlFor="otherCategory" error={fieldErrors.otherCategory}>
+                    <Input id="otherCategory" placeholder="e.g. Event planning, Interior design" maxLength={80} value={otherCategory} onChange={(e) => edit("otherCategory", setOtherCategory)(e.target.value)} aria-invalid={Boolean(fieldErrors.otherCategory)} aria-describedby={fieldErrors.otherCategory ? "otherCategory-error" : undefined} required autoComplete="off" className={authInputClass} />
+                  </AuthField>
+                )}
                 <AuthField
                   label="Password"
                   htmlFor="password"

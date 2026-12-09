@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronRight, Coffee, Copy, CopyCheck, Plus, Trash2, AlertCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
   applyPreset,
@@ -52,7 +51,7 @@ function timeOptions(from: number, to: number) {
   return out;
 }
 
-const selectCls = 'h-8 rounded-md border border-input bg-background px-2 text-[12px] text-foreground outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-50';
+const selectCls = 'h-7 rounded-md border border-input bg-background px-2 text-[11px] text-foreground outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-50 w-full';
 
 function TimeSelect({ value, onChange, from, to, disabled, label }: { value: string; onChange: (v: string) => void; from: number; to: number; disabled?: boolean; label: string }) {
   const opts = useMemo(() => timeOptions(from, to), [from, to]);
@@ -114,72 +113,112 @@ function SessionCard({
   const end = toMin(session.end);
 
   const addBreak = () => {
-    // Default: a 30-minute break in the middle of the session window.
     const mid = Math.floor((start + end) / 2 / 15) * 15;
     const bs = Number.isFinite(mid) ? Math.max(start, Math.min(mid, end - 30)) : bounds.start;
     set({ breaks: [...session.breaks, { id: newId(), name: k === 'evening' ? 'Dinner' : k === 'afternoon' ? 'Lunch' : 'Tea break', start: toHHMM(bs), end: toHHMM(Math.min(bs + 30, end)) }] });
   };
 
   return (
-    <div className={`rounded-lg border p-2.5 space-y-2.5 transition-colors ${session.enabled ? 'border-border bg-card' : 'border-dashed border-border bg-muted/30'}`}>
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-[13px] font-semibold text-foreground">{bounds.label}</p>
-          <p className="text-[11px] text-muted-foreground">{SESSION_HINT[k]}</p>
+    <div className={`rounded-lg border transition-colors ${session.enabled ? 'border-border bg-card' : 'border-dashed border-border/60 bg-muted/20'}`}>
+      {/* ── Header ── */}
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/50">
+        <div className="min-w-0">
+          <p className={`text-[12px] font-semibold leading-none ${session.enabled ? 'text-foreground' : 'text-muted-foreground'}`}>{bounds.label}</p>
+          <p className="mt-0.5 text-[10px] text-muted-foreground">{SESSION_HINT[k]}</p>
         </div>
         <Switch checked={session.enabled} onCheckedChange={(v: boolean) => set({ enabled: v })} aria-label={`${day} ${bounds.label} session`} />
       </div>
 
       {session.enabled && (
-        <>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Start</span>
+        <div className="p-2.5 space-y-2">
+          {/* ── Start / End / Slot in one row ── */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-1">
+              <span className="block text-[10px] font-medium text-muted-foreground">Start</span>
               <TimeSelect label={`${bounds.label} start`} value={session.start} from={bounds.start} to={bounds.end - 15} onChange={(v) => set({ start: v })} />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">End</span>
+            </div>
+            <div className="space-y-1">
+              <span className="block text-[10px] font-medium text-muted-foreground">End</span>
               <TimeSelect label={`${bounds.label} end`} value={session.end} from={bounds.start + 15} to={bounds.end} onChange={(v) => set({ end: v })} />
-            </label>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              Slot
-              <select aria-label={`${bounds.label} slot duration`} className={selectCls} value={session.slotMinutes} onChange={(e) => set({ slotMinutes: Number(e.target.value) })}>
+            </div>
+            <div className="space-y-1">
+              <span className="block text-[10px] font-medium text-muted-foreground">Slot</span>
+              <select
+                aria-label={`${bounds.label} slot duration`}
+                className={selectCls}
+                value={session.slotMinutes}
+                onChange={(e) => set({ slotMinutes: Number(e.target.value) })}
+              >
                 {SLOT_DURATIONS.map((m) => <option key={m} value={m}>{m} min</option>)}
               </select>
-            </label>
-            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">{slots} slot{slots === 1 ? '' : 's'}</span>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            {session.breaks.map((b) => (
-              <div key={b.id} className="space-y-2 rounded-lg bg-muted/50 p-2">
-                <div className="flex items-center gap-1.5">
-                  <Coffee className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                  <Input aria-label="Break name" value={b.name} maxLength={40} className="h-7 text-[12px] md:text-[12px]" onChange={(e) => set({ breaks: session.breaks.map((x) => (x.id === b.id ? { ...x, name: e.target.value } : x)) })} />
-                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label="Copy break to other days" title="Copy break to days" onClick={() => setCopying(copying === b.id ? null : b.id)}><Copy className="h-3.5 w-3.5" /></Button>
-                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-destructive hover:text-destructive" aria-label="Remove break" onClick={() => set({ breaks: session.breaks.filter((x) => x.id !== b.id) })}><Trash2 className="h-3.5 w-3.5" /></Button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <TimeSelect label="Break start" value={b.start} from={bounds.start} to={bounds.end - 15} onChange={(v) => set({ breaks: session.breaks.map((x) => (x.id === b.id ? { ...x, start: v } : x)) })} />
-                  <TimeSelect label="Break end" value={b.end} from={bounds.start + 15} to={bounds.end} onChange={(v) => set({ breaks: session.breaks.map((x) => (x.id === b.id ? { ...x, end: v } : x)) })} />
-                </div>
-                {copying === b.id && (
-                  <DayPicker exclude={day} title={`Copy "${b.name}" (${to12h(b.start)}–${to12h(b.end)}) to the ${bounds.label.toLowerCase()} of:`} onCancel={() => setCopying(null)} onApply={(to) => { onCopyBreak(b.id, to); setCopying(null); }} />
-                )}
-              </div>
-            ))}
-            <button type="button" onClick={addBreak} className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-border py-1.5 text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors">
-              <Plus className="h-3.5 w-3.5" /> Add break
-            </button>
+          {/* ── Slot count pill ── */}
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-muted-foreground">{slots} slot{slots === 1 ? '' : 's'} available</span>
           </div>
-        </>
+
+          {/* ── Breaks ── */}
+          {session.breaks.length > 0 && (
+            <div className="space-y-1.5">
+              {session.breaks.map((b) => (
+                <div key={b.id} className="rounded-md border border-border/60 bg-muted/40 p-2 space-y-1.5">
+                  {/* Break name + actions */}
+                  <div className="flex items-center gap-1.5">
+                    <Coffee className="h-3 w-3 shrink-0 text-amber-500" />
+                    <input
+                      aria-label="Break name"
+                      value={b.name}
+                      maxLength={40}
+                      className="h-6 min-w-0 flex-1 rounded border border-input bg-background px-2 text-[11px] text-foreground outline-none focus:ring-1 focus:ring-ring/40"
+                      onChange={(e) => set({ breaks: session.breaks.map((x) => (x.id === b.id ? { ...x, name: e.target.value } : x)) })}
+                    />
+                    <button
+                      type="button"
+                      title="Copy break to other days"
+                      aria-label="Copy break to other days"
+                      onClick={() => setCopying(copying === b.id ? null : b.id)}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                    >
+                      <Copy className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Remove break"
+                      onClick={() => set({ breaks: session.breaks.filter((x) => x.id !== b.id) })}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                  {/* Break start / end */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <TimeSelect label="Break start" value={b.start} from={bounds.start} to={bounds.end - 15} onChange={(v) => set({ breaks: session.breaks.map((x) => (x.id === b.id ? { ...x, start: v } : x)) })} />
+                    <TimeSelect label="Break end" value={b.end} from={bounds.start + 15} to={bounds.end} onChange={(v) => set({ breaks: session.breaks.map((x) => (x.id === b.id ? { ...x, end: v } : x)) })} />
+                  </div>
+                  {copying === b.id && (
+                    <DayPicker exclude={day} title={`Copy "${b.name}" (${to12h(b.start)}–${to12h(b.end)}) to the ${bounds.label.toLowerCase()} of:`} onCancel={() => setCopying(null)} onApply={(to) => { onCopyBreak(b.id, to); setCopying(null); }} />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ── Add break ── */}
+          <button
+            type="button"
+            onClick={addBreak}
+            className="flex w-full items-center justify-center gap-1 rounded-md border border-dashed border-border/70 py-1 text-[11px] text-muted-foreground hover:border-primary/60 hover:text-primary transition-colors"
+          >
+            <Plus className="h-3 w-3" /> Add break
+          </button>
+        </div>
       )}
 
       {issues.length > 0 && (
-        <ul className="space-y-1">
-          {issues.map((i, n) => <li key={n} className="flex gap-1 text-[11px] text-destructive"><AlertCircle className="mt-px h-3 w-3 shrink-0" />{i.message}</li>)}
+        <ul className="border-t border-destructive/20 px-3 py-1.5 space-y-0.5">
+          {issues.map((i, n) => <li key={n} className="flex gap-1 text-[10px] text-destructive"><AlertCircle className="mt-px h-3 w-3 shrink-0" />{i.message}</li>)}
         </ul>
       )}
     </div>

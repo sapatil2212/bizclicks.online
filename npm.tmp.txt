@@ -1,0 +1,4 @@
+npm error process terminated
+npm error signal SIGINT
+npm error A complete log of this run can be found in: C:\Users\swapn\AppData\Local\npm-cache\_logs\2026-11-25T06_40_46_113Z-debug-0.log
+Terminate batch job (Y/N)? 
