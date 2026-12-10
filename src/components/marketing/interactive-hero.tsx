@@ -142,14 +142,14 @@ export function InteractiveHero() {
           </div>
 
           {/* Right: hero visual */}
-          <div className="relative mx-auto w-full max-w-[640px] lg:max-w-none">
+          <div className="relative mx-auto w-full max-w-[420px] lg:max-w-[480px]">
             <Image
               src="/images/hero-images/hero-02.webp"
               alt="Smiling customer reading a WhatsApp restock offer from a beauty brand and replying that she placed her order"
               width={1044}
               height={902}
               priority
-              sizes="(min-width: 1024px) 45vw, 90vw"
+              sizes="(min-width: 1024px) 32vw, 70vw"
               className="h-auto w-full select-none drop-shadow-[0_20px_40px_rgba(0,0,0,0.12)]"
             />
           </div>

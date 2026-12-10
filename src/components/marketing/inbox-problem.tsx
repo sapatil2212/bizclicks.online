@@ -147,7 +147,7 @@ export function InboxProblem() {
   const base = "motion-reduce:!transition-none";
 
   return (
-    <section ref={ref} className="relative isolate overflow-hidden bg-[#030806] py-20 sm:py-28" aria-labelledby="inbox-problem-heading">
+    <section ref={ref} className="relative isolate overflow-hidden bg-[#030806] py-10 sm:py-14" aria-labelledby="inbox-problem-heading">
       <GlyphField />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(3,8,6,0)_0%,#030806_75%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-[radial-gradient(ellipse_70%_100%_at_50%_100%,rgba(34,197,94,0.28),transparent)]" />
@@ -155,12 +155,12 @@ export function InboxProblem() {
       <div className="relative mx-auto flex max-w-4xl flex-col items-center px-6 text-center">
         <p className={cn("text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-400", base)} style={rise(0)}>The inbox problem</p>
 
-        <h2 id="inbox-problem-heading" className="mt-8 w-full whitespace-nowrap font-bold leading-[1.15] tracking-tight" style={{ fontSize: "clamp(1.05rem, 4.6vw, 3rem)" }}>
+        <h2 id="inbox-problem-heading" className="mt-4 w-full whitespace-nowrap font-bold leading-[1.15] tracking-tight" style={{ fontSize: "clamp(1.05rem, 4.6vw, 3rem)" }}>
           <span className="relative inline-block text-white/45">
             Your customers won&apos;t open your email.
             <span
               aria-hidden
-              className="absolute -left-1 top-[56%] h-[0.08em] min-h-[2px] -translate-y-1/2 rounded-full bg-emerald-400 transition-[width] duration-1000 ease-out motion-reduce:transition-none"
+              className="absolute -left-1 top-[56%] h-[0.04em] min-h-[1px] -translate-y-1/2 rounded-full bg-emerald-400 transition-[width] duration-1000 ease-out motion-reduce:transition-none"
               style={{ width: seen ? "calc(100% + 0.5rem)" : "0%", transitionDelay: "500ms" }}
             />
           </span>
@@ -169,7 +169,7 @@ export function InboxProblem() {
           </span>
         </h2>
 
-        <div className="mt-10 grid w-full max-w-xl grid-cols-3 gap-3 sm:gap-4">
+        <div className="mt-6 grid w-full max-w-xl grid-cols-3 gap-3 sm:gap-4">
           {STATS.map((s, i) => (
             <div
               key={s.label}
@@ -191,7 +191,7 @@ export function InboxProblem() {
         <button
           type="button"
           onClick={scrollNext}
-          className={cn("group mt-12 inline-flex items-center gap-1.5 text-xs text-white/55 hover:text-emerald-300", base, "")}
+          className={cn("group mt-7 inline-flex items-center gap-1.5 text-xs text-white/55 hover:text-emerald-300", base, "")}
           style={rise(2200)}
         >
           See how one WhatsApp broadcast reaches all of them
