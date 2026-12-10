@@ -65,9 +65,16 @@ export async function proxy(request: NextRequest) {
   if (!user && refreshToken && !path.startsWith('/api/auth/')) {
     try {
       // Call the Node.js Route Handler /api/auth/refresh to handle MySQL rotation
-      const refreshUrl = new URL('/api/auth/refresh', request.url)
-      const refreshRes = await fetch(refreshUrl.toString(), {
+      // Always call this server directly over plain HTTP. `request.url` cannot be used:
+      // behind a TLS-terminating proxy (nginx) Next builds it as https://localhost:<port>
+      // from x-forwarded-proto, and the Node server does not speak TLS, so every refresh
+      // died with ERR_SSL_WRONG_VERSION_NUMBER and signed users out when the 15-minute
+      // access token expired.
+      const refreshUrl = `http://127.0.0.1:${process.env.PORT || 3002}/api/auth/refresh`
+      const refreshRes = await fetch(refreshUrl, {
         method: 'POST',
+        // A stalled refresh must not hold every page request open until nginx gives up (504).
+        signal: AbortSignal.timeout(10_000),
         headers: {
           cookie: request.headers.get('cookie') || '',
           // So a session created at rotation records the real browser and IP.
