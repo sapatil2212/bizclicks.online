@@ -44,9 +44,18 @@ function FeaturesMenu({ active, linkCls }: { active: boolean; linkCls: string })
     };
   }, [open]);
 
+  const hoverOpenedAt = useRef(0);
+
   const enter = () => {
     if (timer.current) clearTimeout(timer.current);
+    // A real mouse click always hovers first; remember when hover opened the menu so the
+    // click that follows does not immediately toggle it shut again.
+    if (!open) hoverOpenedAt.current = Date.now();
     setOpen(true);
+  };
+  const toggle = () => {
+    if (Date.now() - hoverOpenedAt.current < 500) return;
+    setOpen((v) => !v);
   };
   const leave = () => {
     timer.current = setTimeout(() => setOpen(false), 150);
@@ -58,7 +67,7 @@ function FeaturesMenu({ active, linkCls }: { active: boolean; linkCls: string })
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         className={cn("flex items-center gap-1 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap", active || open ? "text-emerald-500" : linkCls)}
       >
         Features <ChevronDown className={cn("size-3.5 transition-transform duration-200", open && "rotate-180")} />

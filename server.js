@@ -5,7 +5,12 @@ const { Server } = require("socket.io");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
-const dev = process.env.NODE_ENV !== "production";
+// Dev mode is opt-in (`npm run dev` passes --dev, or NODE_ENV=development).
+// It used to be "anything but NODE_ENV=production", so `npm start` / `node server.js`
+// on a host that never sets NODE_ENV silently served the dev server: HMR bundles,
+// no hydration behind the proxy, and dead client-side UI such as the Features menu.
+const dev = process.env.NODE_ENV === "development" || (process.env.NODE_ENV !== "production" && process.argv.includes("--dev"));
+if (!dev) process.env.NODE_ENV = "production";
 const hostname = "localhost";
 const port = process.env.PORT || 3002;
 
