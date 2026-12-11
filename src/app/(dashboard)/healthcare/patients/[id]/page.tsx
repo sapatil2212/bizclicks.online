@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { useAccess } from '@/hooks/use-auth';
 import { api } from '@/lib/campaigns/api';
 
 type Tab = 'overview' | 'profile' | 'consultations' | 'vitals' | 'medications' | 'prescriptions' | 'appointments' | 'investigations' | 'documents' | 'timeline' | 'communications';
@@ -68,11 +69,12 @@ function ageFrom(dob: string | null | undefined): number | null {
 
 export default function PatientRecordPage() {
   const { id } = useParams<{ id: string }>();
+  const { isStaff, can } = useAccess();
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [rec, setRec] = useState<Record_ | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>(isStaff ? 'appointments' : 'overview');
   const [form, setForm] = useState<Partial<Profile>>({});
   const [saving, setSaving] = useState(false);
   const [openConsult, setOpenConsult] = useState<string | null>(null);
@@ -80,8 +82,8 @@ export default function PatientRecordPage() {
   useEffect(() => {
     // Deep link from the list ("Edit medical profile").
     const t = new URLSearchParams(window.location.search).get('tab');
-    if (t === 'profile') setTab('profile');
-  }, []);
+    if (t === 'profile' && !isStaff) setTab('profile');
+  }, [isStaff]);
 
   const load = useCallback(async () => {
     try {
@@ -148,8 +150,12 @@ export default function PatientRecordPage() {
   const set = (k: keyof Profile) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   const age = ageFrom(rec.profile?.dateOfBirth) ?? (rec.age ? Number(rec.age) : null);
   const completed = rec.consultations.filter((c) => c.status === 'completed');
+  /** Newest first, as the record lists them. */
+  const pastVisits = rec.appointments.filter((a) => a.status === 'completed');
 
-  const TABS: Array<{ id: Tab; label: string; count?: number }> = [
+  // Clinic staff see visits (and prescriptions, if allowed), never the medical record.
+  const staffTabs: Tab[] = ['appointments', ...(can('prescriptions') ? (['prescriptions'] as Tab[]) : []), 'timeline', 'communications'];
+  const TABS = ([
     { id: 'overview', label: 'Overview' },
     { id: 'profile', label: 'Medical profile' },
     { id: 'consultations', label: 'Consultations', count: rec.consultations.length },
@@ -161,7 +167,7 @@ export default function PatientRecordPage() {
     { id: 'documents', label: 'Documents', count: rec.documents.length },
     { id: 'timeline', label: 'Timeline' },
     { id: 'communications', label: 'Communication' },
-  ];
+  ] as Array<{ id: Tab; label: string; count?: number }>).filter((t) => !isStaff || staffTabs.includes(t.id));
 
   const printSummary = () => {
     const p = rec.profile;
@@ -202,9 +208,9 @@ ${currentMeds.length ? `<h2>Last prescription (${esc(rec.prescriptions[0].number
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={printSummary}><Printer className="size-3.5" /> Print summary</Button>
+          {!isStaff && <><Button variant="outline" size="sm" className="gap-1.5" onClick={printSummary}><Printer className="size-3.5" /> Print summary</Button>
           <Button size="sm" className="gap-1.5" onClick={() => setTab('profile')}><HeartPulse className="size-3.5" /> Update record</Button>
-          <Button variant="outline" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="Delete patient record" aria-label="Delete patient record" onClick={() => setConfirmDelete(true)}><Trash2 className="size-3.5" /></Button>
+          <Button variant="outline" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="Delete patient record" aria-label="Delete patient record" onClick={() => setConfirmDelete(true)}><Trash2 className="size-3.5" /></Button></>}
         </div>
       </div>
 
@@ -250,12 +256,12 @@ ${currentMeds.length ? `<h2>Last prescription (${esc(rec.prescriptions[0].number
       {/* Quick stats */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
         {[
-          { label: 'Visits', value: String(completed.length), icon: Stethoscope },
-          { label: 'Last visit', value: completed[0] ? fmt(completed[0].date) : '—', icon: Activity },
+          { label: 'Visits', value: String(isStaff ? pastVisits.length : completed.length), icon: Stethoscope },
+          { label: 'Last visit', value: isStaff ? (pastVisits[0] ? fmtDay(pastVisits[0].date) : '—') : completed[0] ? fmt(completed[0].date) : '—', icon: Activity },
           { label: 'Next appointment', value: rec.nextAppointment ? `${fmtDay(rec.nextAppointment.date)} · ${fmtTime(rec.nextAppointment.time)}` : '—', icon: CalendarClock },
           { label: 'Prescriptions', value: String(rec.prescriptions.length), icon: Pill },
           { label: 'Documents', value: String(rec.documents.length), icon: FileText },
-        ].map((s) => (
+        ].filter((s) => !isStaff || (s.label !== 'Documents' && (s.label !== 'Prescriptions' || can('prescriptions')))).map((s) => (
           <div key={s.label} className="rounded-xl border border-border/70 bg-card px-3 py-2.5">
             <div className="flex items-center justify-between">
               <p className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{s.label}</p>

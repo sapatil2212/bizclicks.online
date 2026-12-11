@@ -41,6 +41,8 @@ export function emitToTenant(tenantId: string | null | undefined, event: string,
   if (!io) return;
   try {
     io.to(tenantId).emit(event, data);
+    // Clinic staff with the inbox feature (see src/lib/realtime.ts).
+    if (event.startsWith('inbox:')) io.to(`inbox:${tenantId}`).emit(event, data);
   } catch {
     /* realtime is best-effort */
   }

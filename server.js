@@ -155,7 +155,16 @@ app.prepare().then(() => {
           // A doctor's own login gets only clinical pings (appointments
           // changed), never the tenant room's inbox messages and admin
           // notifications. See src/lib/realtime.ts CLINICAL_EVENTS.
-          socket.join(payload.role === "doctor" ? `clinical:${tenantId}` : tenantId);
+          // Clinic staff get the same clinical pings, plus chat events only if
+          // the admin gave them the inbox.
+          if (payload.role === "clinic_staff") {
+            const staff = await prisma.clinicStaff.findFirst({ where: { userId: payload.userId, tenantId, isActive: true }, select: { permissions: true } });
+            if (!staff) return;
+            socket.join(`clinical:${tenantId}`);
+            if (Array.isArray(staff.permissions) && staff.permissions.includes("inbox")) socket.join(`inbox:${tenantId}`);
+          } else {
+            socket.join(payload.role === "doctor" ? `clinical:${tenantId}` : tenantId);
+          }
           if (payload.sid) socket.join(`session:${payload.sid}`);
         }
       } catch {

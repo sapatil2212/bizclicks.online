@@ -24,7 +24,7 @@ describe('template library', () => {
       'appointment_reminder', 'appointment_ready_now', 'appointment_reinstated', 'appointment_cancelled', 'appointment_rescheduled', 'appointment_missed', 'appointment_completed',
       ...(healthcare ? ['patient_prescription_delivery'] : []),
       ...(v === 'gym' ? ['gym_membership_activated'] : []),
-      ...(healthcare ? ['appointment_live_queue_status', 'appointment_follow_up_due'] : []),
+      ...(healthcare ? ['appointment_live_queue_status', 'appointment_follow_up_due', 'doctor_unavailable_notice', 'doctor_available_reinstated'] : []),
     ]);
     for (const t of lib) {
       expect(t.category).toBe('Utility');
@@ -128,6 +128,28 @@ const input = (deps: DeliverDeps, over: Partial<DeliverInput> = {}): DeliverInpu
   values: appointmentValues({ patientName: 'Riya', businessName: 'BrightSmile', date: '2026-11-20', time: '10:30', doctorName: 'Ana Rao', department: 'Dentist', ref: 'APT-1' }),
   deps,
   ...over,
+});
+
+describe('doctor leave messages', () => {
+  const tpl = (event: string, id: string) => {
+    const t = libraryFor('clinic').find((x) => x.event === event)!;
+    return { ...APPROVED, id, name: t.key, eventType: event, variables: t.variables, bodyText: t.bodyText };
+  };
+  const only = (rows: Record<string, unknown[]>) => async (_t: string, e: string) => (rows[e] ?? []) as never;
+
+  it('uses the leave template, naming the doctor', async () => {
+    const { deps, calls } = harness({ findTemplates: only({ doctor_leave: [tpl('doctor_leave', 'leave')], cancelled: [tpl('cancelled', 'plain')] }) });
+    const res = await deliverAppointmentMessage(input(deps, { event: 'doctor_leave', eventKey: 'leave@1#1' }));
+    expect(res.status).toBe('sent');
+    expect(calls.template[0].input).toMatchObject({ templateName: 'doctor_unavailable_notice', params: ['Riya', 'Dr. Ana Rao', expect.any(String), 'BrightSmile', '10:30 AM', 'APT-1'] });
+  });
+
+  it('falls back to the plain cancelled / reinstated templates while Meta reviews the new ones', async () => {
+    const { deps, calls } = harness({ findTemplates: only({ cancelled: [tpl('cancelled', 'c')], reinstated: [tpl('reinstated', 'r')] }) });
+    await deliverAppointmentMessage(input(deps, { event: 'doctor_leave', eventKey: 'leave@1#1' }));
+    await deliverAppointmentMessage(input(deps, { event: 'leave_reinstated', eventKey: 'leave_undo@1#1' }));
+    expect(calls.template.map((t) => (t.input as { templateName: string }).templateName)).toEqual(['appointment_cancelled', 'appointment_reinstated']);
+  });
 });
 
 describe('token confirmation (healthcare)', () => {

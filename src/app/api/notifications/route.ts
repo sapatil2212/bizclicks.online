@@ -17,7 +17,9 @@ export const GET = createHandler({
     const since = new Date(Date.now() - 7 * 86_400_000);
     // A doctor's login: only their own bookings (the client is doctor-scoped),
     // never the clinic's inbox, contacts, campaigns or admin events.
-    if (ctx.doctorId) {
+    // Clinic staff: the clinic's bookings, if they may see appointments.
+    if (ctx.staff && !ctx.staff.features.includes('appointments')) return { items: [] };
+    if (ctx.doctorId || ctx.staff) {
       const own = await db.appointment.findMany({
         where: { createdAt: { gte: since } },
         select: { id: true, patientName: true, appointmentDate: true, appointmentTime: true, createdAt: true, status: true, remindersSent: true },

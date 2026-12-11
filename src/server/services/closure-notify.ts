@@ -82,7 +82,7 @@ export async function notifyAffectedAppointments(input: { clinicId: string; doct
         contactId: a.contactId,
         phone: a.contact.phone,
         consent: !a.detail || a.detail.whatsappConsent,
-        event: 'cancelled',
+        event: closedWhole ? 'cancelled' : 'doctor_leave',
         eventKey: `cancelled@${date} ${a.appointmentTime}`,
         text,
         values: appointmentValues({ patientName: a.patientName, contactName: a.contact.name, businessName: clinic.clinicName, date, time: a.appointmentTime, doctorName: a.doctor?.doctorName, department: a.doctor?.specialization, ref: a.detail?.appointmentRef }),

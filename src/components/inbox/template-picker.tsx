@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAccess } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageTemplate } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export function TemplatePicker({
   onOpenChange,
   onSelect,
 }: TemplatePickerProps) {
+  const { isStaff } = useAccess();
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<MessageTemplate | null>(null);
@@ -64,6 +66,15 @@ export function TemplatePicker({
     let cancelled = false;
     (async () => {
       setLoading(true);
+      // Clinic staff have no access to the general table endpoint.
+      if (isStaff) {
+        const res = await fetch("/api/inbox/templates").catch(() => null);
+        const body = res?.ok ? await res.json().catch(() => null) : null;
+        if (cancelled) return;
+        setTemplates((body?.data as MessageTemplate[]) ?? []);
+        setLoading(false);
+        return;
+      }
       const supabase = createClient();
       const {
         data: { user },
@@ -100,7 +111,7 @@ export function TemplatePicker({
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, isStaff]);
 
   function handleOpenChange(next: boolean) {
     if (!next) {

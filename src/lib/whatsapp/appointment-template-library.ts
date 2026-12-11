@@ -30,7 +30,7 @@ export function libraryVersionFor(event: string): number {
   return EVENT_VERSION[event as TemplateEvent] ?? 1;
 }
 
-export const TEMPLATE_EVENTS = ['confirmation', 'token_confirmation', 'reminder', 'doctor_ready', 'reinstated', 'cancelled', 'rescheduled', 'no_show', 'completed', 'prescription', 'member_welcome', 'queue_status', 'followup_invite'] as const;
+export const TEMPLATE_EVENTS = ['confirmation', 'token_confirmation', 'reminder', 'doctor_ready', 'reinstated', 'cancelled', 'rescheduled', 'no_show', 'completed', 'prescription', 'member_welcome', 'queue_status', 'followup_invite', 'doctor_leave', 'leave_reinstated'] as const;
 export type TemplateEvent = (typeof TEMPLATE_EVENTS)[number];
 
 export const VERTICALS = ['clinic', 'dental', 'hospital', 'gym', 'salon', 'hotel', 'other'] as const;
@@ -117,6 +117,8 @@ export const TEMPLATE_KEYS: Record<TemplateEvent, string> = {
   member_welcome: 'gym_membership_activated',
   queue_status: 'appointment_live_queue_status',
   followup_invite: 'appointment_follow_up_due',
+  doctor_leave: 'doctor_unavailable_notice',
+  leave_reinstated: 'doctor_available_reinstated',
 };
 
 export const EVENT_LABEL: Record<TemplateEvent, string> = {
@@ -133,6 +135,8 @@ export const EVENT_LABEL: Record<TemplateEvent, string> = {
   member_welcome: 'Membership activated (welcome)',
   queue_status: 'Live queue status link',
   followup_invite: 'Follow-up visit due (pick a time)',
+  doctor_leave: 'Doctor on leave (appointment cancelled)',
+  leave_reinstated: 'Leave cancelled (appointment reinstated)',
 };
 
 interface Terms {
@@ -301,6 +305,36 @@ The page shows the number being seen now and how many patients are ahead of you.
 Reply to this message and we will send you the available times for that day, so you can pick one and we book it for you.`,
         variables: vars(t, ['customer_name', 'doctor_name', 'business_name', 'appointment_date']),
       };
+    case 'doctor_leave':
+      return {
+        ...base,
+        title: 'Doctor on leave',
+        description: 'Healthcare: sent to every booked patient when a doctor goes on emergency leave and their appointment is cancelled.',
+        bodyText: `Hello {{1}},
+
+We are sorry to inform you that {{2}} is unavailable on {{3}}, so your appointment at {{4}} scheduled for {{5}} has been cancelled.
+
+Booking ID: {{6}}
+
+Please reply to this message and we will help you choose another date or another doctor. We apologise for the inconvenience.`,
+        variables: vars(t, ['customer_name', 'doctor_name', 'appointment_date', 'business_name', 'appointment_time', 'appointment_ref']),
+      };
+    case 'leave_reinstated':
+      return {
+        ...base,
+        title: 'Doctor available, appointment reinstated',
+        description: 'Healthcare: sent when a doctor’s leave is cancelled and the patient’s appointment is put back at the same time.',
+        bodyText: `Hello {{1}},
+
+{{2}} is available again, and your appointment at {{3}} has been reinstated at the original time.
+
+Date: {{4}}
+Time: {{5}}
+Booking ID: {{6}}
+
+You do not need to book again. Please reply to this message if you can no longer come at this time.`,
+        variables: vars(t, ['customer_name', 'doctor_name', 'business_name', 'appointment_date', 'appointment_time', 'appointment_ref']),
+      };
     case 'prescription':
       return {
         ...base,
@@ -316,12 +350,15 @@ Reply to this message and we will send you the available times for that day, so 
 /** Healthcare verticals issue token numbers at the front desk. */
 export const TOKEN_VERTICALS: readonly Vertical[] = ['clinic', 'dental', 'hospital'];
 
+/** Doctor leave and reinstatement, managed on the Staff & Doctors page. */
+export const LEAVE_EVENTS: readonly TemplateEvent[] = ['doctor_leave', 'leave_reinstated'];
+
 /** Health & fitness verticals have members and packages. */
 export const FITNESS_VERTICALS: readonly Vertical[] = ['gym'];
 
 /** The predefined collection for a vertical (one template per lifecycle event). */
 export function libraryFor(vertical: Vertical): LibraryTemplate[] {
-  const healthcareOnly: TemplateEvent[] = ['token_confirmation', 'prescription', 'queue_status', 'followup_invite'];
+  const healthcareOnly: TemplateEvent[] = ['token_confirmation', 'prescription', 'queue_status', 'followup_invite', ...LEAVE_EVENTS];
   const fitnessOnly: TemplateEvent[] = ['member_welcome'];
   return TEMPLATE_EVENTS.filter((e) => (!healthcareOnly.includes(e) || TOKEN_VERTICALS.includes(vertical)) && (!fitnessOnly.includes(e) || FITNESS_VERTICALS.includes(vertical))).map((e) => build(vertical, e));
 }

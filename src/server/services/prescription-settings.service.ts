@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { ForbiddenError, getLogger, NotFoundError, ValidationError, type AuthContext, type TenantDb } from '../kernel';
 
 const log = getLogger('prescription-settings');
-const ADMIN_BLOCKED = new Set(['receptionist', 'support', 'doctor']);
+const ADMIN_BLOCKED = new Set(['receptionist', 'support', 'doctor', 'clinic_staff']);
 const assertAdmin = (ctx: AuthContext) => {
   if (ADMIN_BLOCKED.has(ctx.role) || ctx.doctorId) throw new ForbiddenError('You do not have permission to change prescription branding.');
 };

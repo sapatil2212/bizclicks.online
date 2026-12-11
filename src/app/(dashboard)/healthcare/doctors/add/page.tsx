@@ -9,6 +9,9 @@ import { Button } from '@/components/ui/button';
 import { DoctorAddForm } from '@/components/healthcare/doctor-add-form';
 import { api, type Department, type DirectoryDoctor } from '@/components/healthcare/api';
 
+/** Where the admin came from: the Staff & Doctors page, or Business Setup. */
+const backTo = () => (new URLSearchParams(window.location.search).get('from') === 'staff' ? '/healthcare/staff' : '/healthcare/setup?tab=doctors');
+
 export default function AddDoctorPage() {
   const router = useRouter();
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -23,13 +26,13 @@ export default function AddDoctorPage() {
 
   const handleSaved = useCallback(
     (_doctor: DirectoryDoctor) => {
-      router.push('/healthcare/setup?tab=doctors');
+      router.push(backTo());
     },
     [router],
   );
 
   const handleCancel = useCallback(() => {
-    router.push('/healthcare/setup');
+    router.push(backTo());
   }, [router]);
 
   return (

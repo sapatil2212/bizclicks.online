@@ -28,7 +28,7 @@ interface FormState {
   bio: string;
   departmentId: string;
   schedule: WeeklySchedule;
-  leaves: Array<{ date: string; reason: string }>;
+  leaves: DirectoryDoctor['leaves'];
 }
 
 function initial(d?: DirectoryDoctor | null): FormState {
@@ -364,7 +364,11 @@ export function DoctorEditForm({
                     {form.leaves.map((l) => (
                       <li key={l.date} className="flex items-center justify-between gap-2 px-3 py-1.5 text-[13px]">
                         <span className="min-w-0 truncate"><span className="font-medium">{new Date(`${l.date}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span> <span className="text-muted-foreground">· {l.reason}</span></span>
-                        <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Remove leave date" onClick={() => set('leaves', form.leaves.filter((x) => x.date !== l.date))}><Trash2 className="size-3.5" /></Button>
+                        {l.leaveId ? (
+                          <span className="shrink-0 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-700 dark:text-rose-400" title="Cancel it on the Staff & Doctors page">Staff &amp; Doctors leave</span>
+                        ) : (
+                          <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Remove leave date" onClick={() => set('leaves', form.leaves.filter((x) => x.date !== l.date))}><Trash2 className="size-3.5" /></Button>
+                        )}
                       </li>
                     ))}
                   </ul>

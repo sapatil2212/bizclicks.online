@@ -66,6 +66,7 @@ export {
   resolvePrincipal,
   type AuthContext,
   type PrincipalContext,
+  type StaffIdentity,
 } from './auth-context';
 
 export {

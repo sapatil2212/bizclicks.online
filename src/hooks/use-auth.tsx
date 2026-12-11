@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { isStaffRole, type StaffFeature } from "@/lib/auth/staff-access";
+
 interface Profile {
   id: string;
   full_name: string | null;
@@ -29,8 +31,15 @@ interface AuthUser {
   created_at?: string;
 }
 
+/** Clinic staff logins only: their job and the features the admin gave them. */
+export interface StaffAccess {
+  role: string;
+  features: StaffFeature[];
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
+  staff: StaffAccess | null;
   profile: Profile | null;
   loading: boolean;
   profileLoading: boolean;
@@ -38,11 +47,27 @@ interface AuthContextValue {
   refreshProfile: () => Promise<void>;
 }
 
+/**
+ * What the signed-in person may do, for hiding controls they cannot use. The
+ * API refuses them anyway; this keeps the screen honest. Everyone who is not
+ * clinic staff can use everything their pages show.
+ */
+export function useAccess() {
+  const { user, staff } = useAuth();
+  const isStaff = isStaffRole(user?.role);
+  return {
+    isStaff,
+    isDoctor: user?.role === "doctor",
+    can: (feature: StaffFeature) => !isStaff || Boolean(staff?.features.includes(feature)),
+  };
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [staff, setStaff] = useState<StaffAccess | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(true);
 
@@ -70,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await res.json()
         if (data.user) {
           setUser(data.user)
+          setStaff(data.staff ?? null)
           const rawProfile = data.profile
           if (rawProfile) {
             setProfile({
@@ -137,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, profileLoading, signOut, refreshProfile }}
+      value={{ user, staff, profile, loading, profileLoading, signOut, refreshProfile }}
     >
       {children}
     </AuthContext.Provider>
@@ -149,6 +175,7 @@ export function useAuth(): AuthContextValue {
   if (!ctx) {
     return {
       user: null,
+      staff: null,
       profile: null,
       loading: false,
       profileLoading: false,

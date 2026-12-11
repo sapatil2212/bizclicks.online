@@ -33,6 +33,7 @@ import {
   documentSchema,
   listPatients,
   patientListSchema,
+  forViewer,
   patientRecord,
   profileSchema,
   readPatientDocument,
@@ -248,7 +249,7 @@ export const consultationController = {
 
   // ── patients ──────────────────────────────────────────────────────
   patients: createHandler({ operation: 'patients.list', auth: 'tenant', query: patientListSchema, response: loose, handle: ({ db, query }) => listPatients(db, query) }),
-  patient: createHandler({ operation: 'patients.get', auth: 'tenant', params: idParams, response: loose, handle: ({ db, params }) => patientRecord(db, params.id) }),
+  patient: createHandler({ operation: 'patients.get', auth: 'tenant', params: idParams, response: loose, handle: async ({ ctx, db, params }) => forViewer(await patientRecord(db, params.id), ctx) }),
   updatePatient: createHandler({ operation: 'patients.update', auth: 'tenant', params: idParams, body: profileSchema, response: loose, handle: ({ ctx, db, params, body }) => updatePatientProfile(db, ctx as AuthContext, params.id, body) }),
   deletePatient: createHandler({
     operation: 'patients.delete',

@@ -24,10 +24,10 @@ import {
   type WeeklySchedule,
 } from '@/lib/healthcare/schedule';
 import { invalidateClinicCacheForTenant } from '@/lib/healthcare/clinic-cache';
-import { blockingExceptions } from '@/lib/healthcare/exceptions';
+import { listBlockedDates, mergeProfileDates } from '@/lib/healthcare/doctor-leave';
 import { notifyAffectedAppointments } from '@/server/services/closure-notify';
-import { ConflictError, createHandler, logger, NotFoundError, result, serializeError, systemDb, ValidationError, type TenantDb } from '../kernel';
-import { revokeUserSessions } from '@/lib/auth-sessions';
+import { ConflictError, createHandler, logger, NotFoundError, result, serializeError, ValidationError, type TenantDb } from '../kernel';
+import { deleteMemberAccount } from '../services/user-handover';
 
 const idParams = z.object({ id: z.string().uuid() });
 const loose = z.any();
@@ -69,7 +69,8 @@ const scheduleSchema = z.object({
 
 const doctorBody = z.object({
   name: z.string().trim().min(2, "Enter the doctor's full name.").max(120),
-  photoUrl: z.string().trim().url().max(500).nullish().or(z.literal('')),
+  // Uploaded photos are site paths (/api/uploads/…); older ones are full URLs.
+  photoUrl: z.string().trim().max(500).regex(/^(https?:\/\/|\/)/, 'Enter a valid image address.').nullish().or(z.literal('')),
   qualification: z.string().trim().max(200).nullish(),
   specialization: z.string().trim().max(120).nullish(),
   experience: z.string().trim().max(60).nullish(),
@@ -88,7 +89,7 @@ const doctorBody = z.object({
     .optional(),
 });
 
-const doctorInclude = {
+export const doctorInclude = {
   detail: true,
   departments: { include: { department: { select: { id: true, name: true } } } },
 } as const;
@@ -98,7 +99,7 @@ type DoctorRow = Awaited<ReturnType<TenantDb['doctor']['findFirst']>> & {
   departments?: Array<{ department: { id: string; name: string } }>;
 };
 
-function toDoctor(d: NonNullable<DoctorRow>) {
+export function toDoctor(d: NonNullable<DoctorRow>) {
   const schedule = fromLegacy({
     weeklySlots: d.weeklySlots,
     availableDays: d.availableDays,
@@ -122,9 +123,21 @@ function toDoctor(d: NonNullable<DoctorRow>) {
     bio: d.detail?.bio ?? null,
     departments: (d.departments ?? []).map((x) => x.department),
     schedule,
-    leaves: blockingExceptions(d.dateExceptions),
+    /** Off-days; `leaveId` marks the ones a leave on Staff & Doctors owns (the form may not remove those). */
+    leaves: listBlockedDates(d.dateExceptions),
     scheduleSummary: { workingDays: sum.workingDays, slotsPerWeek: sum.slotsPerWeek, breakMinutesPerWeek: sum.breakMinutesPerWeek, activeDays: sum.activeDays },
   };
+}
+
+/** The form's leave dates, keeping the ones an active leave (Staff & Doctors) owns. */
+async function profileDates(db: TenantDb, leaves: Array<{ date: string; reason: string }>, doctorId?: string) {
+  if (!doctorId) return mergeProfileDates([], leaves, new Set());
+  const [doctor, active] = await Promise.all([
+    db.doctor.findFirst({ where: { id: doctorId }, select: { dateExceptions: true } }),
+    // Before the migration there are no leaves to keep.
+    db.doctorLeave.findMany({ where: { doctorId, status: 'active' }, select: { id: true } }).catch(() => []),
+  ]);
+  return mergeProfileDates(doctor?.dateExceptions, leaves, new Set(active.map((l) => l.id)));
 }
 
 async function saveDoctor(db: TenantDb, clinicId: string, body: z.infer<typeof doctorBody>, doctorId?: string) {
@@ -152,9 +165,7 @@ async function saveDoctor(db: TenantDb, clinicId: string, body: z.infer<typeof d
     availableDays: legacy.availableDays,
     availableStartTime: legacy.availableStartTime,
     availableEndTime: legacy.availableEndTime,
-    ...(body.leaves
-      ? { dateExceptions: [...new Map(body.leaves.map((l) => [l.date, { date: l.date, is_available: false, reason: l.reason || 'On leave' }])).values()] }
-      : {}),
+    ...(body.leaves ? { dateExceptions: (await profileDates(db, body.leaves, doctorId)) as object[] } : {}),
   };
 
   return db.$transaction(async (tx) => {
@@ -174,7 +185,8 @@ async function saveDoctor(db: TenantDb, clinicId: string, body: z.infer<typeof d
     await tx.doctorDepartment.deleteMany({ where: { doctorId: id } });
     if (departments.length) await tx.doctorDepartment.createMany({ data: departments.map((dep) => ({ doctorId: id!, departmentId: dep.id })) });
     return id!;
-  });
+    // The database can be remote: one slow moment must not roll back the save.
+  }, { timeout: 20_000, maxWait: 10_000 });
 }
 
 export const clinicDirectoryController = {
@@ -320,14 +332,9 @@ export const clinicDirectoryController = {
       if (!deleted.count) throw new NotFoundError('Doctor');
       // If this doctor had a login account, delete it so the email is free for re-use.
       if (doctor?.userId) {
-        await revokeUserSessions(doctor.userId).catch((e: unknown) => logger.warn('clinic.doctors.delete.revoke_sessions_failed', { error: serializeError(e) }));
-        // Use delete (not deleteMany) so it throws if the row is missing rather than
-        // silently doing nothing. The role guard is omitted — we already know the userId
-        // from the Doctor record and want the cleanup to run unconditionally.
-        await systemDb.user.delete({ where: { id: doctor.userId } }).catch((e: unknown) => {
-          // P2025 = record not found — already deleted, not an error.
-          if ((e as { code?: string }).code !== 'P2025') throw e;
-        });
+        // Patients the doctor booked are handed to the clinic owner first; a plain
+        // delete would cascade to them.
+        await deleteMemberAccount(doctor.userId);
       }
       invalidateClinicCacheForTenant(ctx.tenantId);
       return result({ deleted: true }, { message: 'Doctor removed.' });

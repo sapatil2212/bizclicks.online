@@ -8,6 +8,7 @@
  *   - FlowRun.resumeAt column   (flow delay step)
  *   - GymPackage / GymMember / GymMembership / MemberMessageLog (health & fitness members)
  *   - ReviewBusiness.socialLinks + ReviewEngagementEvent.platform (universal QR page)
+ *   - ClinicStaff / DoctorLeave / DoctorLeaveAppointment (Staff & Doctors page)
  *   - MarketingOffer / PromoCode / PromoRedemption / BillingPayment / BillingWebhookEvent (offers, promo codes, Razorpay)
  *
  * Why not `prisma migrate deploy`: this database was not created with
@@ -35,6 +36,7 @@ const STEPS = [
   { dir: '20261126000000_gym_members_packages', table: 'GymPackage' },
   { dir: '20261127000000_review_social_links', table: 'ReviewBusiness', column: 'socialLinks' },
   { dir: '20261128000000_billing_promo_offers', table: 'PromoCode' },
+  { dir: '20261211000000_clinic_staff_and_leaves', table: 'ClinicStaff' },
 ];
 
 async function exists({ table, column }) {

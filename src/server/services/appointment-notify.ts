@@ -190,6 +190,19 @@ export function templateComponents(
   return { components, note: notes.length ? `\n\n${notes.join(' ')}` : '' };
 }
 
+/**
+ * Template events to try, best first. Healthcare confirmations with a token
+ * prefer the token template; doctor-leave messages use their own wording but
+ * still reach the patient through the plain cancelled / reinstated templates
+ * while Meta reviews it.
+ */
+export function templateCandidates(event: TemplateEvent, values: Partial<Record<VariableSource, string | null>>): TemplateEvent[] {
+  if (event === 'confirmation' && values.token_number) return ['token_confirmation', 'confirmation'];
+  if (event === 'doctor_leave') return ['doctor_leave', 'cancelled'];
+  if (event === 'leave_reinstated') return ['leave_reinstated', 'reinstated'];
+  return [event];
+}
+
 export async function deliverAppointmentMessage(input: DeliverInput): Promise<DeliverResult> {
   const d: DeliverDeps = { ...defaults, ...input.deps };
   const claimRow = await d.claim(input);
@@ -220,9 +233,7 @@ export async function deliverAppointmentMessage(input: DeliverInput): Promise<De
   }
 
   const event = input.event;
-  // Healthcare confirmations with a token prefer the token template, and
-  // fall back to the standard confirmation if that one isn't approved.
-  const candidates: TemplateEvent[] = event === 'confirmation' && input.values.token_number ? ['token_confirmation', 'confirmation'] : [event];
+  const candidates = templateCandidates(event, input.values);
   let template: Awaited<ReturnType<DeliverDeps['findTemplates']>>[number] | null = null;
   for (const e of candidates) {
     template = pickActive(await d.findTemplates(input.tenantId, e), e);
@@ -294,6 +305,7 @@ export function appointmentValues(a: {
     appointment_date: d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
     appointment_time: time,
     service_name: a.serviceName || (doctor ? `${doctor}${a.department ? ` (${a.department})` : ''}` : a.department || 'Appointment'),
+    doctor_name: doctor ?? undefined,
     appointment_ref: a.ref ?? undefined,
     token_number: a.token !== null && a.token !== undefined && String(a.token) !== '' ? String(a.token) : undefined,
     status_link: a.statusLink || undefined,

@@ -8,6 +8,12 @@ import { queueDisplayRoom } from '@/lib/healthcare/queue-display-key'
  * notifications. Only these events, which carry no patient data, reach them.
  */
 export const CLINICAL_EVENTS: ReadonlySet<string> = new Set(['appointments:changed'])
+/**
+ * Clinic staff logins join the clinical room, plus `inbox:<tenantId>` when
+ * they have the WhatsApp inbox: chat events, without the admin's notifications.
+ */
+export const INBOX_ROOM_EVENTS = (event: string) => event === 'conversation' || event.startsWith('inbox:')
+export const inboxRoom = (tenantId: string) => `inbox:${tenantId}`
 export const clinicalRoom = (tenantId: string) => `clinical:${tenantId}`
 
 type GlobalWithIO = typeof globalThis & {
@@ -23,6 +29,7 @@ export function triggerRealtimeEvent(tenantId: string, event: string, data: any)
   if (g.io) {
     g.io.to(tenantId).emit(event, data)
     if (CLINICAL_EVENTS.has(event)) g.io.to(clinicalRoom(tenantId)).emit(event, data)
+    if (INBOX_ROOM_EVENTS(event)) g.io.to(inboxRoom(tenantId)).emit(event, data)
     // Waiting-room queue screens get a bare "changed" ping (no patient data).
     if (event === 'appointments:changed') g.io.to(queueDisplayRoom(tenantId)).emit('queue:changed', { at: new Date().toISOString() })
     console.log(`[Realtime] Emitted event "${event}" to tenant room "${tenantId}"`)

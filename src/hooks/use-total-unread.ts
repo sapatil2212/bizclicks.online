@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAccess, useAuth } from "@/hooks/use-auth";
 import { getSocket } from "@/lib/socket";
 
 export function useTotalUnread(): number {
   const [total, setTotal] = useState(0);
   const { user, profile } = useAuth();
-  // Doctors' own logins have no inbox.
-  const tenantId = user?.role === "doctor" ? null : (profile as any)?.tenant_id || (profile as any)?.tenantId;
+  const { can } = useAccess();
+  // Doctors' own logins have no inbox; clinic staff only if the admin gave it to them.
+  const tenantId = user?.role === "doctor" || !can("inbox") ? null : (profile as any)?.tenant_id || (profile as any)?.tenantId;
 
   const fetchUnreadCount = useCallback(async () => {
     try {

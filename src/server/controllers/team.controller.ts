@@ -12,6 +12,7 @@ import {
   systemDb,
   type AuthContext,
 } from '../kernel';
+import { isStaffRole } from '@/lib/auth/staff-access';
 import { deleted } from './controller-kit';
 
 function assertTenant(ctx: AuthContext | null): asserts ctx is AuthContext {
@@ -62,7 +63,8 @@ export const teamController = {
       });
 
       return result(
-        profiles.map((p) => ({
+        // Clinic staff are managed on the Staff & Doctors page.
+        profiles.filter((p) => !isStaffRole(p.role)).map((p) => ({
           id: p.id,
           userId: p.userId,
           email: p.email,
@@ -95,6 +97,10 @@ export const teamController = {
 
       if (existingUser?.profile?.tenantId === ctx.tenantId) {
         throw new ConflictError('A team member with this email is already in your workspace.');
+      }
+
+      if (existingUser && isStaffRole(existingUser.role)) {
+        throw new ConflictError('This email belongs to a clinic staff account. Use a different email.');
       }
 
       if (existingUser) {
@@ -168,6 +174,10 @@ export const teamController = {
 
       if (!targetProfile) {
         throw new NotFoundError('Team member');
+      }
+
+      if (isStaffRole(targetProfile.role)) {
+        throw new ValidationError('Clinic staff are managed on the Staff & Doctors page.');
       }
 
       if (targetProfile.userId === ctx.userId) {

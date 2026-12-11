@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, verifySuperAdminToken } from "@/lib/auth";
 import { revokeAllSessionsForUser } from "@/lib/auth-sessions";
+import { deleteMemberAccount } from "@/server/services/user-handover";
 
 async function isAuthed(): Promise<boolean> {
   const cookieStore = await cookies();
@@ -61,8 +62,9 @@ export async function DELETE(req: NextRequest) {
 
     // Revoke all sessions first, then delete. Profile and DoctorProfile
     // cascade automatically via the schema's onDelete: Cascade rules.
+    // The doctor's patients are handed to the clinic owner, not deleted with them.
     await revokeAllSessionsForUser(id);
-    await prisma.user.delete({ where: { id } });
+    await deleteMemberAccount(id);
 
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {

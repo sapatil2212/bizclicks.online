@@ -270,6 +270,34 @@ export async function patientRecord(db: TenantDb, contactId: string) {
   };
 }
 
+type PatientRecord = Awaited<ReturnType<typeof patientRecord>>;
+
+/** Timeline entries that say nothing clinical. */
+const FRONT_DESK_EVENTS = new Set(['registered', 'appointment']);
+
+/**
+ * The record as this person may see it. A clinic staff login (reception,
+ * billing) gets contact details and visits, plus prescriptions when the admin
+ * allowed it, never the medical record.
+ */
+export function forViewer(record: PatientRecord, ctx: Pick<AuthContext, 'staff'> | null): PatientRecord {
+  if (!ctx?.staff) return record;
+  const rx = ctx.staff.features.includes('prescriptions');
+  return {
+    ...record,
+    profile: record.profile
+      ? { ...record.profile, bloodGroup: null, allergies: null, conditions: null, medications: null, surgicalHistory: null, familyHistory: null, notes: null }
+      : null,
+    consultations: [],
+    prescriptions: rx ? record.prescriptions.map((p) => ({ ...p, diagnoses: [] })) : [],
+    investigations: [],
+    problems: [],
+    documents: [],
+    intakes: [],
+    timeline: record.timeline.filter((e) => FRONT_DESK_EVENTS.has(e.kind) || (rx && e.kind.startsWith('prescription'))),
+  };
+}
+
 export const profileSchema = z.object({
   gender: z.enum(['male', 'female', 'other', 'prefer_not_to_say']).nullable().optional(),
   dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),

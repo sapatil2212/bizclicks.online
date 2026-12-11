@@ -39,6 +39,7 @@ import { publicSiteUrl } from '../site-origin';
 import { doctorOtpStore, normalizeEmail, otpFailureMessage, type DoctorOtpStore } from './doctor-login-otp';
 import { normalizeBookingPhone } from './public-booking.service';
 import { notifyAdmins } from './tenant-notifications';
+import { deleteMemberAccount } from './user-handover';
 import { WhatsappTransport } from './whatsapp-transport';
 
 const log = getLogger('doctor-login');
@@ -52,7 +53,7 @@ export const loginTargetSchema = z.object({
 export const createLoginSchema = loginTargetSchema.extend({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.') });
 
 /** Who may create or remove doctor logins: the clinic admin, never a doctor or the front desk. */
-const CANNOT_MANAGE = new Set(['doctor', 'receptionist', 'support', 'agent', 'staff']);
+const CANNOT_MANAGE = new Set(['doctor', 'receptionist', 'support', 'agent', 'staff', 'clinic_staff']);
 export function assertCanManageDoctorLogins(ctx: Pick<AuthContext, 'role' | 'doctorId'>): void {
   if (ctx.doctorId || CANNOT_MANAGE.has(ctx.role)) throw new ForbiddenError('Only the clinic admin can manage doctor logins.');
 }
@@ -208,12 +209,9 @@ const defaultDeps: DoctorLoginDeps = {
         },
         select: { id: true },
       }),
-    deleteUser: async (userId) => {
-      await systemDb.user.delete({ where: { id: userId } }).catch((e: unknown) => {
-        // P2025 = record not found — already gone, not an error.
-        if ((e as { code?: string }).code !== 'P2025') throw e;
-      });
-    },
+    // Hands the doctor's contacts to the clinic owner first: a plain delete
+    // cascades to every patient the doctor booked.
+    deleteUser: deleteMemberAccount,
     findUser: (userId) => systemDb.user.findUnique({ where: { id: userId }, select: { id: true, email: true, role: true, createdAt: true } }),
     updateUser: async (userId, data) => {
       if (data.email !== undefined || data.passwordHash !== undefined) {

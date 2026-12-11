@@ -43,6 +43,7 @@ export interface DirectoryDoctor {
   bio: string | null;
   departments: Array<{ id: string; name: string }>;
   schedule: WeeklySchedule;
-  leaves: Array<{ date: string; reason: string }>;
+  /** `leaveId` set: the date belongs to a leave on the Staff & Doctors page. */
+  leaves: Array<{ date: string; reason: string; leaveId?: string | null }>;
   scheduleSummary: { workingDays: number; slotsPerWeek: number; breakMinutesPerWeek: number; activeDays: string[] };
 }

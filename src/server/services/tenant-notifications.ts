@@ -16,7 +16,7 @@ import { getLogger, type TenantDb } from '../kernel';
 
 const log = getLogger('tenant-notifications');
 
-export const TENANT_NOTIFICATION_TYPES = ['doctor_login_created', 'doctor_password_changed', 'doctor_email_changed', 'doctor_login_removed', 'doctor_login_updated'] as const;
+export const TENANT_NOTIFICATION_TYPES = ['doctor_login_created', 'doctor_password_changed', 'doctor_email_changed', 'doctor_login_removed', 'doctor_login_updated', 'staff_created', 'staff_updated', 'staff_removed', 'staff_password_changed'] as const;
 export type TenantNotificationType = (typeof TENANT_NOTIFICATION_TYPES)[number];
 
 export interface TenantNotice {

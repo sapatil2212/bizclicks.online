@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, MessagesSquare, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAuth } from "@/hooks/use-auth";
+import { useAccess, useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { MessageTemplate } from "@/types";
@@ -84,6 +84,8 @@ export function InboxApp() {
   const searchParams = useSearchParams();
   const deepLinkId = searchParams.get("c");
   const { user, profile } = useAuth();
+  // Clinic staff read and reply; removing chats stays with the admin.
+  const { isStaff } = useAccess();
   const meId = user?.id ?? null;
 
   const [conversations, setConversations] = useState<InboxConversation[]>([]);
@@ -192,7 +194,9 @@ export function InboxApp() {
     api<QuickReply[]>("/api/inbox/quick-replies")
       .then(({ data }) => setQuickReplies(data))
       .catch(() => {});
-    // Same check the previous inbox ran, via the compat client.
+    // Same check the previous inbox ran, via the compat client (not open to
+    // clinic staff, who could not fix the connection anyway).
+    if (isStaff) return;
     (async () => {
       const supabase = createClient();
       const { data: session } = await supabase.auth.getSession();
@@ -201,7 +205,7 @@ export function InboxApp() {
       const { data } = await supabase.from("whatsapp_config").select("status").eq("user_id", uid).maybeSingle();
       setWaConnected((data as { status?: string } | null)?.status === "connected");
     })().catch(() => {});
-  }, [loadCounts]);
+  }, [loadCounts, isStaff]);
 
   // Deep link (`/inbox?c=<id>`) — also reacts to in-app navigation.
   useEffect(() => {
@@ -874,8 +878,8 @@ export function InboxApp() {
                   onAssign={(id) => void updateConversation(active, { assignedAgentId: id })}
                   onStatus={(status) => void updateConversation(active, { status })}
                   onPrefs={(p) => void setPrefs(active, p)}
-                  onClearChat={() => clearChat(active)}
-                  onDeleteChat={() => deleteChat(active)}
+                  onClearChat={isStaff ? undefined : () => clearChat(active)}
+                  onDeleteChat={isStaff ? undefined : () => deleteChat(active)}
                   onSendText={(text, replyToId) => void sendText(active.id, text, replyToId)}
                   onSendFile={(file, caption, replyToId) => sendFile(active.id, file, caption, replyToId)}
                   onSendNote={async (text) => {
@@ -895,7 +899,7 @@ export function InboxApp() {
                   onOpenTemplates={() => setTemplatesOpen(true)}
                   quickReplies={quickReplies}
                   onManageQuickReplies={() => setQrOpen(true)}
-                  onSimulate={async (text) => {
+                  onSimulate={isStaff ? undefined : async (text) => {
                     try {
                       await api("/api/whatsapp/simulate-incoming", { method: "POST", json: { conversationId: active.id, messageText: text } });
                     } catch (err) {

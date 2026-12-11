@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, verifySuperAdminToken } from "@/lib/auth";
 import { revokeAllSessionsForUser } from "@/lib/auth-sessions";
+import { deleteMemberAccount } from "@/server/services/user-handover";
 import nodemailer from "nodemailer";
 import { emailLayout, emailHeading, emailSubtitle, emailText, emailButton, emailDivider, emailTokens } from "@/lib/email/template";
 
@@ -325,7 +326,11 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "Missing user id" }, { status: 400 });
 
   try {
-    await prisma.user.delete({ where: { id } });
+    // A member (doctor, staff, agent) leaves their contacts and other records to
+    // the workspace owner; deleting an owner still removes their whole workspace.
+    const ownsWorkspace = await prisma.tenant.count({ where: { ownerUserId: id } });
+    if (ownsWorkspace) await prisma.user.delete({ where: { id } });
+    else await deleteMemberAccount(id);
     return NextResponse.json({ ok: true });
   } catch (err: any) {
     console.error("[SuperAdmin Users DELETE]", err);

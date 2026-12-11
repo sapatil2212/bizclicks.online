@@ -587,7 +587,7 @@ export async function setQueueStatus(
     case 'in_progress': {
       const reinstated = await reinstate();
       const { startConsultation } = await import('./consultation.service');
-      ({ consultationId } = await startConsultation(db, ctx as never, id));
+      ({ consultationId } = await startConsultation(db, ctx as never, id, { fromQueue: true }));
       if (!consultOpen) {
         messaged = await send(
           'doctor_ready',

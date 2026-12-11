@@ -36,6 +36,7 @@ import { type TenantDb } from './db';
 import { dbFor } from './doctor-scope';
 import { ForbiddenError, InternalError, RateLimitError, ValidationError } from './errors';
 import { isDoctorApiAllowed } from '@/lib/auth/doctor-access';
+import { isStaffApiAllowed, isStaffRole, STAFF_DENIED_MESSAGE } from '@/lib/auth/staff-access';
 import { checkRateLimit, type RateLimitOptions } from '@/lib/rate-limit';
 import { logger } from './logger';
 import { normalizeError, validationErrorFromZod } from './normalize-error';
@@ -154,12 +155,18 @@ function queryToObject(request: NextRequest): Record<string, string | string[]> 
 }
 
 /**
- * A doctor's own login reaches only the routes on the doctor allowlist,
+ * A doctor's or clinic staff member's own login reaches only the routes on
+ * its allowlist (for staff: with the features the admin gave that person),
  * whatever the proxy let through. Checked after the session is verified
  * against the database, so it holds for every kernel route.
  */
 export function assertRouteAllowedFor(ctx: AuthContext | null, method: string, path: string): void {
-  if (!ctx || (ctx.role !== 'doctor' && !ctx.doctorId)) return;
+  if (!ctx) return;
+  if (isStaffRole(ctx.role) || ctx.staff) {
+    if (!isStaffApiAllowed(method, path, ctx.staff?.features ?? [])) throw new ForbiddenError(STAFF_DENIED_MESSAGE);
+    return;
+  }
+  if (ctx.role !== 'doctor' && !ctx.doctorId) return;
   if (!isDoctorApiAllowed(method, path)) {
     throw new ForbiddenError('This page is managed by the clinic admin.');
   }

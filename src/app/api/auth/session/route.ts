@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import { verifyAccessToken, rotateRefreshToken } from '@/lib/auth'
+import { isStaffRole, normalizeFeatures } from '@/lib/auth/staff-access'
 
 export async function GET(req: NextRequest) {
   console.log('--- HITTING /api/auth/session GET ROUTE ---')
@@ -35,7 +36,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ user: null, profile: null })
     }
 
+    // Clinic staff: the features the admin gave them, so the menu shows only those.
+    const staff = isStaffRole(user.role)
+      ? await prisma.clinicStaff.findUnique({ where: { userId: user.id }, select: { staffRole: true, permissions: true, isActive: true } }).catch(() => null)
+      : null
+
     return NextResponse.json({
+      staff: staff ? { role: staff.staffRole, features: staff.isActive ? normalizeFeatures(staff.permissions) : [] } : null,
       user: {
         id: user.id,
         email: user.email,

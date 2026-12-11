@@ -51,7 +51,11 @@ export const appointmentBoardController = {
     auth: 'tenant',
     params: idParams,
     response: loose,
-    handle: async ({ db, params }) => boardDetail(db, params.id),
+    // Intake answers are medical: not for a reception or billing login.
+    handle: async ({ ctx, db, params }) => {
+      const detail = await boardDetail(db, params.id);
+      return ctx.staff ? { ...detail, intakes: [] } : detail;
+    },
   }),
 
   act: createHandler({

@@ -32,7 +32,7 @@ import { STATE_META, ServingToken, SlotTile, cellKind, to12h } from '@/component
 import { QUEUE_ACTION_STATUS, allowedActions, fromMinutes, toMinutes, type QueueAction, type QueueBoard, type QueueCell, type QueueState } from '@/lib/healthcare/live-queue';
 import { api } from '@/lib/campaigns/api';
 import { getSocket } from '@/lib/socket';
-import { useAuth } from '@/hooks/use-auth';
+import { useAccess, useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { useCallInGuard } from '@/components/live-queue/call-in-guard';
 import { MoveTokenDialog } from '@/components/live-queue/move-token-dialog';
@@ -139,6 +139,7 @@ function matchesSearch(c: QueueCell, q: string): boolean {
 
 export default function LiveQueuePage() {
   const { profile } = useAuth();
+  const { isStaff } = useAccess();
   const tenantId = (profile as { tenant_id?: string; tenantId?: string } | null)?.tenant_id ?? (profile as { tenantId?: string } | null)?.tenantId;
 
   const [data, setData] = useState<LiveQueueData | null>(null);
@@ -439,8 +440,8 @@ export default function LiveQueuePage() {
               <DropdownMenuContent align="end" className="w-60">
                 <DropdownMenuItem onClick={() => void copyText(displayUrl, 'Screen link copied. Open it on the TV browser.')}><Copy className="size-4" /> Copy screen link</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => window.open(data?.display.path, '_blank', 'noopener')}><ExternalLink className="size-4" /> Screen for all doctors</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: 'reset_link' })}><RotateCcw className="size-4" /> Reset screen link</DropdownMenuItem>
+                {!isStaff && <DropdownMenuSeparator />}
+                {!isStaff && <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: 'reset_link' })}><RotateCcw className="size-4" /> Reset screen link</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

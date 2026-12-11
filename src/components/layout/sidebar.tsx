@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/hooks/use-auth";
+import { useAccess, useAuth } from "@/hooks/use-auth";
+import { STAFF_PAGES } from "@/lib/auth/staff-access";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useTheme } from "@/hooks/use-theme";
 import { getBusinessSegment, getTerminology, isFitnessSegment } from "@/lib/business/terminology";
@@ -36,6 +37,7 @@ import {
   Package,
   UsersRound,
   MonitorPlay,
+  UserCog,
 } from "lucide-react";
 
 interface NavItem {
@@ -84,6 +86,17 @@ const doctorPracticeItems: NavItem[] = [
 ];
 const doctorBottomItems = [{ href: "/settings", label: "Settings", icon: Settings }];
 
+/** A clinic staff login (reception, billing) sees only the features the admin gave them. */
+const staffNavItems: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/inbox", label: "Inbox", icon: MessageSquare },
+];
+const staffClinicItems: NavItem[] = [
+  { href: "/healthcare/appointments", label: "Appointments", icon: Calendar },
+  { href: "/healthcare/live-queue", label: "Live Queue", icon: MonitorPlay },
+  { href: "/healthcare/patients", label: "Patients", icon: ClipboardList },
+];
+
 interface SidebarProps {
   /** Controlled on mobile by the Header's hamburger button. Ignored on lg+. */
   open?: boolean;
@@ -94,6 +107,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, profile } = useAuth();
   const isDoctor = user?.role === "doctor";
+  const { isStaff, can } = useAccess();
   const totalUnread = useTotalUnread();
   const { mode } = useTheme();
   const isLight = mode === "light";
@@ -112,6 +126,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           { href: "/healthcare/consultations", label: "Consultation", icon: Stethoscope },
           { href: "/healthcare/live-queue", label: "Live Queue", icon: MonitorPlay },
           { href: "/healthcare/patients", label: "Patients", icon: ClipboardList },
+          { href: "/healthcare/staff", label: "Staff & Doctors", icon: UserCog },
           { href: "/healthcare/prescription-settings", label: "Prescription Setup", icon: FileSignature },
         ]
       : []),
@@ -125,9 +140,13 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     // Healthcare trains the AI inside Business Setup (AI Training step).
     ...(isHealthcare ? [] : [{ href: `/${segment}/faqs`, label: "AI Knowledge Base", icon: HelpCircle }]),
   ];
-  const mainItems = isDoctor ? doctorNavItems : navItems;
-  const dynamicNavItems = isDoctor ? doctorPracticeItems : clinicNavItems;
-  const footerItems = isDoctor ? doctorBottomItems : bottomNavItems;
+  const allowed = (item: NavItem) => {
+    const needs = STAFF_PAGES.find((p) => p.path === item.href)?.needs;
+    return !needs || can(needs);
+  };
+  const mainItems = isDoctor ? doctorNavItems : isStaff ? staffNavItems.filter(allowed) : navItems;
+  const dynamicNavItems = isDoctor ? doctorPracticeItems : isStaff ? staffClinicItems.filter(allowed) : clinicNavItems;
+  const footerItems = isDoctor || isStaff ? doctorBottomItems : bottomNavItems;
 
   // Close the drawer when route changes — users opened it to navigate,
   // so once they pick a destination the drawer should get out of the way.
@@ -278,9 +297,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             })}
           </ul>
 
-          {!isDoctor && <ReviewsNavSection />}
+          {!isDoctor && !isStaff && <ReviewsNavSection />}
 
-          {!isDoctor && profile?.role === "admin" && (
+          {!isDoctor && !isStaff && profile?.role === "admin" && (
             <>
               <div className="my-3 border-t border-sidebar-border/60" />
               <div className="px-2.5 mb-1.5 text-[10px] font-semibold text-sidebar-foreground/50 uppercase tracking-wider">

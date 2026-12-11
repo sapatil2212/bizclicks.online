@@ -10,6 +10,9 @@ import { DoctorEditForm } from '@/components/healthcare/doctor-form-modal';
 import { summarize } from '@/lib/healthcare/schedule';
 import { api, type Department, type DirectoryDoctor } from '@/components/healthcare/api';
 
+/** Where the admin came from: the Staff & Doctors page, or Business Setup. */
+const backTo = () => (new URLSearchParams(window.location.search).get('from') === 'staff' ? '/healthcare/staff' : '/healthcare/setup?tab=doctors');
+
 export default function EditDoctorPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -31,20 +34,20 @@ export default function EditDoctorPage() {
       })
       .catch((e: unknown) => {
         toast.error((e as Error).message);
-        router.push('/healthcare/setup?tab=doctors');
+        router.push(backTo());
       })
       .finally(() => setLoading(false));
   }, [id, router]);
 
   const handleSaved = useCallback(
     (_doctor: DirectoryDoctor) => {
-      router.push('/healthcare/setup?tab=doctors');
+      router.push(backTo());
     },
     [router],
   );
 
   const handleCancel = useCallback(() => {
-    router.push('/healthcare/setup?tab=doctors');
+    router.push(backTo());
   }, [router]);
 
   const sum = doctor ? summarize(doctor.schedule) : null;

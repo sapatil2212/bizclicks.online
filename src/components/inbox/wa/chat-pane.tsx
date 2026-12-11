@@ -61,10 +61,10 @@ interface ChatPaneProps {
   onAssign: (agentId: string | null) => void;
   onStatus: (status: InboxConversation["status"]) => void;
   onPrefs: (prefs: { pinned?: boolean; starred?: boolean }) => void;
-  /** Removes every message but keeps the chat. Rejects on failure so the dialog stays open. */
-  onClearChat: () => Promise<void>;
-  /** Deletes the chat and its messages. Rejects on failure so the dialog stays open. */
-  onDeleteChat: () => Promise<void>;
+  /** Removes every message but keeps the chat. Rejects on failure so the dialog stays open. Left out where not allowed. */
+  onClearChat?: () => Promise<void>;
+  /** Deletes the chat and its messages. Rejects on failure so the dialog stays open. Left out where not allowed. */
+  onDeleteChat?: () => Promise<void>;
   onSendText: (text: string, replyToId: string | null) => void;
   onSendFile: (file: File, caption: string, replyToId: string | null) => Promise<void>;
   onSendNote: (text: string) => Promise<void>;
@@ -335,13 +335,17 @@ export const ChatPane = forwardRef<ChatPaneHandle, ChatPaneProps>(function ChatP
                 </DropdownMenuItem>
               </>
             )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setConfirm("clear")}>
-              <Eraser className="mr-2 h-4 w-4" /> Clear chat
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => setConfirm("delete")}>
-              <Trash2 className="mr-2 h-4 w-4" /> Delete chat
-            </DropdownMenuItem>
+            {(onClearChat || onDeleteChat) && <DropdownMenuSeparator />}
+            {onClearChat && (
+              <DropdownMenuItem onClick={() => setConfirm("clear")}>
+                <Eraser className="mr-2 h-4 w-4" /> Clear chat
+              </DropdownMenuItem>
+            )}
+            {onDeleteChat && (
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirm("delete")}>
+                <Trash2 className="mr-2 h-4 w-4" /> Delete chat
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
@@ -361,7 +365,7 @@ export const ChatPane = forwardRef<ChatPaneHandle, ChatPaneProps>(function ChatP
         confirmText="Clear chat"
         variant="destructive"
         icon="warning"
-        onConfirm={onClearChat}
+        onConfirm={() => onClearChat?.()}
       />
       <ConfirmationDialog
         isOpen={confirm === "delete"}
@@ -376,7 +380,7 @@ export const ChatPane = forwardRef<ChatPaneHandle, ChatPaneProps>(function ChatP
         ]}
         confirmText="Delete chat"
         variant="destructive"
-        onConfirm={onDeleteChat}
+        onConfirm={() => onDeleteChat?.()}
       />
 
       {findOpen && (

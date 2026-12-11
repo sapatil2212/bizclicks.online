@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { BookingLinkCard } from '@/components/booking/booking-link-card';
 import { api } from '@/lib/campaigns/api';
 import { getSocket } from '@/lib/socket';
-import { useAuth } from '@/hooks/use-auth';
+import { useAccess, useAuth } from '@/hooks/use-auth';
 
 // ── types ────────────────────────────────────────────────────────────
 
@@ -274,7 +274,10 @@ function SlotPicker({ doctors, doctorId, setDoctorId, date, setDate, time, setTi
 export default function AppointmentsPage() {
   const { user, profile } = useAuth();
   // Deleting appointments stays with the clinic admin (a doctor's login is refused by the API).
-  const canDelete = user?.role !== 'doctor';
+  const { isStaff, can } = useAccess();
+  const canDelete = user?.role !== 'doctor' && !isStaff;
+  const canManage = can('appointments_manage');
+  const canInbox = can('inbox');
   const tenantId = (profile as { tenant_id?: string; tenantId?: string } | null)?.tenant_id ?? (profile as { tenantId?: string } | null)?.tenantId;
 
   const [board, setBoard] = useState<Board | null>(null);
@@ -421,8 +424,8 @@ export default function AppointmentsPage() {
   const actionsFor = (r: Row) => (
     <div className="inline-flex items-center gap-0.5">
       <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="View details" aria-label={`View ${r.patient.name || 'appointment'}`} onClick={() => setDetailId(r.id)}><Eye className="size-3.5" /></Button>
-      <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="Edit details" aria-label={`Edit ${r.patient.name || 'appointment'}`} onClick={() => setEditing(r)}><Pencil className="size-3.5" /></Button>
-      {r.status === 'scheduled' ? (
+      {canManage && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="Edit details" aria-label={`Edit ${r.patient.name || 'appointment'}`} onClick={() => setEditing(r)}><Pencil className="size-3.5" /></Button>}
+      {canManage && r.status === 'scheduled' ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="Status & reschedule" aria-label="Status and reschedule" disabled={busy === r.id} />}>
             {busy === r.id ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarClock className="size-3.5" />}
@@ -452,7 +455,7 @@ export default function AppointmentsPage() {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setShowLink((v) => !v)} className="gap-1.5"><Link2 className="size-3.5" /> Booking link</Button>
           <Button variant="outline" size="icon-sm" onClick={() => void load()} aria-label="Refresh" title="Refresh"><RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} /></Button>
-          <Button size="sm" onClick={() => setCreating(true)} className="gap-1.5"><Plus className="size-3.5" /> New appointment</Button>
+          {canManage && <Button size="sm" onClick={() => setCreating(true)} className="gap-1.5"><Plus className="size-3.5" /> New appointment</Button>}
         </div>
       </div>
 
@@ -544,7 +547,7 @@ export default function AppointmentsPage() {
                     <CalendarDays className="mx-auto size-9 text-muted-foreground/60" />
                     <p className="mt-3 text-sm font-medium">{filtersActive ? 'No appointments match these filters' : tab === 'upcoming' ? 'No upcoming appointments' : 'Nothing here yet'}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{filtersActive ? 'Try a different search, doctor or date.' : 'Share your booking link, or add an appointment for a walk-in patient.'}</p>
-                    {!filtersActive && <Button size="sm" className="mt-4 gap-1.5" onClick={() => setCreating(true)}><Plus className="size-3.5" /> New appointment</Button>}
+                    {!filtersActive && canManage && <Button size="sm" className="mt-4 gap-1.5" onClick={() => setCreating(true)}><Plus className="size-3.5" /> New appointment</Button>}
                   </td>
                 </tr>
               ) : (
@@ -586,7 +589,7 @@ export default function AppointmentsPage() {
                       <td className="px-3 py-2"><p className="line-clamp-2 text-[11px] text-foreground/80">{r.complaint || <span className="text-muted-foreground">—</span>}</p></td>
                       <td className="px-3 py-2"><SourceBadge source={r.source} consent={r.whatsappConsent} /></td>
                       <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
-                        <StatusDropdown row={r} busy={busy} onConfirm={(row, status) => setConfirm({ row, status })} onAct={act} />
+                        {canManage ? <StatusDropdown row={r} busy={busy} onConfirm={(row, status) => setConfirm({ row, status })} onAct={act} /> : <StatusBadge status={r.status} />}
                       </td>
                       <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>{actionsFor(r)}</td>
                     </tr>
@@ -647,7 +650,7 @@ export default function AppointmentsPage() {
                       {detail.patient.phone && (
                         <>
                           <a href={`tel:+${detail.patient.phone.replace(/\D/g, '')}`} className="text-primary" aria-label="Call"><Phone className="size-3.5" /></a>
-                          {detail.conversationId && <a href={`/inbox?c=${detail.conversationId}`} className="text-primary" aria-label="Open WhatsApp chat"><MessageCircle className="size-3.5" /></a>}
+                          {canInbox && detail.conversationId && <a href={`/inbox?c=${detail.conversationId}`} className="text-primary" aria-label="Open WhatsApp chat"><MessageCircle className="size-3.5" /></a>}
                         </>
                       )}
                     </dd>
@@ -722,13 +725,13 @@ export default function AppointmentsPage() {
                 </section>
               </div>
             )}
-            {detail && (
+            {detail && canManage && (
               <div className="flex gap-2 border-t border-border bg-muted/40 px-4 pt-4">
                 <Button variant="outline" className="flex-1 gap-1.5" onClick={() => setEditing(detail)}><Pencil className="size-4" /> Edit</Button>
                 {canDelete && <Button variant="outline" className="flex-1 gap-1.5 text-destructive hover:text-destructive" onClick={() => setDeleting([detail])}><Trash2 className="size-4" /> Delete</Button>}
               </div>
             )}
-            {detail?.status === 'scheduled' && (
+            {canManage && detail?.status === 'scheduled' && (
               <div className="grid grid-cols-2 gap-2 border-t border-border bg-muted/40 p-4">
                 <Button variant="outline" onClick={() => setResched(detail)} className="gap-1.5"><CalendarClock className="size-4" /> Reschedule</Button>
                 <Button variant="outline" disabled={!detail.canMessage || busy === detail.id} onClick={() => act(detail, { action: 'remind' }, 'Reminder sent.').catch(() => {})} className="gap-1.5"><Bell className="size-4" /> Remind</Button>

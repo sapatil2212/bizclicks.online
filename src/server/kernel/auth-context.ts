@@ -17,6 +17,7 @@ import { cookies } from 'next/headers';
 import { rotateRefreshToken, verifyAccessToken, verifySuperAdminToken } from '@/lib/auth';
 import { getSessionState, isSessionUsable, touchSession } from '@/lib/auth-sessions';
 import { isDoctorRole } from '@/lib/auth/doctor-access';
+import { isStaffRole, normalizeFeatures, type StaffFeature } from '@/lib/auth/staff-access';
 
 import { systemDb } from './db';
 import { ForbiddenError, InternalError, TenantContextMissingError, UnauthenticatedError } from './errors';
@@ -39,6 +40,18 @@ export interface AuthContext {
    * linked to. Requests carrying it get the doctor-scoped database client.
    */
   readonly doctorId?: string | null;
+  /**
+   * Set only for a clinic staff login (role "clinic_staff"): who they are and
+   * the features the admin gave them. `createHandler` refuses anything else.
+   */
+  readonly staff?: StaffIdentity | null;
+}
+
+export interface StaffIdentity {
+  readonly id: string;
+  /** Job role: reception | billing. */
+  readonly job: string;
+  readonly features: readonly StaffFeature[];
 }
 
 /** Identity without a tenant — used by routes that run pre-provisioning. */
@@ -140,6 +153,7 @@ export async function resolveAuthContext(): Promise<AuthContext | null> {
   }
 
   const doctorId = isDoctorRole(principal.role) ? await linkedDoctorId(principal.userId, profile.tenantId) : null;
+  const staff = isStaffRole(principal.role) ? await linkedStaff(principal.userId, profile.tenantId) : null;
 
   const context: AuthContext = {
     userId: principal.userId,
@@ -149,6 +163,7 @@ export async function resolveAuthContext(): Promise<AuthContext | null> {
     profileId: profile.id,
     sessionId: principal.sessionId ?? null,
     doctorId,
+    staff,
   };
 
   if (cached) cached.__authContext = context;
@@ -173,6 +188,24 @@ async function linkedDoctorId(userId: string, tenantId: string): Promise<string>
     });
   if (!doctor) throw new ForbiddenError('This doctor login is not linked to a doctor profile. Ask the clinic admin to restore access.');
   return doctor.id;
+}
+
+/**
+ * The staff record behind a clinic staff login. Read on every request, so
+ * suspending someone or changing their features works at once. No record (or
+ * a suspended one) is refused rather than given the clinic-wide client.
+ */
+async function linkedStaff(userId: string, tenantId: string): Promise<StaffIdentity> {
+  // systemDb justification: part of identity resolution, as for doctors above.
+  const row = await systemDb.clinicStaff
+    .findFirst({ where: { userId, tenantId }, select: { id: true, staffRole: true, permissions: true, isActive: true } })
+    .catch((error: unknown) => {
+      log.error('staff login lookup failed', { err: error });
+      return null;
+    });
+  if (!row) throw new ForbiddenError('This staff login is no longer linked to the clinic. Ask the clinic admin to restore access.');
+  if (!row.isActive) throw new ForbiddenError('Your staff account is suspended. Ask the clinic admin to restore access.');
+  return { id: row.id, job: row.staffRole, features: normalizeFeatures(row.permissions) };
 }
 
 export async function requireAuthContext(): Promise<AuthContext> {

@@ -11,8 +11,10 @@ import { Button } from '@/components/ui/button';
 import { AreaChart, BarList, Donut } from '@/components/dashboard/charts';
 import { BookingLinkCard } from '@/components/booking/booking-link-card';
 import { DoctorDashboard } from '@/components/doctor/doctor-dashboard';
+import { StaffDashboard } from '@/components/staff/staff-dashboard';
 import { useAuth } from '@/hooks/use-auth';
 import { useTenantEvents } from '@/hooks/use-tenant-events';
+import { isStaffRole } from '@/lib/auth/staff-access';
 
 interface Overview {
   segment: 'healthcare' | 'business';
@@ -86,10 +88,11 @@ function Skeleton() {
   );
 }
 
-/** A doctor's own login gets their practice dashboard; everyone else the workspace one. */
+/** Doctors get their practice dashboard, clinic staff the front-desk one, everyone else the workspace one. */
 export default function DashboardPage() {
   const { user } = useAuth();
-  return user?.role === 'doctor' ? <DoctorDashboard /> : <WorkspaceDashboard />;
+  if (user?.role === 'doctor') return <DoctorDashboard />;
+  return isStaffRole(user?.role) ? <StaffDashboard /> : <WorkspaceDashboard />;
 }
 
 function WorkspaceDashboard() {

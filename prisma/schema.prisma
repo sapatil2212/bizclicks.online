@@ -15,7 +15,7 @@ model User {
   id                      String    @id @default(uuid())
   email                   String    @unique
   passwordHash            String
-  role                    String    @default("user") // super_admin, tenant_admin, staff, receptionist, doctor, support, user
+  role                    String    @default("user") // super_admin, tenant_admin, staff, receptionist, doctor, clinic_staff, support, user
   isVerified              Boolean   @default(false)
   isEmailVerified         Boolean   @default(false)
   subscriptionExpiresAt   DateTime?
@@ -54,6 +54,8 @@ model User {
   promoRedemptions  PromoRedemption[]
   /// Set when this account is a doctor's own login (role "doctor").
   doctorProfile     Doctor?                      @relation("DoctorLogin")
+  /// Set when this account is a clinic staff login (role "clinic_staff").
+  clinicStaff       ClinicStaff?
 
   @@index([email])
 }
@@ -139,6 +141,9 @@ model Tenant {
   gymMemberships              GymMembership[]
   memberMessageLogs           MemberMessageLog[]
   notifications               TenantNotification[]
+  clinicStaff                 ClinicStaff[]
+  doctorLeaves                DoctorLeave[]
+  doctorLeaveAppointments     DoctorLeaveAppointment[]
 
   @@index([ownerUserId])
 }
@@ -841,8 +846,99 @@ model Clinic {
   consultations        Consultation[]
   prescriptions        Prescription[]
   prescriptionSettings PrescriptionSettings?
+  staff                ClinicStaff[]
+  doctorLeaves         DoctorLeave[]
 
   @@index([tenantId])
+}
+
+/// Clinic staff (reception / front desk, billing counter) with their own
+/// login. The account is a User with role "clinic_staff"; `permissions` lists
+/// the features this person may use (src/lib/auth/staff-access.ts).
+model ClinicStaff {
+  id           String   @id @default(uuid())
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clinicId     String
+  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  userId       String?  @unique
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  staffRole    String   @db.VarChar(20) // reception | billing
+  fullName     String   @db.VarChar(120)
+  email        String   @db.VarChar(191)
+  phone        String?  @db.VarChar(32)
+  photoUrl     String?  @db.VarChar(500)
+  employeeCode String?  @db.VarChar(40)
+  shift        String?  @db.VarChar(120)
+  permissions  Json // Array of feature keys
+  isActive     Boolean  @default(true)
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([clinicId])
+}
+
+/// A doctor's leave (usually an emergency). While active, its dates are in
+/// Doctor.dateExceptions so nobody can book them; the appointments it
+/// cancelled are kept as DoctorLeaveAppointment rows so they can be reinstated.
+model DoctorLeave {
+  id          String    @id @default(uuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clinicId    String
+  clinic      Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  kind        String    @default("emergency") @db.VarChar(20) // emergency | planned
+  startDate   DateTime  @db.Date
+  endDate     DateTime  @db.Date
+  /// Internal only: patients are told the doctor is unavailable, never why.
+  reason      String?   @db.VarChar(200)
+  status      String    @default("active") @db.VarChar(20) // active | cancelled
+  notify      Boolean   @default(true)
+  createdBy   String?
+  cancelledBy String?
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  appointments DoctorLeaveAppointment[]
+
+  @@index([tenantId])
+  @@index([clinicId])
+  @@index([doctorId, status])
+}
+
+/// One appointment a leave affected: what happened to it and whether the
+/// patient was told, both when it was cancelled and when it was reinstated.
+model DoctorLeaveAppointment {
+  id              String      @id @default(uuid())
+  tenantId        String
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leaveId         String
+  leave           DoctorLeave @relation(fields: [leaveId], references: [id], onDelete: Cascade)
+  appointmentId   String
+  appointment     Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  /// cancelled | reinstated | rebooked | slot_taken | clinic_closed | past | changed
+  outcome         String      @default("cancelled") @db.VarChar(20)
+  /// pending | sent | failed | no_template | no_consent | off
+  leaveNotice     String      @default("pending") @db.VarChar(20)
+  leaveError      String?     @db.VarChar(500)
+  leaveNoticeAt   DateTime?
+  leaveAttempts   Int         @default(0)
+  /// As above, plus none (not reinstated).
+  restoreNotice   String      @default("none") @db.VarChar(20)
+  restoreError    String?     @db.VarChar(500)
+  restoreNoticeAt DateTime?
+  restoreAttempts Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([leaveId, appointmentId])
+  @@index([tenantId])
+  @@index([appointmentId])
 }
 
 /// Workspace events for the clinic admin's notification bell that are not
@@ -905,6 +1001,7 @@ model Doctor {
   consultations         Consultation[]
   prescriptions         Prescription[]
   prescriptionTemplates PrescriptionTemplate[]
+  leaves                DoctorLeave[]
 
   @@index([clinicId])
 }
@@ -984,6 +1081,7 @@ model Appointment {
   feedback         PatientFeedback[]
   notificationLogs AppointmentNotificationLog[]
   consultation     Consultation?
+  leaveRecords     DoctorLeaveAppointment[]
 
   @@index([clinicId])
   @@index([contactId])
@@ -1664,12 +1762,12 @@ model ReviewBusiness {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  campaigns  ReviewCampaign[]
-  qrCodes    ReviewQRCode[]
-  jobs       ReviewAutomationJob[]
-  events     ReviewEngagementEvent[]
-  aiRequests ReviewAIRequest[]
-  approvals  ReviewCustomerApproval[]
+  campaigns       ReviewCampaign[]
+  qrCodes         ReviewQRCode[]
+  jobs            ReviewAutomationJob[]
+  events          ReviewEngagementEvent[]
+  aiRequests      ReviewAIRequest[]
+  approvals       ReviewCustomerApproval[]
   allInOneQrCodes AllInOneQRCode[]
 
   @@index([tenantId, deletedAt])
@@ -2086,30 +2184,30 @@ model MarketingOffer {
 
 /// Discount code applied to a plan at signup.
 model PromoCode {
-  id               String            @id @default(uuid())
+  id             String            @id @default(uuid())
   /// Stored upper-case; matched case-insensitively.
-  code             String            @unique @db.VarChar(40)
-  description      String?           @db.VarChar(300)
-  discountType     String            @db.VarChar(10) // percent | flat
+  code           String            @unique @db.VarChar(40)
+  description    String?           @db.VarChar(300)
+  discountType   String            @db.VarChar(10) // percent | flat
   /// Percent (1-100) or flat rupees.
-  discountValue    Decimal           @db.Decimal(10, 2)
+  discountValue  Decimal           @db.Decimal(10, 2)
   /// Cap for percent discounts, in rupees.
-  maxDiscount      Decimal?          @db.Decimal(10, 2)
+  maxDiscount    Decimal?          @db.Decimal(10, 2)
   /// Plan ids it applies to; empty = every self-serve plan.
-  plans            Json?
-  startsAt         DateTime?
-  endsAt           DateTime?
+  plans          Json?
+  startsAt       DateTime?
+  endsAt         DateTime?
   /// Total uses allowed; null = unlimited.
-  maxRedemptions   Int?
+  maxRedemptions Int?
   /// Uses allowed per email.
-  perUserLimit     Int               @default(1)
-  timesRedeemed    Int               @default(0)
-  isActive         Boolean           @default(true)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  redemptions      PromoRedemption[]
-  payments         BillingPayment[]
-  offers           MarketingOffer[]
+  perUserLimit   Int               @default(1)
+  timesRedeemed  Int               @default(0)
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  redemptions    PromoRedemption[]
+  payments       BillingPayment[]
+  offers         MarketingOffer[]
 
   @@index([isActive])
 }

@@ -44,8 +44,8 @@ import { renderPrescriptionPdf, type RxImages, type RxSnapshot } from './prescri
 // ── access control ───────────────────────────────────────────────────
 
 /** Front-desk roles may see the queue but not write clinical records or sign. */
-const NON_CLINICAL = new Set(['receptionist', 'support']);
-const CANNOT_SIGN = new Set(['receptionist', 'support', 'staff']);
+const NON_CLINICAL = new Set(['receptionist', 'support', 'clinic_staff']);
+const CANNOT_SIGN = new Set(['receptionist', 'support', 'staff', 'clinic_staff']);
 
 export function assertClinical(ctx: Pick<AuthContext, 'role'>) {
   if (NON_CLINICAL.has(ctx.role)) throw new ForbiddenError('Only doctors and clinical staff can edit consultations.');
@@ -283,8 +283,13 @@ export async function consultationQueue(db: TenantDb, q: z.infer<typeof queueQue
 
 // ── start + workspace ────────────────────────────────────────────────
 
-export async function startConsultation(db: TenantDb, ctx: AuthContext, appointmentId: string) {
-  assertClinical(ctx);
+/**
+ * `fromQueue`: the front desk calling a patient in. That opens an empty visit
+ * for the doctor (no clinical notes are read or written), so a staff login
+ * with the live queue may do it although it may not edit consultations.
+ */
+export async function startConsultation(db: TenantDb, ctx: AuthContext, appointmentId: string, opts: { fromQueue?: boolean } = {}) {
+  if (!(opts.fromQueue && ctx.staff?.features.includes('live_queue'))) assertClinical(ctx);
   const clinic = await requireClinic(db);
   const appt = await db.appointment.findFirst({
     where: { id: appointmentId, clinicId: clinic.id },

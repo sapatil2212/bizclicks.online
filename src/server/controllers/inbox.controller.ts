@@ -187,6 +187,31 @@ export const inboxController = {
     handle: async ({ ctx, db }) => service(db, ctx.tenantId, ctx.userId).quickReplies(),
   }),
 
+  /** Templates that can be sent right now, for the inbox's template picker. */
+  templates: createHandler({
+    operation: 'inbox.templates.list',
+    auth: 'tenant',
+    response: z.array(anyRow<Record<string, unknown>>()),
+    handle: async ({ db }) => {
+      const rows = await db.messageTemplate.findMany({ where: { status: 'Approved', isEnabled: true }, orderBy: { createdAt: 'desc' } });
+      return rows.map((t) => ({
+        id: t.id,
+        user_id: t.userId,
+        name: t.name,
+        event_type: t.eventType,
+        category: t.category,
+        language: t.language,
+        header_type: t.headerType ?? undefined,
+        header_content: t.headerContent ?? undefined,
+        body_text: t.bodyText,
+        footer_text: t.footerText ?? undefined,
+        buttons: t.buttons ?? undefined,
+        status: t.status,
+        created_at: t.createdAt.toISOString(),
+      }));
+    },
+  }),
+
   addQuickReply: createHandler({
     operation: 'inbox.quickReplies.add',
     auth: 'tenant',

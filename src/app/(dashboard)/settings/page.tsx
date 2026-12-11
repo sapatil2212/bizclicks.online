@@ -12,7 +12,9 @@ import { AppearancePanel } from '@/components/settings/appearance-panel';
 import { TeamManager } from '@/components/settings/team-manager';
 import { FollowUpPanel } from '@/components/settings/follow-up-panel';
 import { DoctorAccountSettings } from '@/components/doctor/doctor-account-settings';
+import { StaffAccountSettings } from '@/components/staff/staff-account-settings';
 import { useAuth } from '@/hooks/use-auth';
+import { isStaffRole } from '@/lib/auth/staff-access';
 import { cn } from '@/lib/utils';
 
 const TABS = [
@@ -22,7 +24,7 @@ const TABS = [
   { id: 'followups', label: 'Follow-ups', icon: BellRing },
   { id: 'appearance', label: 'Appearance', icon: Palette },
 ] as const;
-/** A doctor's own login: their sign-in details and look, nothing workspace-wide. */
+/** A doctor's or staff member's own login: their sign-in details and look, nothing workspace-wide. */
 const DOCTOR_TABS = [
   { id: 'profile', label: 'Account', icon: User },
   { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -36,7 +38,9 @@ export default function SettingsPage() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const isDoctor = user?.role === 'doctor';
-  const tabs: ReadonlyArray<{ id: TabValue; label: string; icon: typeof User }> = isDoctor ? DOCTOR_TABS : TABS;
+  const isStaff = isStaffRole(user?.role);
+  const isMember = isDoctor || isStaff;
+  const tabs: ReadonlyArray<{ id: TabValue; label: string; icon: typeof User }> = isMember ? DOCTOR_TABS : TABS;
 
   // The URL is the single source of truth for the active tab.
   const queryTab = searchParams.get('tab');
@@ -57,7 +61,7 @@ export default function SettingsPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">{isDoctor ? 'Your sign-in email, password and devices.' : 'Your profile, team, tags and workspace preferences. WhatsApp and Google Sheets are under Integrations.'}</p>
+        <p className="text-sm text-muted-foreground">{isMember ? 'Your sign-in email, password and devices.' : 'Your profile, team, tags and workspace preferences. WhatsApp and Google Sheets are under Integrations.'}</p>
       </div>
 
       <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-border/70 bg-card p-1" role="tablist" aria-label="Settings">
@@ -81,7 +85,13 @@ export default function SettingsPage() {
           <SessionsCard />
         </div>
       )}
-      {tab === 'profile' && !isDoctor && (
+      {tab === 'profile' && isStaff && (
+        <div className="space-y-4">
+          <StaffAccountSettings />
+          <SessionsCard />
+        </div>
+      )}
+      {tab === 'profile' && !isMember && (
         <div className="space-y-4">
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
             <ProfileForm />

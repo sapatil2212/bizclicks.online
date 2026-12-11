@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { isStaffRole } from "@/lib/auth/staff-access";
 import { getBusinessSegment } from "@/lib/business/terminology";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { NotificationBell } from "@/components/layout/notification-bell";
@@ -34,6 +35,7 @@ const pageTitles: Record<string, string> = {
   "/connections": "Integrations",
   "/healthcare/appointments": "Appointments",
   "/healthcare/setup": "Business Setup",
+  "/healthcare/staff": "Staff & Doctors",
   "/healthcare/faqs": "AI Knowledge Base",
   "/healthcare/logs": "AI Chat Logs",
 };
@@ -62,7 +64,8 @@ interface HeaderProps {
 export function Header({ onOpenSidebar }: HeaderProps) {
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
-  const isDoctor = user?.role === "doctor";
+  // Doctors and clinic staff have their own logins, without workspace-wide search or integrations.
+  const isMember = user?.role === "doctor" || isStaffRole(user?.role);
   const title = getPageTitle(pathname);
   const segment = getBusinessSegment(profile?.business_type);
 
@@ -89,8 +92,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       <div className="flex min-w-0 flex-1 justify-end px-1 sm:justify-center sm:px-2">
-        {/* Search covers the whole workspace (contacts, inbox); a doctor's login has no access to it. */}
-        {!isDoctor && <GlobalSearch bookingsHref={`/${segment}/appointments`} setupHref={`/${segment}/setup`} />}
+        {/* Search covers the whole workspace (contacts, inbox); doctor and staff logins have no access to it. */}
+        {!isMember && <GlobalSearch bookingsHref={`/${segment}/appointments`} setupHref={`/${segment}/setup`} />}
       </div>
 
       <div className="flex items-center gap-2.5">
@@ -143,7 +146,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             <DropdownMenuItem
               render={
                 <Link
-                  href="/connections"
+                  href={isMember ? "/settings" : "/connections"}
                   className="text-foreground focus:bg-accent focus:text-foreground"
                 />
               }

@@ -3,6 +3,7 @@ import { jwtVerify } from 'jose'
 
 import { isUnknownTopLevelPath } from '@/lib/routing/top-level-routes'
 import { isDoctorApiAllowed, isDoctorPageAllowed, isDoctorRole } from '@/lib/auth/doctor-access'
+import { isStaffApiAllowed, isStaffPageAllowed, isStaffRole, STAFF_DENIED_MESSAGE } from '@/lib/auth/staff-access'
 import { isSessionRevokedLocally } from '@/lib/session-revocations'
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'chatnexgen_jwt_access_secret_2026_key_v1')
@@ -137,6 +138,25 @@ export async function proxy(request: NextRequest) {
         )
       }
     } else if (!isDoctorPageAllowed(path)) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/dashboard'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+  }
+
+  // 6b. A clinic staff login (reception, billing) reaches only what staff can
+  // be given. This is the ceiling; the kernel then checks that person's own
+  // features against the database.
+  if (user && isStaffRole(user.role)) {
+    if (path.startsWith('/api/')) {
+      if (!isStaffApiAllowed(request.method, path)) {
+        return NextResponse.json(
+          { success: false, message: STAFF_DENIED_MESSAGE, data: null, error: { code: 'FORBIDDEN' } },
+          { status: 403 }
+        )
+      }
+    } else if (!isStaffPageAllowed(path)) {
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard'
       url.search = ''
