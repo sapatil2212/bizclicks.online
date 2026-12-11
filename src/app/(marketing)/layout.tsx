@@ -11,7 +11,7 @@ export default function MarketingLayout({
 }) {
   return (
     <MarketingThemeProvider>
-      <AuroraBackground showRadialGlows={true}>
+      <AuroraBackground showRadialGlows={false} className="bg-white">
         <GlassNavbar />
         <main className="flex-1 w-full flex flex-col pt-16">
           {children}

@@ -63,9 +63,9 @@ function MarqueeRow({ items, reverse }: { items: typeof FEATURES; reverse?: bool
           <span
             key={`${label}-${i}`}
             aria-hidden={i >= items.length}
-            className="group inline-flex shrink-0 cursor-default select-none items-center gap-2 rounded-full border border-[var(--m-border-primary)] bg-[var(--m-bg-secondary)]/60 px-3.5 py-1.5 text-[11px] font-semibold text-[var(--m-text-secondary)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform hover:-translate-y-0.5 hover:scale-[1.03] hover:border-emerald-500/60 hover:bg-emerald-500/10 hover:text-emerald-500 hover:shadow-lg hover:shadow-emerald-500/10"
+            className="group inline-flex shrink-0 cursor-default select-none items-center gap-2 px-2 py-1 text-[11px] font-normal text-gray-400 transition-colors duration-300 hover:text-emerald-500"
           >
-            <Icon className="size-4 text-emerald-500 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-6" />
+            <Icon className="size-4 text-emerald-300 transition-colors duration-300 group-hover:text-emerald-500" />
             {label}
           </span>
         ))}
@@ -76,10 +76,15 @@ function MarqueeRow({ items, reverse }: { items: typeof FEATURES; reverse?: bool
 
 export function InteractiveHero() {
   return (
-    <section className="hero-gradient relative -mt-16 overflow-hidden pt-28 pb-6 sm:pt-[120px] sm:pb-8 lg:pt-32 px-8 sm:px-20 lg:px-32">
+    <>
+    <section className="hero-gradient relative -mt-16 overflow-hidden pt-28 pb-0 sm:pt-[120px] lg:pt-32 px-8 sm:px-20 lg:px-32 rounded-b-[2rem]">
       <style>{`
-        .hero-gradient { background: linear-gradient(135deg, #07120e 0%, #0a1b14 100%); }
-        [data-mtheme="light"] .hero-gradient { background: linear-gradient(135deg, #f8fdfa 0%, #eef9f3 100%); }
+        .hero-gradient {
+          background: #ffffff;
+        }
+        [data-mtheme="light"] .hero-gradient {
+          background: #ffffff;
+        }
         @keyframes hero-mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         @keyframes hero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
         .hero-mq-track { animation: hero-mq 38s linear infinite; }
@@ -92,15 +97,34 @@ export function InteractiveHero() {
         }
       `}</style>
 
-      {/* Grid backdrop that fades out in a circle around the right-hand visual */}
+      {/* Green radial bloom — matches reference image */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--m-grid-stroke)_1px,transparent_1px),linear-gradient(to_bottom,var(--m-grid-stroke)_1px,transparent_1px)] bg-[size:16px_16px] opacity-60 [mask-image:radial-gradient(circle_at_75%_42%,rgba(0,0,0,0.8)_0%,rgba(0,0,0,0.4)_18%,transparent_40%)] [-webkit-mask-image:radial-gradient(circle_at_75%_42%,rgba(0,0,0,0.8)_0%,rgba(0,0,0,0.4)_18%,transparent_40%)]"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 150% 60% at 50% 100%, rgba(74,222,128,0.45) 0%, rgba(134,239,172,0.22) 45%, transparent 75%)",
+        }}
+      />
+
+      {/* Large box grid — fades toward the center so content stays readable */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(0,0,0,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.07) 1px, transparent 1px)",
+          backgroundSize: "72px 72px",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 150% 80% at 50% 100%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.3) 40%, transparent 70%)",
+          maskImage:
+            "radial-gradient(ellipse 150% 80% at 50% 100%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.3) 40%, transparent 70%)",
+        }}
       />
       <div className="relative z-10 mx-auto max-w-[1360px]">
-        <div className="grid items-center gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-4">
+        <div className="grid items-end gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-4">
           {/* Left */}
-          <div className="flex flex-col items-start">
+          <div className="flex flex-col items-start self-center pb-8">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold text-emerald-500">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
@@ -109,7 +133,7 @@ export function InteractiveHero() {
               {HERO.eyebrow}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--m-text-heading)] sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]">
+            <h1 className="text-3xl font-bold tracking-tight text-[var(--m-text-heading)] sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]">
               {HERO.titleBefore}{" "}
               <span className="relative inline-block text-emerald-500">
                 {HERO.titleHighlight}
@@ -142,7 +166,7 @@ export function InteractiveHero() {
           </div>
 
           {/* Right: hero visual */}
-          <div className="relative mx-auto w-full max-w-[420px] lg:max-w-[480px]">
+          <div className="relative mx-auto w-full max-w-[420px] self-end lg:max-w-[480px]">
             <Image
               src="/images/hero-images/hero-02.webp"
               alt="Smiling customer reading a WhatsApp restock offer from a beauty brand and replying that she placed her order"
@@ -150,18 +174,8 @@ export function InteractiveHero() {
               height={902}
               priority
               sizes="(min-width: 1024px) 32vw, 70vw"
-              className="h-auto w-full select-none drop-shadow-[0_20px_40px_rgba(0,0,0,0.12)]"
+              className="h-auto w-full select-none drop-shadow-[0_20px_40px_rgba(0,0,0,0.12)] mb-0 block"
             />
-          </div>
-        </div>
-        {/* Feature marquee: two rows moving in opposite directions, pause on hover */}
-        <div className="mt-6 border-t border-[var(--m-border-primary)] pt-4">
-          <p className="text-center text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[var(--m-text-muted)]">
-            Everything you need to run WhatsApp, in one platform
-          </p>
-          <div className="mt-3 space-y-2">
-            <MarqueeRow items={ROW_A} />
-            <MarqueeRow items={ROW_B} reverse />
           </div>
         </div>
       </div>
@@ -177,5 +191,17 @@ export function InteractiveHero() {
         <WhatsAppIcon className="size-6" />
       </a>
     </section>
+
+    {/* Feature marquee — separate container */}
+    <section className="bg-white py-5 px-8 sm:px-20 lg:px-32">
+      <p className="text-center text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[var(--m-text-muted)]">
+        Everything you need to run WhatsApp, in one platform
+      </p>
+      <div className="mt-3 space-y-2">
+        <MarqueeRow items={ROW_A} />
+        <MarqueeRow items={ROW_B} reverse />
+      </div>
+    </section>
+    </>
   );
 }
