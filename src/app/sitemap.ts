@@ -25,6 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/customer-stories",
     "/data-deletion",
     "/whatsapp-broadcast",
+    "/qr-codes",
     ...CLINIC_FEATURES.map((f) => clinicHref(f.slug)),
     INDUSTRIES_BASE,
     ...INDUSTRIES.map((i) => industryHref(i.slug)),

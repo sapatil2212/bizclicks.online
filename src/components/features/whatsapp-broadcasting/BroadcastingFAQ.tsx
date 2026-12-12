@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ChevronDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { FAQ_CATEGORIES, FAQ_ITEMS, type FAQCategory } from "./faq-data";
+import { FAQ_CATEGORIES, FAQ_ITEMS } from "./faq-data";
 
 function FAQItem({
   q,
@@ -14,7 +14,7 @@ function FAQItem({
 }: {
   q: string;
   a: string;
-  category: FAQCategory;
+  category: string;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -62,13 +62,33 @@ function FAQItem({
   );
 }
 
-export function BroadcastingFAQ() {
+interface FAQProps {
+  items?: readonly { q: string; a: string; category: string }[];
+  /** "All" first, then the categories in display order. */
+  categories?: readonly string[];
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  searchPlaceholder?: string;
+  searchLabel?: string;
+}
+
+/** Searchable FAQ with category tabs. Defaults to the WhatsApp Broadcast questions. */
+export function BroadcastingFAQ({
+  items = FAQ_ITEMS,
+  categories = FAQ_CATEGORIES,
+  eyebrow = "Answers & Compliance Details",
+  title = "Frequently Asked Questions",
+  subtitle = "Everything you need to know about official WhatsApp broadcasting, messaging tiers, template approvals, and Meta fees.",
+  searchPlaceholder = "Search questions (e.g. tier, ban, pricing, CSV, schedule)...",
+  searchLabel = "Search WhatsApp broadcasting FAQs",
+}: FAQProps = {}) {
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState<"All" | FAQCategory>("All");
+  const [activeCategory, setActiveCategory] = useState<string>("All");
 
   const isSearching = search.trim().length > 0;
 
-  const filteredItems = FAQ_ITEMS.filter((item) => {
+  const filteredItems = items.filter((item) => {
     const matchesCategory = activeCategory === "All" || item.category === activeCategory;
     const q = search.trim().toLowerCase();
     const matchesSearch =
@@ -87,14 +107,13 @@ export function BroadcastingFAQ() {
       <div className="max-w-[1360px] mx-auto">
         <div className="max-w-2xl mx-auto text-center mb-10">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
-            Answers &amp; Compliance Details
+            {eyebrow}
           </p>
           <h2 className="mt-2.5 text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[var(--m-text-heading)]">
-            Frequently Asked Questions
+            {title}
           </h2>
           <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
-            Everything you need to know about official WhatsApp broadcasting, messaging tiers,
-            template approvals, and Meta fees.
+            {subtitle}
           </p>
         </div>
 
@@ -106,8 +125,8 @@ export function BroadcastingFAQ() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search questions (e.g. tier, ban, pricing, CSV, schedule)..."
-              aria-label="Search WhatsApp broadcasting FAQs"
+              placeholder={searchPlaceholder}
+              aria-label={searchLabel}
               className="w-full rounded-xl border border-[var(--m-input-border)] bg-[var(--m-input-bg)] pl-11 pr-10 py-3 text-sm text-[var(--m-text-primary)] placeholder:text-slate-500 shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-600/40"
             />
             {search && (
@@ -127,7 +146,7 @@ export function BroadcastingFAQ() {
             aria-label="FAQ categories"
             className="flex flex-wrap items-center justify-center gap-2"
           >
-            {FAQ_CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const active = activeCategory === cat;
               return (
                 <button

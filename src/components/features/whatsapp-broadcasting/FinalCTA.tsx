@@ -11,7 +11,18 @@ const CTA_TRUST = [
   "Live in Under 30 Minutes",
 ] as const;
 
-export function FinalCTA() {
+interface FinalCTAProps {
+  badge?: string;
+  title?: string;
+  text?: string;
+}
+
+/** Dark closing call to action. Defaults to the WhatsApp Broadcast wording. */
+export function FinalCTA({
+  badge = "Ready to Scale WhatsApp Revenue?",
+  title = "Launch Official WhatsApp Broadcasts That Customers Actually Open & Reply To",
+  text = "Start managing your opted-in contacts, approved templates, smart retargeting, and shared team inbox from one unified ChatNexGen workspace.",
+}: FinalCTAProps = {}) {
   const reduced = useReducedMotion();
 
   return (
@@ -39,7 +50,7 @@ export function FinalCTA() {
         >
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34d399]/35 bg-[#10b981]/15 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6ee7b7]">
             <Sparkles className="size-3.5" />
-            Ready to Scale WhatsApp Revenue?
+            {badge}
           </span>
         </motion.div>
 
@@ -50,7 +61,7 @@ export function FinalCTA() {
           transition={{ duration: reduced ? 0 : 0.45 }}
           className="text-2xl sm:text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-[#ffffff]"
         >
-          Launch Official WhatsApp Broadcasts That Customers Actually Open &amp; Reply To
+          {title}
         </motion.h2>
 
         <motion.p
@@ -60,8 +71,7 @@ export function FinalCTA() {
           transition={{ duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.08 }}
           className="text-sm sm:text-base text-[#cbd5e1] leading-relaxed max-w-2xl mx-auto"
         >
-          Start managing your opted-in contacts, approved templates, smart retargeting, and shared
-          team inbox from one unified ChatNexGen workspace.
+          {text}
         </motion.p>
 
         {/* Trust badges */}

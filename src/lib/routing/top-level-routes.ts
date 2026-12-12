@@ -9,7 +9,7 @@ export const TOP_LEVEL_ROUTES: ReadonlySet<string> = new Set([
   'about', 'about-us', 'admin', 'admin-panel', 'ai-automation', 'analytics', 'api', 'api-docs', 'auth', 'automations',
   'blog', 'book', 'book-demo', 'campaigns', 'careers', 'connections', 'contact', 'contact-us', 'contacts', 'crm',
   'customer-stories', 'dashboard', 'data-deletion', 'enterprise', 'features', 'flows', 'forgot-password', 'healthcare',
-  'inbox', 'industries', 'integrations', 'login', 'pipelines', 'pricing', 'privacy-policy', 'qr', 'queue', 'refund-policy', 'review', 'reviews',
+  'inbox', 'industries', 'integrations', 'login', 'pipelines', 'pricing', 'privacy-policy', 'qr', 'qr-codes', 'queue', 'refund-policy', 'review', 'reviews',
   'security', 'sequences', 'settings', 'shared-team-inbox', 'shipping-policy', 'signup', 'subscription', 'super-admin',
   'templates', 'terms', 'terms-and-conditions', 'terms-of-service', 'verify', 'whatsapp-broadcast',
 ]);

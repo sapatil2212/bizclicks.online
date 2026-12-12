@@ -20,7 +20,7 @@ export const INDUSTRY_FEATURES: Record<FeatureKey, IndustryFeature> = {
   broadcast: { name: "WhatsApp campaigns", icon: Megaphone, href: "/whatsapp-broadcast" },
   inbox: { name: "Shared team inbox", icon: Inbox, href: "/shared-team-inbox" },
   crm: { name: "Leads and pipelines", icon: KanbanSquare, href: "/crm" },
-  reviews: { name: "Google reviews", icon: QrCode, href: "/#qr-codes" },
+  reviews: { name: "Google reviews", icon: QrCode, href: "/qr-codes" },
   flows: { name: "Chat flows", icon: MessagesSquare, href: "/ai-automation" },
   followup: { name: "Automatic follow-ups", icon: BellRing, href: "/ai-automation" },
   members: { name: "Members and packages", icon: UsersRound },

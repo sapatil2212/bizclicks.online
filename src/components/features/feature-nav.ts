@@ -24,5 +24,5 @@ export const FEATURES: FeatureLink[] = [
   ...clinic("appointment-booking", "ai-receptionist", "reminders", "live-queue"),
   { name: "QR Codes and Standees", desc: "Booking, Google review and social QR codes", href: "/qr-codes", icon: QrCode },
   ...clinic("consultation", "digital-prescriptions", "patient-records", "staff-and-doctors"),
-  { name: "Integrations", desc: "Connect your tools, webhooks and payments", href: "/integrations", icon: Plug },
+  { name: "Integrations", desc: "Google Sheets, Meta ads and webhooks", href: "/integrations", icon: Plug },
 ];

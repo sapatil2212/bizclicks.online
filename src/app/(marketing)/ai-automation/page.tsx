@@ -9,7 +9,7 @@ import { AIAutomationFAQ } from "@/components/features/ai-automation/AIAutomatio
 import { FAQ_ITEMS } from "@/components/features/ai-automation/faq-data";
 
 export const metadata: Metadata = {
-  title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | ChatNexGen",
+  title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation",
   description:
     "Deploy an AI WhatsApp Chatbot on the official Meta Cloud API. Automate customer support, qualify leads, book appointments, and reply in 50+ languages — 24/7 without human intervention.",
   alternates: { canonical: "/ai-automation" },

@@ -9,7 +9,7 @@ import { QrCodesCta } from "@/components/features/qr-codes/qr-codes-cta";
 import { FeatureLinks } from "@/components/features/clinic/clinic-sections";
 
 export const metadata: Metadata = {
-  title: "QR Codes and Standees — Booking, Google Reviews & Social | ChatNexGen",
+  title: "QR Codes and Standees — Booking, Google Reviews & Social",
   description:
     "Print one QR code standee for your counter. Customers scan to book a slot, leave a Google review, or find all your social pages. Download print-ready PNG and SVG.",
   alternates: { canonical: "/qr-codes" },
