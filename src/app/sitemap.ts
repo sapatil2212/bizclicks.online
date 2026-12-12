@@ -1,4 +1,6 @@
 import { MetadataRoute } from "next";
+import { CLINIC_FEATURES, clinicHref } from "@/components/features/clinic/clinic-nav";
+import { INDUSTRIES, INDUSTRIES_BASE, industryHref } from "@/components/industries/industry-nav";
 import { SITE_URL } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -23,6 +25,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/customer-stories",
     "/data-deletion",
     "/whatsapp-broadcast",
+    ...CLINIC_FEATURES.map((f) => clinicHref(f.slug)),
+    INDUSTRIES_BASE,
+    ...INDUSTRIES.map((i) => industryHref(i.slug)),
     "/integrations",
     "/book-demo",
     "/blog",

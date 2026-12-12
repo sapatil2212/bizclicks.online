@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
 import { BookDemoTrigger } from "@/components/marketing/book-demo-trigger";
 import { AIChatWrapper } from "@/components/features/features-page/AIChatWrapper";
+import { FeatureLinks } from "@/components/features/clinic/clinic-sections";
 
 export const metadata: Metadata = {
   title: "ChatNexGen Features — WhatsApp Broadcasting, AI Agents, Team Inbox & CRM",
@@ -538,6 +539,9 @@ export default function FeaturesPage() {
           </div>
         </div>
       </section>
+
+      {/* ── Every feature, the same list as the Features menu ── */}
+      <FeatureLinks title="All features" />
 
       {/* ── SECTION 9 — Final CTA ── */}
       <section

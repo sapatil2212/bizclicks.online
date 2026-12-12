@@ -33,7 +33,7 @@ async function validate(code: string, plan: string, email: string): Promise<Appl
  * changes (codes can be limited to plans). The server checks it again when the
  * payment is created, so this is a preview only.
  */
-export function PromoCodeField({ plan, email, value, onChange, initialCode }: { plan: string; email: string; value: AppliedPromo | null; onChange: (v: AppliedPromo | null) => void; initialCode?: string | null }) {
+export function PromoCodeField({ plan, email, value, onChange, initialCode, compact }: { plan: string; email: string; value: AppliedPromo | null; onChange: (v: AppliedPromo | null) => void; initialCode?: string | null; compact?: boolean }) {
   const [open, setOpen] = useState(Boolean(initialCode));
   const [code, setCode] = useState(initialCode ?? "");
   const [busy, setBusy] = useState(false);
@@ -96,8 +96,8 @@ export function PromoCodeField({ plan, email, value, onChange, initialCode }: { 
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 self-start text-[12px] font-medium text-emerald-500 hover:text-emerald-400">
-        <Tag className="size-3.5" /> Have a promo code?
+      <button type="button" onClick={() => setOpen(true)} className={cn("inline-flex items-center self-start font-medium text-emerald-500 hover:text-emerald-400", compact ? "gap-1 text-[10px]" : "gap-1.5 text-[12px]")}>
+        <Tag className={compact ? "size-3" : "size-3.5"} /> Have a promo code?
       </button>
     );
   }
@@ -118,13 +118,13 @@ export function PromoCodeField({ plan, email, value, onChange, initialCode }: { 
           maxLength={40}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "promoCode-error" : undefined}
-          className={cn(authInputClass, "font-mono uppercase tracking-wide", error && "!border-rose-500")}
+          className={cn(authInputClass, "font-mono uppercase tracking-wide", compact && "h-9 rounded-md px-2.5 sm:h-8 sm:text-[12px] md:text-[12px]", error && "!border-rose-500")}
         />
         <button
           type="button"
           onClick={() => void apply()}
           disabled={busy || !code.trim()}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/60 px-4 text-[12px] font-semibold text-emerald-500 transition-colors hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9"
+          className={cn("inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/60 px-4 text-[12px] font-semibold text-emerald-500 transition-colors hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9", compact && "h-9 rounded-md bg-white px-3 text-[11px] sm:h-8")}
         >
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : null} Apply
         </button>

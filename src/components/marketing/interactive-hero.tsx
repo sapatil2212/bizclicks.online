@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { HeroGlow } from "@/components/marketing/hero-glow";
 import {
   ArrowRight,
   BarChart3,
@@ -77,7 +78,7 @@ function MarqueeRow({ items, reverse }: { items: typeof FEATURES; reverse?: bool
 export function InteractiveHero() {
   return (
     <>
-    <section className="hero-gradient relative -mt-16 overflow-hidden pt-28 pb-0 sm:pt-[120px] lg:pt-32 px-8 sm:px-20 lg:px-32 rounded-b-[2rem]">
+    <section className="hero-gradient relative -mt-16 overflow-hidden pt-28 pb-0 sm:pt-[120px] lg:pt-32 px-4 sm:px-14 lg:px-8 xl:px-24 rounded-b-[2rem] mx-4 sm:mx-6 lg:mx-8">
       <style>{`
         .hero-gradient {
           background: #ffffff;
@@ -97,30 +98,7 @@ export function InteractiveHero() {
         }
       `}</style>
 
-      {/* Green radial bloom — matches reference image */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 150% 60% at 50% 100%, rgba(74,222,128,0.45) 0%, rgba(134,239,172,0.22) 45%, transparent 75%)",
-        }}
-      />
-
-      {/* Large box grid — fades toward the center so content stays readable */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(0,0,0,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.07) 1px, transparent 1px)",
-          backgroundSize: "72px 72px",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 150% 80% at 50% 100%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.3) 40%, transparent 70%)",
-          maskImage:
-            "radial-gradient(ellipse 150% 80% at 50% 100%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.3) 40%, transparent 70%)",
-        }}
-      />
+      <HeroGlow />
       <div className="relative z-10 mx-auto max-w-[1360px]">
         <div className="grid items-end gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-4">
           {/* Left */}
@@ -193,7 +171,7 @@ export function InteractiveHero() {
     </section>
 
     {/* Feature marquee — separate container */}
-    <section className="bg-white py-5 px-8 sm:px-20 lg:px-32">
+    <section className="bg-white py-5 px-8 sm:px-20 lg:px-16 xl:px-32">
       <p className="text-center text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[var(--m-text-muted)]">
         Everything you need to run WhatsApp, in one platform
       </p>

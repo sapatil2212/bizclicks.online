@@ -15,6 +15,7 @@ import { CampaignManagerSection } from "@/components/marketing/campaign-manager-
 import { AppointmentBookingSection } from "@/components/marketing/appointment-booking-section";
 import { InboxProblem } from "@/components/marketing/inbox-problem";
 import { WhatsAppStats } from "@/components/marketing/whatsapp-stats";
+import { ScrollReveal } from "@/components/marketing/scroll-reveal";
 
 interface FAQItem {
   q: string;
@@ -109,24 +110,25 @@ export default function HomePage() {
       {/* Room for the offer banner above the fixed navbar (0 when there is none) */}
       <div aria-hidden style={{ height: "var(--offer-banner-h, 0px)" }} />
       <InteractiveHero />
-      <InboxProblem />
-      <AppointmentBookingSection />
-      <CampaignManagerSection />
+      <ScrollReveal><InboxProblem /></ScrollReveal>
+      <ScrollReveal><AppointmentBookingSection /></ScrollReveal>
+      <ScrollReveal><CampaignManagerSection /></ScrollReveal>
 
       {/* 2. WHAT WE DO */}
-      <WhatWeDoSection />
+      <ScrollReveal><WhatWeDoSection /></ScrollReveal>
 
       {/* 2b. WHY WHATSAPP STATS */}
-      <WhatsAppStats />
+      <ScrollReveal><WhatsAppStats /></ScrollReveal>
       {/* 2c. QR CODES AND STANDEES */}
-      <QrStandeeShowcase />
+      <ScrollReveal><QrStandeeShowcase /></ScrollReveal>
 
 
       {/* 4. AI CHAT EXPERIENCE STORY */}
-      <AiSupportSection />
+      <ScrollReveal><AiSupportSection /></ScrollReveal>
 
 
       {/* 6. TESTIMONIALS SECTION */}
+      <ScrollReveal>
       <section className="py-24 max-w-full overflow-hidden space-y-12 relative">
         <style>{`
           @keyframes testimonial-marquee {
@@ -189,10 +191,10 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-
+      </ScrollReveal>
 
       {/* 8. PRICING PREVIEW */}
+      <ScrollReveal>
       <section className="box-content py-24 px-8 sm:px-20 lg:px-32 border-t border-[var(--m-border-primary)] max-w-[1360px] mx-auto space-y-16">
         <div className="text-center space-y-4 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/25 bg-[var(--m-badge-bg)] text-emerald-500 text-[10px] font-bold uppercase tracking-wider">
@@ -263,8 +265,10 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      </ScrollReveal>
 
       {/* 9. FAQ SECTION */}
+      <ScrollReveal>
       <section className="box-content py-24 px-8 sm:px-20 lg:px-32 border-t border-[var(--m-border-primary)] max-w-4xl mx-auto space-y-16">
         <div className="text-center space-y-4">
           <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Common Questions</span>
@@ -293,33 +297,74 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      </ScrollReveal>
 
       {/* 10. GIANT CTA SECTION */}
-      <section className="box-content py-24 px-8 sm:px-20 lg:px-32 relative text-center max-w-[1360px] mx-auto border-t border-[var(--m-border-primary)] transition-colors duration-300">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70%] h-[350px] rounded-full bg-emerald-500/5 blur-[120px] pointer-events-none" />
+      <ScrollReveal>
+      <section className="box-content px-4 py-16 sm:px-6 sm:py-20 lg:px-8 max-w-[1360px] mx-auto">
+        {/* dark gradient card */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-8 py-16 text-center sm:px-16 sm:py-20">
 
-        <div className="space-y-6 relative z-10">
-          <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight leading-tight text-[var(--m-text-heading)] transition-colors duration-300">
-            Ready to Automate your WhatsApp?
-          </h2>
-          <p className="text-sm max-w-xl mx-auto text-[var(--m-text-tertiary)] transition-colors duration-300">
-            Get started in minutes. Connect your Meta Business account, setup your AI customer support workspace, and watch your business scale.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <MagneticButton>
-              <Link
-                href="/login"
-                className="bg-emerald-600 hover:bg-emerald-700 !text-white px-6 py-3 rounded-xl text-xs font-semibold transition-all duration-300 ease-out shadow-[0_0_16px_rgba(16,185,129,0.2)] hover:shadow-[0_0_24px_rgba(16,185,129,0.4)] flex items-center gap-1.5"
-              >
-                Start Free Trial <ArrowRight className="size-3.5" />
-              </Link>
-            </MagneticButton>
-            <BookDemoTrigger className="px-6 py-3 rounded-xl text-xs font-semibold transition-all duration-300 ease-out border bg-[var(--m-bg-secondary)] border-[var(--m-border-primary)] text-[var(--m-text-secondary)] hover:bg-[var(--m-bg-tertiary)]">
-              Contact Enterprise
-            </BookDemoTrigger>
+          {/* grid texture */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 1px,transparent 48px),repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 1px,transparent 48px)",
+            }}
+          />
+
+          {/* emerald glow blobs */}
+          <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-emerald-500/20 blur-[100px]" />
+          <div className="pointer-events-none absolute -bottom-24 -right-24 size-96 rounded-full bg-emerald-600/15 blur-[100px]" />
+          <div className="pointer-events-none absolute left-1/2 top-1/2 size-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
+
+          {/* content */}
+          <div className="relative z-10 mx-auto max-w-2xl space-y-6">
+            {/* eyebrow */}
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
+              <span className="relative flex size-1.5">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
+              </span>
+              Get started today
+            </div>
+
+            <h2 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
+              Ready to Automate{" "}
+              <span className="bg-gradient-to-r from-emerald-400 to-emerald-300 bg-clip-text text-transparent">
+                your WhatsApp?
+              </span>
+            </h2>
+
+            <p className="mx-auto max-w-lg text-sm leading-relaxed text-slate-400">
+              Get started in minutes. Connect your Meta Business account, set up your AI customer support workspace, and watch your business scale.
+            </p>
+
+            <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
+              <MagneticButton>
+                <Link
+                  href="/login"
+                  className="group inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_0_32px_rgba(16,185,129,0.4)] transition-all duration-300 hover:-translate-y-px hover:bg-emerald-400 hover:shadow-[0_0_48px_rgba(16,185,129,0.5)]"
+                >
+                  Start Free Trial
+                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                </Link>
+              </MagneticButton>
+
+              <BookDemoTrigger className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-6 py-3 text-sm font-semibold text-white/80 backdrop-blur-sm transition-all duration-300 hover:border-white/30 hover:bg-white/12 hover:text-white">
+                Contact Enterprise
+              </BookDemoTrigger>
+            </div>
+
+            {/* trust micro-line */}
+            <p className="pt-2 text-[11px] text-slate-500">
+              No credit card required · Official Meta Cloud API · Setup in 30 min
+            </p>
           </div>
         </div>
       </section>
+      </ScrollReveal>
     </div>
   );
 }

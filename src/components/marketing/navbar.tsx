@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, BarChart3, Bot, ChevronDown, Inbox, KanbanSquare, Megaphone, Menu, Plug, QrCode, Sparkles, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X, type LucideIcon } from "lucide-react";
+import { FEATURES } from "@/components/features/feature-nav";
+import { INDUSTRIES, INDUSTRIES_BASE, industryHref } from "@/components/industries/industry-nav";
 import { createClient } from "@/lib/supabase/client";
 import { useMarketingTheme } from "@/components/marketing/marketing-theme-provider";
 import { OfferBanner } from "./offer-banner";
@@ -16,26 +18,37 @@ const NAV_LINKS = [
   { name: "Pricing", href: "/pricing" },
 ];
 
-const FEATURE_LINKS: { name: string; desc: string; href: string; icon: LucideIcon }[] = [
-  { name: "WhatsApp Broadcast", desc: "Personalized broadcasts to your whole opted-in list", href: "/whatsapp-broadcast", icon: Megaphone },
-  { name: "AI Automation", desc: "AI replies, chatbot flows and follow-ups", href: "/ai-automation", icon: Bot },
-  { name: "Shared Team Inbox", desc: "One WhatsApp number for your whole team", href: "/shared-team-inbox", icon: Inbox },
-  { name: "CRM and Pipelines", desc: "Leads, tags and deals in one place", href: "/crm", icon: KanbanSquare },
-  { name: "QR Codes and Standees", desc: "Booking, Google review and social QR codes", href: "/#qr-codes", icon: QrCode },
-  { name: "Analytics", desc: "Delivery, read and reply rates per campaign", href: "/analytics", icon: BarChart3 },
-  { name: "Integrations", desc: "Connect your tools, webhooks and payments", href: "/integrations", icon: Plug },
+interface NavGroup {
+  name: string;
+  /** Page listing everything in the group. */
+  allHref: string;
+  allLabel: string;
+  links: { name: string; desc: string; href: string; icon: LucideIcon }[];
+}
+
+/** The two dropdowns in the bar, and the two folding lists in the phone menu. */
+const NAV_GROUPS: NavGroup[] = [
+  { name: "Features", allHref: "/features", allLabel: "See all features", links: FEATURES },
+  {
+    name: "Industries",
+    allHref: INDUSTRIES_BASE,
+    allLabel: "See all industries",
+    links: INDUSTRIES.map((i) => ({ name: i.name, desc: i.desc, href: industryHref(i.slug), icon: i.icon })),
+  },
 ];
 
-/** Desktop "Features" menu: opens on hover or click, closes on Escape or an outside click. */
-function FeaturesMenu({ active, linkCls }: { active: boolean; linkCls: string }) {
-  const [open, setOpen] = useState(false);
+/** Desktop dropdowns: open on hover or click, one at a time; close on Escape or an outside click. */
+function NavMenus({ linkCls }: { linkCls: string }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverOpenedAt = useRef(-1000);
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -44,60 +57,67 @@ function FeaturesMenu({ active, linkCls }: { active: boolean; linkCls: string })
     };
   }, [open]);
 
-  const hoverOpenedAt = useRef(0);
-
-  const enter = () => {
+  const enter = (name: string, at: number) => {
     if (timer.current) clearTimeout(timer.current);
     // A real mouse click always hovers first; remember when hover opened the menu so the
     // click that follows does not immediately toggle it shut again.
-    if (!open) hoverOpenedAt.current = Date.now();
-    setOpen(true);
+    if (open !== name) hoverOpenedAt.current = at;
+    setOpen(name);
   };
-  const toggle = () => {
-    if (Date.now() - hoverOpenedAt.current < 500) return;
-    setOpen((v) => !v);
+  const toggle = (name: string, at: number) => {
+    if (at - hoverOpenedAt.current < 500) return;
+    setOpen((v) => (v === name ? null : name));
   };
   const leave = () => {
-    timer.current = setTimeout(() => setOpen(false), 150);
+    timer.current = setTimeout(() => setOpen(null), 150);
   };
+  const close = () => setOpen(null);
 
   return (
-    <div ref={ref} className="relative" onMouseEnter={enter} onMouseLeave={leave}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="true"
-        onClick={toggle}
-        className={cn("flex items-center gap-1 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap", active || open ? "text-emerald-500" : linkCls)}
-      >
-        Features <ChevronDown className={cn("size-3.5 transition-transform duration-200", open && "rotate-180")} />
-      </button>
-      <div
-        className={cn(
-          "absolute left-1/2 top-full z-50 w-[560px] -translate-x-1/2 pt-4 transition-all duration-200 ease-out",
-          open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"
-        )}
-      >
-        <div className="overflow-hidden rounded-2xl border border-[var(--m-border-primary)] bg-[var(--m-bg-primary)] shadow-2xl shadow-black/30">
-          <div className="grid grid-cols-2 gap-1 p-2">
-            {FEATURE_LINKS.map((f) => (
-              <Link key={f.href} href={f.href} onClick={() => setOpen(false)} className="group flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-[var(--m-bg-secondary)]">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-emerald-500 transition-colors group-hover:bg-emerald-600 group-hover:!text-white">
-                  <f.icon className="size-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-[var(--m-text-heading)]">{f.name}</span>
-                  <span className="block text-[11px] leading-snug text-[var(--m-text-tertiary)]">{f.desc}</span>
-                </span>
-              </Link>
-            ))}
+    <div ref={ref} className="flex items-center gap-6">
+      {NAV_GROUPS.map((group) => {
+        const isOpen = open === group.name;
+        const active = pathname === group.allHref || group.links.some((l) => l.href === pathname);
+        return (
+          <div key={group.name} onMouseEnter={(e) => enter(group.name, e.timeStamp)} onMouseLeave={leave}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-haspopup="true"
+              onClick={(e) => toggle(group.name, e.timeStamp)}
+              className={cn("flex items-center gap-1 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap", active || isOpen ? "text-emerald-500" : linkCls)}
+            >
+              {group.name} <ChevronDown className={cn("size-3.5 transition-transform duration-200", isOpen && "rotate-180")} />
+            </button>
+            <div
+              className={cn(
+                "fixed inset-x-4 top-[calc(2.5rem+var(--offer-banner-h,0px))] z-50 mx-auto max-w-[960px] pt-7 transition-all duration-200 ease-out",
+                isOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-1 opacity-0"
+              )}
+            >
+              <div className="max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--m-border-primary)] bg-[var(--m-bg-primary)] shadow-2xl shadow-black/30">
+                <div className="grid grid-cols-3 gap-x-1 p-2">
+                  {group.links.map((l) => (
+                    <Link key={l.href} href={l.href} onClick={close} aria-current={pathname === l.href ? "page" : undefined} className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-[var(--m-bg-tertiary)]">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-emerald-500 transition-colors group-hover:bg-emerald-600 group-hover:!text-white">
+                        <l.icon className="size-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className={cn("block text-[13px] font-semibold", pathname === l.href ? "text-emerald-600" : "text-[var(--m-text-heading)]")}>{l.name}</span>
+                        <span className="block text-[11px] leading-snug text-[var(--m-text-tertiary)]">{l.desc}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <Link href={group.allHref} onClick={close} className="group flex items-center justify-between border-t border-[var(--m-border-primary)] bg-[var(--m-bg-secondary)]/60 px-5 py-3 text-xs font-semibold text-[var(--m-text-heading)] hover:text-emerald-500">
+                  {group.allLabel}
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </div>
+            </div>
           </div>
-          <Link href="/features" onClick={() => setOpen(false)} className="group flex items-center justify-between border-t border-[var(--m-border-primary)] bg-[var(--m-bg-secondary)]/60 px-5 py-3 text-xs font-semibold text-[var(--m-text-heading)] hover:text-emerald-500">
-            <span className="flex items-center gap-2"><Sparkles className="size-3.5 text-emerald-500" /> See all features</span>
-            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
-          </Link>
-        </div>
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -157,7 +177,7 @@ export function GlassNavbar() {
         {pathname === "/" && <OfferBanner />}
         <div
           className={cn(
-            "h-16 border-b transition-colors duration-300 ease-out px-8 sm:px-20 lg:px-32",
+            "h-16 border-b transition-colors duration-300 ease-out px-8 sm:px-20 lg:px-16 xl:px-32",
             transparent
               ? "border-transparent bg-transparent"
               : "border-[var(--m-border-primary)] bg-[var(--m-bg-primary)]"
@@ -173,13 +193,13 @@ export function GlassNavbar() {
             />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden lg:flex items-center gap-6">
             {NAV_LINKS.slice(0, 1).map((link) => (
               <Link key={link.href} href={link.href} className={cn("text-xs font-semibold tracking-wide transition-colors whitespace-nowrap", pathname === link.href ? "text-emerald-500" : linkCls)}>
                 {link.name}
               </Link>
             ))}
-            <FeaturesMenu active={pathname === "/features" || FEATURE_LINKS.some((f) => f.href === pathname)} linkCls={linkCls} />
+            <NavMenus linkCls={linkCls} />
             {NAV_LINKS.slice(1).map((link) => (
               <Link
                 key={link.href}
@@ -194,7 +214,7 @@ export function GlassNavbar() {
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center gap-3 shrink-0">
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
             {!isLoggedIn && (
               <Link href="/login" className={cn("text-xs font-semibold transition-colors px-3 py-1.5 whitespace-nowrap", linkCls)}>
                 Log in
@@ -214,7 +234,7 @@ export function GlassNavbar() {
             onClick={() => setIsOpen((v) => !v)}
             aria-label={isOpen ? "Close menu" : "Open menu"}
             aria-expanded={isOpen}
-            className="md:hidden w-9 h-9 border flex items-center justify-center bg-[var(--m-bg-secondary)] border-[var(--m-border-primary)] text-[var(--m-text-secondary)] hover:text-[var(--m-text-heading)]"
+            className="lg:hidden w-9 h-9 border flex items-center justify-center bg-[var(--m-bg-secondary)] border-[var(--m-border-primary)] text-[var(--m-text-secondary)] hover:text-[var(--m-text-heading)]"
           >
             {isOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -223,7 +243,7 @@ export function GlassNavbar() {
       </header>
 
       {isOpen && (
-        <div style={{ top: "calc(4rem + var(--offer-banner-h, 0px))" }} className="fixed inset-x-0 bottom-0 z-40 p-6 flex flex-col justify-between md:hidden bg-[var(--m-bg-primary)] overflow-y-auto">
+        <div style={{ top: "calc(4rem + var(--offer-banner-h, 0px))" }} className="fixed inset-x-0 bottom-0 z-40 p-6 flex flex-col justify-between lg:hidden bg-[var(--m-bg-primary)] overflow-y-auto">
           <div className="space-y-6">
             <div className="flex flex-col gap-4">
               <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--m-text-muted)]">
@@ -240,20 +260,25 @@ export function GlassNavbar() {
                 </Link>
               ))}
             </div>
-            <div className="flex flex-col gap-3">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--m-text-muted)]">
-                Features
-              </span>
-              <div className="grid gap-1">
-                {FEATURE_LINKS.map((f) => (
-                  <Link key={f.href} href={f.href} onClick={() => setIsOpen(false)} className="flex items-center gap-3 rounded-lg py-1.5 text-xs font-semibold text-[var(--m-text-secondary)] hover:text-emerald-500">
-                    <f.icon className="size-4 text-emerald-500" /> {f.name}
-                  </Link>
-                ))}
-                <Link href="/features" onClick={() => setIsOpen(false)} className="flex items-center gap-3 py-1.5 text-xs font-semibold text-emerald-500">
-                  <ArrowRight className="size-4" /> See all features
-                </Link>
-              </div>
+            <div className="divide-y divide-[var(--m-border-primary)] border-y border-[var(--m-border-primary)]">
+              {NAV_GROUPS.map((group) => (
+                <details key={group.name} className="group/nav">
+                  <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-sm font-bold text-[var(--m-text-primary)] [&::-webkit-details-marker]:hidden">
+                    {group.name}
+                    <ChevronDown className="size-4 transition-transform group-open/nav:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="grid gap-x-4 gap-y-1 pb-4 sm:grid-cols-2">
+                    {group.links.map((l) => (
+                      <Link key={l.href} href={l.href} onClick={() => setIsOpen(false)} className="flex items-center gap-3 rounded-lg py-2 text-[13px] font-semibold text-[var(--m-text-secondary)] hover:text-emerald-500">
+                        <l.icon className="size-4 shrink-0 text-emerald-500" /> {l.name}
+                      </Link>
+                    ))}
+                    <Link href={group.allHref} onClick={() => setIsOpen(false)} className="flex items-center gap-3 py-2 text-[13px] font-semibold text-emerald-500">
+                      <ArrowRight className="size-4 shrink-0" /> {group.allLabel}
+                    </Link>
+                  </div>
+                </details>
+              ))}
             </div>
             <div className="flex flex-col gap-3">
               <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--m-text-muted)]">

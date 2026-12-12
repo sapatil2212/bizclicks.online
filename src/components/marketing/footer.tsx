@@ -18,6 +18,7 @@ export function Footer() {
     { name: "Features", href: "/features" },
     { name: "Pricing", href: "/pricing" },
     { name: "AI Automation", href: "/ai-automation" },
+    { name: "Industries", href: "/industries" },
     { name: "Use Cases", href: "/" },
   ];
 

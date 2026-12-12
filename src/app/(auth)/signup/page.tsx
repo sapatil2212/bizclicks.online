@@ -24,6 +24,11 @@ const PLANS = SELF_SERVE_PLANS.map((p) => ({ ...p, icon: PLAN_ICONS[p.id] }));
 const DEFAULT_PLAN = PLANS.find((p) => p.popular) ?? PLANS[0];
 type Step = "form" | "otp" | "payment" | "done";
 
+// Signup has many fields, so it uses a smaller version of the shared auth styles.
+// Inputs stay 16px on phones: anything smaller makes iOS zoom in on focus.
+const inputClass = cn(authInputClass, "h-9 rounded-md bg-white px-2.5 sm:h-8 sm:text-[12px] md:text-[12px]");
+const buttonClass = cn(authPrimaryButton, "h-9 rounded-md text-[12px]");
+
 const STEP_TABS = [
   { id: "form", label: "Details" },
   { id: "otp", label: "Verify" },
@@ -185,16 +190,11 @@ export default function SignupPage() {
     <AuthShell
       variant="signup"
       maxWidth={step === "form" ? "wide" : "narrow"}
-      topRight={
-        <p className="text-[var(--m-text-tertiary)]">
-          Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-emerald-500 hover:text-emerald-400">Log in</Link>
-        </p>
-      }
+      className={step === "form" ? "max-w-[480px]" : undefined}
     >
       {/* Steps */}
       {step !== "done" && (
-        <ol className="mb-5 flex items-center gap-1.5" aria-label="Sign-up steps">
+        <ol className="mb-4 flex items-center gap-1.5" aria-label="Sign-up steps">
           {STEP_TABS.map((tab, i) => {
             const isDone = i < currentIndex;
             const isCurrent = i === currentIndex;
@@ -202,15 +202,15 @@ export default function SignupPage() {
               <li key={tab.id} className="flex flex-1 items-center gap-1.5" aria-current={isCurrent ? "step" : undefined}>
                 <span
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                    "flex size-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold",
                     isDone && "bg-emerald-500 text-white",
                     isCurrent && "bg-emerald-500/15 text-emerald-500 ring-1 ring-emerald-500/50",
                     !isDone && !isCurrent && "border border-[var(--m-border-secondary)] text-[var(--m-text-muted)]"
                   )}
                 >
-                  {isDone ? <Check className="size-3" /> : i + 1}
+                  {isDone ? <Check className="size-2.5" /> : i + 1}
                 </span>
-                <span className={cn("text-[11px] font-semibold", isCurrent ? "text-emerald-500" : isDone ? "text-[var(--m-text-secondary)]" : "text-[var(--m-text-muted)]")}>{tab.label}</span>
+                <span className={cn("text-[10px] font-semibold", isCurrent ? "text-emerald-500" : isDone ? "text-[var(--m-text-secondary)]" : "text-[var(--m-text-muted)]")}>{tab.label}</span>
                 {i < STEP_TABS.length - 1 && <span className={cn("h-px flex-1", i < currentIndex ? "bg-emerald-500/50" : "bg-[var(--m-border-secondary)]")} />}
               </li>
             );
@@ -222,17 +222,17 @@ export default function SignupPage() {
         {/* ─── STEP 1: details ─────────────────────────────────────────────── */}
         {step === "form" && (
           <motion.div key="form" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-            <div className="mb-5">
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--m-text-heading)]">Create your account</h1>
-              <p className="text-sm text-[var(--m-text-tertiary)]">Set up ChatNexGen for your business in a few minutes.</p>
+            <div className="mb-3.5">
+              <h1 className="text-lg font-bold tracking-tight text-[var(--m-text-heading)]">Create your account</h1>
+              <p className="text-[12px] text-[var(--m-text-tertiary)]">Set up ChatNexGen for your business in a few minutes.</p>
             </div>
 
-            <form onSubmit={handleSignupSubmit} className="flex flex-col gap-3.5" noValidate>
+            <form onSubmit={handleSignupSubmit} className="flex flex-col gap-2.5 [&_label]:text-[10px]" noValidate>
               {error && <AuthNotice tone="error">{error}</AuthNotice>}
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2.5 sm:grid-cols-2">
                 <AuthField label="Full name" htmlFor="fullName" error={fieldErrors.fullName}>
-                  <Input id="fullName" type="text" placeholder="Your name" value={fullName} onChange={(e) => edit("fullName", setFullName)(e.target.value)} aria-invalid={Boolean(fieldErrors.fullName)} aria-describedby={fieldErrors.fullName ? "fullName-error" : undefined} required autoComplete="name" autoFocus className={authInputClass} />
+                  <Input id="fullName" type="text" placeholder="Your name" value={fullName} onChange={(e) => edit("fullName", setFullName)(e.target.value)} aria-invalid={Boolean(fieldErrors.fullName)} aria-describedby={fieldErrors.fullName ? "fullName-error" : undefined} required autoComplete="name" autoFocus className={inputClass} />
                 </AuthField>
                 <AuthField
                   label="Work email"
@@ -249,17 +249,17 @@ export default function SignupPage() {
                     ))
                   }
                 >
-                  <Input id="email" type="email" placeholder="you@company.com" value={email} onChange={(e) => edit("email", setEmail)(e.target.value)} aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? "email-error" : undefined} required autoComplete="email" className={authInputClass} />
+                  <Input id="email" type="email" placeholder="you@company.com" value={email} onChange={(e) => edit("email", setEmail)(e.target.value)} aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? "email-error" : undefined} required autoComplete="email" className={inputClass} />
                 </AuthField>
                 <AuthField label="Mobile number" htmlFor="mobileNumber" error={fieldErrors.mobileNumber}>
-                  <Input id="mobileNumber" type="tel" inputMode="tel" placeholder="+91 98765 43210" value={mobileNumber} onChange={(e) => edit("mobileNumber", setMobileNumber)(e.target.value)} aria-invalid={Boolean(fieldErrors.mobileNumber)} aria-describedby={fieldErrors.mobileNumber ? "mobileNumber-error" : undefined} required autoComplete="tel" className={authInputClass} />
+                  <Input id="mobileNumber" type="tel" inputMode="tel" placeholder="+91 98765 43210" value={mobileNumber} onChange={(e) => edit("mobileNumber", setMobileNumber)(e.target.value)} aria-invalid={Boolean(fieldErrors.mobileNumber)} aria-describedby={fieldErrors.mobileNumber ? "mobileNumber-error" : undefined} required autoComplete="tel" className={inputClass} />
                 </AuthField>
                 <AuthField label="Business category" htmlFor="businessCategory" error={fieldErrors.businessCategory}>
-                  <CategoryPicker id="businessCategory" value={businessCategory} onChange={edit("businessCategory", setBusinessCategory)} triggerClassName={cn(authInputClass, "cursor-pointer")} />
+                  <CategoryPicker id="businessCategory" value={businessCategory} onChange={edit("businessCategory", setBusinessCategory)} triggerClassName={cn(inputClass, "cursor-pointer")} />
                 </AuthField>
                 {isOther && (
                   <AuthField label="Your business category" htmlFor="otherCategory" error={fieldErrors.otherCategory}>
-                    <Input id="otherCategory" placeholder="e.g. Event planning, Interior design" maxLength={80} value={otherCategory} onChange={(e) => edit("otherCategory", setOtherCategory)(e.target.value)} aria-invalid={Boolean(fieldErrors.otherCategory)} aria-describedby={fieldErrors.otherCategory ? "otherCategory-error" : undefined} required autoComplete="off" className={authInputClass} />
+                    <Input id="otherCategory" placeholder="e.g. Event planning, Interior design" maxLength={80} value={otherCategory} onChange={(e) => edit("otherCategory", setOtherCategory)(e.target.value)} aria-invalid={Boolean(fieldErrors.otherCategory)} aria-describedby={fieldErrors.otherCategory ? "otherCategory-error" : undefined} required autoComplete="off" className={inputClass} />
                   </AuthField>
                 )}
                 <AuthField
@@ -291,10 +291,10 @@ export default function SignupPage() {
                     autoComplete="new-password"
                     aria-invalid={Boolean(fieldErrors.password)}
                     aria-describedby={fieldErrors.password ? "password-error" : undefined}
-                    className={`${authInputClass} pr-10`}
+                    className={`${inputClass} pr-9`}
                   />
-                  <button type="button" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--m-text-muted)] hover:text-[var(--m-text-primary)]">
-                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  <button type="button" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--m-text-muted)] hover:text-[var(--m-text-primary)]">
+                    {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                   </button>
                 </AuthField>
                 <AuthField
@@ -312,17 +312,17 @@ export default function SignupPage() {
                     autoComplete="new-password"
                     aria-invalid={passwordsMismatch || Boolean(fieldErrors.confirmPassword)}
                     aria-describedby={passwordsMismatch || fieldErrors.confirmPassword ? "confirmPassword-error" : undefined}
-                    className={`${authInputClass} pr-10`}
+                    className={`${inputClass} pr-9`}
                   />
-                  <button type="button" onClick={() => setShowConfirmPassword((s) => !s)} aria-label={showConfirmPassword ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--m-text-muted)] hover:text-[var(--m-text-primary)]">
-                    {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  <button type="button" onClick={() => setShowConfirmPassword((s) => !s)} aria-label={showConfirmPassword ? "Hide password" : "Show password"} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--m-text-muted)] hover:text-[var(--m-text-primary)]">
+                    {showConfirmPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                   </button>
                 </AuthField>
               </div>
 
               {/* Plan */}
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-medium text-[var(--m-text-secondary)]">Plan</span>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-medium text-[var(--m-text-secondary)]">Plan</span>
                 <div className="grid grid-cols-2 gap-2">
                   {PLANS.map((plan) => {
                     const active = selectedPlan.id === plan.id;
@@ -333,32 +333,31 @@ export default function SignupPage() {
                         onClick={() => setSelectedPlan(plan)}
                         aria-pressed={active}
                         className={cn(
-                          "relative rounded-lg border px-3 py-2.5 text-left transition-colors",
-                          active ? "border-emerald-500/60 bg-emerald-500/10 ring-1 ring-emerald-500/30" : "border-[var(--m-border-secondary)] hover:border-emerald-500/40 hover:bg-[var(--m-bg-secondary)]/60"
+                          "relative rounded-md border px-2.5 py-1.5 text-left transition-colors",
+                          active ? "border-emerald-500/60 bg-emerald-50 ring-1 ring-emerald-500/30" : "border-[var(--m-border-secondary)] bg-white hover:border-emerald-500/40"
                         )}
                       >
                         <span className="flex items-center justify-between gap-2">
-                          <span className={cn("truncate text-[12px] font-semibold", active ? "text-emerald-500" : "text-[var(--m-text-secondary)]")}>{plan.name}</span>
-                          <span className={cn("flex size-4 shrink-0 items-center justify-center rounded-full border", active ? "border-emerald-500 bg-emerald-500 text-white" : "border-[var(--m-border-secondary)]")}>
-                            {active && <Check className="size-2.5" />}
+                          <span className={cn("truncate text-[11px] font-semibold", active ? "text-emerald-500" : "text-[var(--m-text-secondary)]")}>{plan.name}</span>
+                          <span className={cn("flex size-3.5 shrink-0 items-center justify-center rounded-full border", active ? "border-emerald-500 bg-emerald-500 text-white" : "border-[var(--m-border-secondary)]")}>
+                            {active && <Check className="size-2" />}
                           </span>
                         </span>
-                        <span className="mt-0.5 block text-[15px] font-bold text-[var(--m-text-heading)]">
-                          {plan.price}<span className="text-[10px] font-medium text-[var(--m-text-muted)]">{plan.period}</span>
+                        <span className="block text-[13px] font-bold text-[var(--m-text-heading)]">
+                          {plan.price}<span className="text-[9px] font-medium text-[var(--m-text-muted)]">{plan.period}</span>
                         </span>
-                        <span className="block truncate text-[11px] text-[var(--m-text-muted)]">{plan.tagline}</span>
                       </button>
                     );
                   })}
                 </div>
-                <p className="text-[11px] text-[var(--m-text-muted)]">
+                <p className="text-[10px] text-[var(--m-text-muted)]">
                   Need multiple numbers or something special? <Link href="/book-demo" className="font-semibold text-emerald-500 hover:underline">Ask for a custom plan</Link>
                 </p>
               </div>
 
               {/* Promo code + total */}
               <div className="flex flex-col gap-2">
-                <PromoCodeField plan={selectedPlan.id} email={email} value={appliedPromo} onChange={setAppliedPromo} initialCode={linkPromo} />
+                <PromoCodeField compact plan={selectedPlan.id} email={email} value={appliedPromo} onChange={setAppliedPromo} initialCode={linkPromo} />
                 {appliedPromo && (
                   <div className="flex items-center justify-between rounded-lg bg-[var(--m-bg-secondary)] px-3 py-2 text-[12px]">
                     <span className="text-[var(--m-text-secondary)]">
@@ -370,12 +369,16 @@ export default function SignupPage() {
                 )}
               </div>
 
-              <button type="submit" disabled={loading || passwordsMismatch} className={`mt-1 ${authPrimaryButton}`}>
-                {loading ? <><Loader2 className="size-4 animate-spin" /> Creating account…</> : <>Create account <ArrowRight className="size-4" /></>}
+              <button type="submit" disabled={loading || passwordsMismatch} className={`mt-0.5 ${buttonClass}`}>
+                {loading ? <><Loader2 className="size-4 animate-spin" /> Creating account…</> : <>Create account <ArrowRight className="size-3.5" /></>}
               </button>
-              <p className="text-center text-[11px] text-[var(--m-text-muted)]">
-                By creating an account you agree to our <Link href="/terms-and-conditions" className="underline hover:text-[var(--m-text-secondary)]">Terms</Link> and{" "}
-                <Link href="/privacy-policy" className="underline hover:text-[var(--m-text-secondary)]">Privacy Policy</Link>.
+              <p className="text-center text-[11px] text-black">
+                Already have an account?{" "}
+                <Link href="/login" className="font-semibold text-emerald-500 hover:text-emerald-400">Log in</Link>
+              </p>
+              <p className="text-center text-[10px] text-black">
+                By creating an account you agree to our <Link href="/terms-and-conditions" className="underline hover:text-emerald-600">Terms</Link> and{" "}
+                <Link href="/privacy-policy" className="underline hover:text-emerald-600">Privacy Policy</Link>.
               </p>
             </form>
           </motion.div>
@@ -388,8 +391,8 @@ export default function SignupPage() {
               <ArrowLeft className="size-3.5" /> Back
             </button>
             <div className="mb-5">
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--m-text-heading)]">Check your email</h1>
-              <p className="text-sm text-[var(--m-text-tertiary)]">
+              <h1 className="text-lg font-bold tracking-tight text-[var(--m-text-heading)]">Check your email</h1>
+              <p className="text-[12px] text-[var(--m-text-tertiary)]">
                 Enter the 6-digit code we sent to <span className="font-semibold text-[var(--m-text-primary)]">{email}</span>.
               </p>
             </div>
@@ -398,7 +401,7 @@ export default function SignupPage() {
                 <OtpInput value={otp} onChange={(next) => { setOtp(next.replace(/\D/g, "").slice(0, 6)); if (error) setError(null); }} length={6} autoFocus disabled={verifyLoading} />
                 {error && <p role="alert" className="text-center text-[11px] font-medium text-rose-500">{error}</p>}
               </div>
-              <button type="submit" disabled={verifyLoading || otp.length < 6} className={authPrimaryButton}>
+              <button type="submit" disabled={verifyLoading || otp.length < 6} className={buttonClass}>
                 {verifyLoading ? <><Loader2 className="size-4 animate-spin" /> Verifying…</> : <>Verify email <ArrowRight className="size-4" /></>}
               </button>
               <p className="text-center text-[11px] text-[var(--m-text-muted)]">The code expires in 5 minutes. Didn&apos;t get it? Check spam, or go back and sign up again.</p>
@@ -410,8 +413,8 @@ export default function SignupPage() {
         {step === "payment" && (
           <motion.div key="payment" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
             <div className="mb-4">
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--m-text-heading)]">Complete your payment</h1>
-              <p className="text-sm text-[var(--m-text-tertiary)]">Pay securely and your workspace is activated instantly.</p>
+              <h1 className="text-lg font-bold tracking-tight text-[var(--m-text-heading)]">Complete your payment</h1>
+              <p className="text-[12px] text-[var(--m-text-tertiary)]">Pay securely and your workspace is activated instantly.</p>
             </div>
             {registeredUserId ? (
               <SignupCheckout
@@ -440,12 +443,12 @@ export default function SignupPage() {
               <PartyPopper className="size-6 text-emerald-500" />
             </span>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--m-text-heading)]">Your workspace is active</h1>
-              <p className="mt-1 text-sm text-[var(--m-text-tertiary)]">
+              <h1 className="text-lg font-bold tracking-tight text-[var(--m-text-heading)]">Your workspace is active</h1>
+              <p className="mt-1 text-[12px] text-[var(--m-text-tertiary)]">
                 {activated === "free" ? "Your promo code covered the full amount." : "Payment received, thank you."} We&apos;ve emailed your receipt and login details to {email}.
               </p>
             </div>
-            <Link href={`/login?email=${encodeURIComponent(email.trim())}`} className={authPrimaryButton}>
+            <Link href={`/login?email=${encodeURIComponent(email.trim())}`} className={buttonClass}>
               Log in to your dashboard <ArrowRight className="size-4" />
             </Link>
           </motion.div>

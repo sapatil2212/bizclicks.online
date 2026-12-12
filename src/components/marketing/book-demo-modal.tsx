@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Sparkles, Calendar, Clock, Video, CheckCircle, User, Mail, Phone, Loader2 } from "lucide-react";
+import {
+  X, Calendar, Clock, Video, CheckCircle2, User, Mail, Phone,
+  Loader2, Shield, Users, Zap, ChevronDown, Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface BookDemoModalProps {
@@ -10,334 +14,505 @@ interface BookDemoModalProps {
   onClose: () => void;
 }
 
-const slots = ["10:00 AM", "11:30 AM", "2:00 PM", "3:30 PM", "5:00 PM"];
+const TIME_SLOTS = ["10:00 AM", "11:30 AM", "2:00 PM", "3:30 PM", "5:00 PM"];
 
+const PERKS = [
+  { icon: Zap,    text: "Live product walkthrough" },
+  { icon: Users,  text: "For your team's exact use case" },
+  { icon: Shield, text: "No commitment required" },
+];
+
+/* ─────────────────────────────────────────────────────────────
+   Reusable dropdown — opens upward if near viewport bottom
+───────────────────────────────────────────────────────────── */
+interface DropdownProps {
+  id: string;
+  placeholder: string;
+  value: string | null;
+  icon: React.ReactNode;
+  options: { label: string; value: string; meta?: string }[];
+  onSelect: (val: string) => void;
+  disabled?: boolean;
+}
+
+function Dropdown({ id, placeholder, value, icon, options, onSelect, disabled }: DropdownProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef    = useRef<HTMLUListElement>(null);
+
+  /* position state — recalculated whenever the list opens */
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; openUp: boolean } | null>(null);
+
+  const selected = options.find((o) => o.value === value);
+
+  const calcPos = () => {
+    if (!triggerRef.current) return;
+    const r = triggerRef.current.getBoundingClientRect();
+    const listH = 220; /* max-h of the list */
+    const spaceBelow = window.innerHeight - r.bottom;
+    const openUp = spaceBelow < listH + 8;
+    setPos({
+      top:    openUp ? r.top + window.scrollY - listH - 6 : r.bottom + window.scrollY + 6,
+      left:   r.left + window.scrollX,
+      width:  r.width,
+      openUp,
+    });
+  };
+
+  const handleOpen = () => {
+    if (disabled) return;
+    calcPos();
+    setOpen((v) => !v);
+  };
+
+  /* close on outside click / Escape / scroll */
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const onDown = (e: MouseEvent) => {
+      if (triggerRef.current?.contains(e.target as Node)) return;
+      if (listRef.current?.contains(e.target as Node)) return;
+      close();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
+
+  /* scroll selected item into view after the list mounts */
+  useEffect(() => {
+    if (!open || !value || !listRef.current) return;
+    const idx = options.findIndex((o) => o.value === value);
+    if (idx !== -1) {
+      const item = listRef.current.children[idx] as HTMLElement | undefined;
+      item?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, value, options]);
+
+  const list = open && pos ? createPortal(
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0, y: pos.openUp ? 6 : -6, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit  ={{ opacity: 0, y: pos.openUp ? 6 : -6, scale: 0.97 }}
+        transition={{ duration: 0.13 }}
+        style={{
+          position: "absolute",
+          top:   pos.top,
+          left:  pos.left,
+          width: pos.width,
+          zIndex: 99999,
+        }}
+        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-300/50"
+      >
+        <ul
+          ref={listRef}
+          role="listbox"
+          aria-labelledby={id}
+          className="max-h-[220px] overflow-y-auto py-1"
+        >
+          {options.map((o) => {
+            const isSelected = o.value === value;
+            return (
+              <li
+                key={o.value}
+                role="option"
+                aria-selected={isSelected}
+                onMouseDown={(e) => { e.preventDefault(); onSelect(o.value); setOpen(false); }}
+                className={cn(
+                  "flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-[13px] transition-colors",
+                  isSelected ? "bg-emerald-50 text-emerald-700" : "text-slate-700 hover:bg-slate-50",
+                )}
+              >
+                <span className="flex flex-col">
+                  <span className="font-medium leading-tight">{o.label}</span>
+                  {o.meta && <span className="text-[11px] text-slate-400 leading-tight">{o.meta}</span>}
+                </span>
+                {isSelected && <Check className="size-3.5 shrink-0 text-emerald-600" />}
+              </li>
+            );
+          })}
+        </ul>
+      </motion.div>
+    </AnimatePresence>,
+    document.body,
+  ) : null;
+
+  return (
+    <div>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        disabled={disabled}
+        onClick={handleOpen}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={cn(
+          "flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-[13px] outline-none transition-all",
+          "bg-white text-left",
+          open  ? "border-emerald-500 ring-2 ring-emerald-500/20"
+                : "border-slate-200 hover:border-slate-300",
+          disabled && "cursor-not-allowed opacity-50",
+        )}
+      >
+        <span className="shrink-0 text-slate-400">{icon}</span>
+        <span className={cn("flex-1 truncate", selected ? "text-slate-900 font-medium" : "text-slate-400")}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown className={cn("size-4 shrink-0 text-slate-400 transition-transform duration-200", open && "rotate-180")} />
+      </button>
+      {list}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Main modal
+───────────────────────────────────────────────────────────── */
 export function BookDemoModal({ open, onClose }: BookDemoModalProps) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [name, setName] = useState("");
+  const [name,  setName]  = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error,   setError]   = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  // Generate 6 upcoming business days dynamically
-  const dates = useMemo(() => {
-    const list = [];
-    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const stdMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    
-    const current = new Date();
-    // If it's past 5 PM, start from tomorrow
-    if (current.getHours() >= 17) {
-      current.setDate(current.getDate() + 1);
-    }
-    
+  /* ── generate 6 upcoming business days ── */
+  const dateOptions = useMemo(() => {
+    const list: { label: string; value: string; meta: string }[] = [];
+    const DAYS   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const FULL_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const cur = new Date();
+    if (cur.getHours() >= 17) cur.setDate(cur.getDate() + 1);
     while (list.length < 6) {
-      const dayOfWeek = current.getDay();
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) { // 0 = Sunday, 6 = Saturday
-        const dayName = days[dayOfWeek];
-        const monthName = stdMonths[current.getMonth()];
-        const dateNum = current.getDate();
-        const year = current.getFullYear();
-        
-        const label = `${dayName}, ${monthName} ${dateNum}`;
-        const val = `${year}-${String(current.getMonth() + 1).padStart(2, '0')}-${String(dateNum).padStart(2, '0')}`;
-        list.push({ label, val });
+      const dow = cur.getDay();
+      if (dow !== 0 && dow !== 6) {
+        const mon   = MONTHS[cur.getMonth()];
+        const fullM = FULL_MONTHS[cur.getMonth()];
+        const d     = cur.getDate();
+        const yr    = cur.getFullYear();
+        list.push({
+          label: `${DAYS[dow]}, ${mon} ${d}`,
+          value: `${DAYS[dow]}, ${mon} ${d}`,
+          meta:  `${fullM} ${d}, ${yr}`,
+        });
       }
-      current.setDate(current.getDate() + 1);
+      cur.setDate(cur.getDate() + 1);
     }
     return list;
   }, []);
 
-  const handleClose = () => {
-    onClose();
-    // Reset form inputs after transition closes
-    setTimeout(() => {
-      setSelectedDate(null); 
-      setSelectedTime(null);
-      setName(""); 
-      setEmail(""); 
-      setPhone("");
-      setError(null);
-      setSuccess(false);
-    }, 300);
+  const timeOptions = TIME_SLOTS.map((s) => ({ label: s, value: s, meta: "India Standard Time (IST)" }));
+
+  const reset = () => {
+    setSelectedDate(null); setSelectedTime(null);
+    setName(""); setEmail(""); setPhone("");
+    setError(null); setSuccess(false);
   };
+
+  const handleClose = () => { onClose(); setTimeout(reset, 300); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDate || !selectedTime || !name || !email || !phone) return;
-    
-    setLoading(true);
-    setError(null);
-
+    setLoading(true); setError(null);
     try {
-      const res = await fetch("/api/book-demo", {
+      const res  = await fetch("/api/book-demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          phone,
-          date: selectedDate,
-          time: selectedTime,
-        }),
+        body: JSON.stringify({ name, email, phone, date: selectedDate, time: selectedTime }),
       });
-      const data = await res.json();
-
+      const data = await res.json() as { error?: string; success?: boolean };
       if (!res.ok || data.error) {
-        setError(data.error || "Failed to book walkthrough. Please try again.");
-        setLoading(false);
+        setError(data.error ?? "Booking failed. Please try again.");
         return;
       }
-
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message || "An unexpected network error occurred.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
     } finally {
       setLoading(false);
     }
   };
 
-  const inputCls = cn(
-    "w-full rounded-xl px-3.5 py-2.5 text-xs transition-colors focus:outline-none focus:ring-2",
-    "bg-m-bg-primary border border-m-border-primary text-m-text-primary placeholder:text-m-text-muted/50 focus:border-emerald-500 focus:ring-emerald-500/20"
+  const isComplete = Boolean(name && email && phone && selectedDate && selectedTime);
+
+  /* ── portal mount ── */
+  const [mounted, setMounted] = useState(false);
+  const portalRef = useRef<HTMLElement | null>(null);
+  useEffect(() => { portalRef.current = document.body; setMounted(true); }, []);
+
+  /* ── shared input class ── */
+  const inputBase = cn(
+    "w-full rounded-xl border px-3.5 py-2.5 text-[13px] outline-none transition-all",
+    "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400",
+    "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20",
+    "disabled:opacity-50",
   );
 
-  const isFormComplete = name && email && phone && selectedDate && selectedTime;
+  if (!mounted || !portalRef.current) return null;
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
           {/* Backdrop */}
           <motion.div
-            key="backdrop"
+            key="bd"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={handleClose}
-            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm"
           />
 
           {/* Modal */}
           <motion.div
             key="modal"
-            initial={{ opacity: 0, scale: 0.95, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 16 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-            className="fixed top-0 left-0 w-full h-full min-h-screen z-[61] flex items-center justify-center p-4 pointer-events-none"
+            initial={{ opacity: 0, scale: 0.96, y: 20 }}
+            animate={{ opacity: 1, scale: 1,    y: 0  }}
+            exit  ={{ opacity: 0, scale: 0.96, y: 20 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
-              className="pointer-events-auto w-full max-w-lg rounded-2xl border border-m-border-primary bg-m-bg-surface backdrop-blur-xl text-m-text-primary shadow-2xl overflow-hidden transition-colors duration-200"
               onClick={(e) => e.stopPropagation()}
+              className={cn(
+                "pointer-events-auto w-full overflow-hidden rounded-2xl",
+                "bg-white shadow-[0_24px_64px_rgba(0,0,0,0.18)] ring-1 ring-slate-200",
+                success ? "max-w-md" : "max-w-xl",
+              )}
             >
-              {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-m-border-primary bg-m-bg-primary/20">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                    <Sparkles className="size-4 text-emerald-400" />
+
+              {/* ══ SUCCESS ══ */}
+              {success ? (
+                <div className="flex flex-col items-center gap-5 px-8 py-12 text-center">
+                  <div className="grid size-16 place-items-center rounded-2xl bg-emerald-500/10 ring-1 ring-emerald-500/30">
+                    <CheckCircle2 className="size-8 text-emerald-500" />
                   </div>
-                  <div>
-                    <h2 className="text-sm font-bold text-m-text-heading">
-                      Book a Product Demo
-                    </h2>
-                    <p className="text-[11px] text-m-text-muted">
-                      30-min live walkthrough · Google Meet
+                  <div className="space-y-1.5">
+                    <h3 className="text-xl font-bold text-slate-900">You&apos;re booked!</h3>
+                    <p className="text-sm leading-relaxed text-slate-500">
+                      A confirmation email has been sent to{" "}
+                      <span className="font-semibold text-slate-800">{email}</span>.
+                    </p>
+                    <p className="text-sm text-slate-500">
+                      We&apos;ll meet on{" "}
+                      <span className="font-semibold text-emerald-600">{selectedDate}</span>{" "}
+                      at{" "}
+                      <span className="font-semibold text-emerald-600">{selectedTime}</span>{" "}
+                      via Google Meet.
                     </p>
                   </div>
-                </div>
-                <button
-                  onClick={handleClose}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-m-text-muted hover:text-m-text-primary hover:bg-m-bg-tertiary transition-colors cursor-pointer"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              {success ? (
-                /* ── Success state ── */
-                <div className="px-6 py-12 flex flex-col items-center text-center gap-4 bg-transparent">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                    <CheckCircle className="size-7 text-emerald-500" />
+                  <div className="mt-1 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[12px] text-emerald-700">
+                    <Mail className="size-3.5 shrink-0" />
+                    Check your inbox for the Google Meet link &amp; calendar invite.
                   </div>
-                  <h3 className="text-lg font-bold text-m-text-heading">
-                    You're booked!
-                  </h3>
-                  <p className="text-xs leading-relaxed max-w-sm text-m-text-secondary">
-                    A confirmation email has been sent to <span className="font-semibold text-m-text-primary">{email}</span>. We'll meet on <span className="text-emerald-500 font-semibold">{selectedDate}</span> at <span className="text-emerald-500 font-semibold">{selectedTime}</span> via Google Meet.
-                  </p>
                   <button
                     onClick={handleClose}
-                    className="mt-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 !text-white text-xs font-bold transition-colors cursor-pointer shadow-[0_2px_12px_rgba(0,223,130,0.2)]"
+                    className="rounded-xl bg-emerald-600 px-7 py-2.5 text-sm font-bold text-white shadow-[0_4px_16px_rgba(0,201,117,0.25)] transition-colors hover:bg-emerald-500"
                   >
                     Done
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit}>
-                  <div className="px-6 py-5 space-y-5 max-h-[65vh] overflow-y-auto">
-                    {error && (
-                      <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-xs text-red-400">
-                        {error}
-                      </div>
-                    )}
 
-                    {/* 1. Contact Information */}
-                    <div className="space-y-4">
-                      <h3 className="text-[11px] uppercase font-bold tracking-widest text-m-text-muted border-b border-m-border-primary pb-1.5">
-                        Contact Details
-                      </h3>
+              /* ══ FORM ══ */
+              <form onSubmit={handleSubmit}>
 
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600">
+                      <Video className="size-4 text-white" />
+                    </span>
+                    <div>
+                      <h2 className="text-[15px] font-bold text-slate-900 leading-tight">Book a Product Demo</h2>
+                      <p className="text-[11px] text-slate-500 leading-tight">30-min live walkthrough · Google Meet</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    className="grid size-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                    aria-label="Close"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+
+                {/* Perks strip */}
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 border-b border-slate-100 bg-slate-50 px-6 py-2.5">
+                  {PERKS.map((p) => (
+                    <span key={p.text} className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                      <p.icon className="size-3.5 text-emerald-500" />
+                      {p.text}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Body */}
+                <div className="space-y-5 px-6 py-5">
+
+                  {error && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-600">
+                      {error}
+                    </div>
+                  )}
+
+                  {/* ── 1. Contact Details ── */}
+                  <section className="space-y-3">
+                    <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                      <span className="grid size-4 place-items-center rounded bg-slate-100 text-[9px] font-black text-slate-600">1</span>
+                      Contact Details
+                    </p>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="demo-name" className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                        <User className="size-3.5 text-slate-400" /> Full Name <span className="text-emerald-500">*</span>
+                      </label>
+                      <input
+                        id="demo-name"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Jane Smith"
+                        className={inputBase}
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wide text-m-text-muted flex items-center gap-1.5">
-                          <User className="size-3.5" /> Full Name *
+                        <label htmlFor="demo-email" className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                          <Mail className="size-3.5 text-slate-400" /> Work Email <span className="text-emerald-500">*</span>
                         </label>
                         <input
+                          id="demo-email"
                           required
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="Jane Smith"
-                          className={inputCls}
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="jane@company.com"
+                          className={inputBase}
+                          disabled={loading}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label htmlFor="demo-phone" className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                          <Phone className="size-3.5 text-slate-400" /> Phone <span className="text-emerald-500">*</span>
+                        </label>
+                        <input
+                          id="demo-phone"
+                          required
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="+91 98765 43210"
+                          className={inputBase}
+                          disabled={loading}
+                        />
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* ── 2. Schedule ── */}
+                  <section className="space-y-3">
+                    <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                      <span className="grid size-4 place-items-center rounded bg-slate-100 text-[9px] font-black text-slate-600">2</span>
+                      Select Date &amp; Time
+                    </p>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {/* Date dropdown */}
+                      <div className="space-y-1.5">
+                        <label htmlFor="demo-date" className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                          <Calendar className="size-3.5 text-slate-400" /> Date <span className="text-emerald-500">*</span>
+                        </label>
+                        <Dropdown
+                          id="demo-date"
+                          placeholder="Pick a date…"
+                          value={selectedDate}
+                          icon={<Calendar className="size-4" />}
+                          options={dateOptions}
+                          onSelect={setSelectedDate}
                           disabled={loading}
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold uppercase tracking-wide text-m-text-muted flex items-center gap-1.5">
-                            <Mail className="size-3.5" /> Work Email *
-                          </label>
-                          <input
-                            required
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="jane@company.com"
-                            className={inputCls}
-                            disabled={loading}
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold uppercase tracking-wide text-m-text-muted flex items-center gap-1.5">
-                            <Phone className="size-3.5" /> Phone Number *
-                          </label>
-                          <input
-                            required
-                            type="tel"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            placeholder="+1 (555) 012-3456"
-                            className={inputCls}
-                            disabled={loading}
-                          />
-                        </div>
+                      {/* Time dropdown */}
+                      <div className="space-y-1.5">
+                        <label htmlFor="demo-time" className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                          <Clock className="size-3.5 text-slate-400" /> Time <span className="text-emerald-500">*</span>
+                        </label>
+                        <Dropdown
+                          id="demo-time"
+                          placeholder="Pick a time…"
+                          value={selectedTime}
+                          icon={<Clock className="size-4" />}
+                          options={timeOptions}
+                          onSelect={setSelectedTime}
+                          disabled={loading}
+                        />
                       </div>
                     </div>
 
-                    {/* 2. Schedule Appointment */}
-                    <div className="space-y-4 pt-1">
-                      <h3 className="text-[11px] uppercase font-bold tracking-widest text-m-text-muted border-b border-m-border-primary pb-1.5">
-                        Select Date & Time
-                      </h3>
-
-                      {/* Date Selection */}
-                      <div className="space-y-2">
-                        <label className="text-[11px] font-bold uppercase tracking-wide text-m-text-muted flex items-center gap-1.5">
-                          <Calendar className="size-3.5" /> 1. Choose Date *
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {dates.map((d) => {
-                            const isSelected = selectedDate === d.label;
-                            return (
-                              <button
-                                type="button"
-                                key={d.val}
-                                onClick={() => setSelectedDate(d.label)}
-                                disabled={loading}
-                                className={cn(
-                                  "px-2.5 py-2.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer text-center",
-                                  isSelected
-                                    ? "bg-emerald-500/10 border-emerald-500 text-emerald-500 shadow-sm"
-                                    : "bg-m-bg-primary border-m-border-primary text-m-text-secondary hover:bg-m-bg-tertiary hover:text-m-text-primary"
-                                )}
-                              >
-                                {d.label.split(", ")[1]}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Time Selection */}
-                      <div className="space-y-2 pt-1">
-                        <label className="text-[11px] font-bold uppercase tracking-wide text-m-text-muted flex items-center gap-1.5">
-                          <Clock className="size-3.5" /> 2. Choose Time *
-                        </label>
-                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                          {slots.map((s) => {
-                            const isSelected = selectedTime === s;
-                            return (
-                              <button
-                                type="button"
-                                key={s}
-                                onClick={() => setSelectedTime(s)}
-                                disabled={loading}
-                                className={cn(
-                                  "px-1 py-2 rounded-xl border text-[10px] font-bold transition-all cursor-pointer text-center",
-                                  isSelected
-                                    ? "bg-emerald-500/10 border-emerald-500 text-emerald-500 shadow-sm"
-                                    : "bg-m-bg-primary border-m-border-primary text-m-text-secondary hover:bg-m-bg-tertiary hover:text-m-text-primary"
-                                )}
-                              >
-                                {s}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Location Note */}
-                      <div className="flex items-center gap-2 pt-1 text-[10px] text-m-text-tertiary">
-                        <Video className="size-3.5 text-teal-500 shrink-0" />
-                        <span>30-min Google Meet slot. Calendar invite will be sent.</span>
-                      </div>
+                    {/* hint */}
+                    <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                      <Video className="size-3.5 shrink-0 text-emerald-500" />
+                      30-min Google Meet slot · Calendar invite sent to your email after booking
                     </div>
+                  </section>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/80 px-6 py-4">
+                  <div className="text-[11px]">
+                    {selectedDate && selectedTime ? (
+                      <span className="flex items-center gap-1.5 font-semibold text-emerald-600">
+                        <Calendar className="size-3.5" />
+                        {selectedDate} · {selectedTime}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">Select a date and time to continue</span>
+                    )}
                   </div>
 
-                  {/* Summary & Footer */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-6 py-4 border-t border-m-border-primary bg-m-bg-primary/20">
-                    {/* Active slot details summary */}
-                    <div className="flex items-center gap-2 text-xs font-semibold">
-                      {selectedDate && selectedTime ? (
-                        <div className="flex items-center gap-1.5 text-emerald-500">
-                          <Calendar className="size-3.5 shrink-0" />
-                          <span>Selected: {selectedDate.split(", ")[1]} at {selectedTime}</span>
-                        </div>
-                      ) : (
-                        <span className="text-m-text-muted text-[11px]">Select a date and time slot...</span>
-                      )}
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading || !isFormComplete}
-                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed !text-white text-xs font-bold transition-all shadow-[0_2px_12px_rgba(0,223,130,0.2)] flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      {loading && <Loader2 className="size-3.5 animate-spin" />}
-                      Confirm Booking
-                    </button>
-                  </div>
-                </form>
+                  <button
+                    type="submit"
+                    disabled={loading || !isComplete}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-2 rounded-xl px-5 py-2.5 text-[13px] font-bold text-white transition-all",
+                      isComplete && !loading
+                        ? "bg-emerald-600 shadow-[0_4px_16px_rgba(0,201,117,0.3)] hover:bg-emerald-500 hover:-translate-y-px"
+                        : "cursor-not-allowed bg-slate-200 text-slate-400",
+                    )}
+                  >
+                    {loading && <Loader2 className="size-4 animate-spin" />}
+                    {loading ? "Booking…" : "Confirm Booking"}
+                  </button>
+                </div>
+              </form>
               )}
+
             </div>
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    portalRef.current,
   );
 }
