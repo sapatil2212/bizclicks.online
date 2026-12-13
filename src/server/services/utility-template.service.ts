@@ -15,7 +15,7 @@
 
 import { z } from 'zod';
 
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 import {
   detectVertical,
@@ -32,6 +32,7 @@ import {
   VERTICAL_LABEL,
   VERTICALS,
   type TemplateEvent,
+  type TemplateUrlButton,
   type TemplateVariable,
   type Vertical,
 } from '@/lib/whatsapp/appointment-template-library';
@@ -61,8 +62,19 @@ export const REMINDER_OFFSETS = [
   { key: 'r_1h', label: '1 hour before', minutes: 60 },
   { key: 'r_30m', label: '30 minutes before', minutes: 30 },
 ] as const;
-export type ReminderKey = (typeof REMINDER_OFFSETS)[number]['key'];
-export const DEFAULT_REMINDERS: Record<ReminderKey, boolean> = { r_1d: true, r_2h: true, r_1h: true, r_30m: false };
+/**
+ * Missed-appointment follow-up ("we missed you, book again"), stored next to
+ * the reminder intervals. `no_show` sends it when staff mark a visit as a
+ * no-show; `no_show_auto` also sends it for a visit nobody marked, a few hours
+ * after its time with no consultation started. Off by default, because a clinic
+ * that does not record attendance would otherwise message patients who came.
+ */
+export const FOLLOW_UP_OPTIONS = [
+  { key: 'no_show', label: 'Missed appointment follow-up (when marked no-show)' },
+  { key: 'no_show_auto', label: 'Also when still unmarked 3 hours after the appointment' },
+] as const;
+export type ReminderKey = (typeof REMINDER_OFFSETS)[number]['key'] | (typeof FOLLOW_UP_OPTIONS)[number]['key'];
+export const DEFAULT_REMINDERS: Record<ReminderKey, boolean> = { r_1d: true, r_2h: true, r_1h: true, r_30m: false, no_show: true, no_show_auto: false };
 
 export function readReminderSettings(settings: unknown): Record<ReminderKey, boolean> {
   const raw = settings && typeof settings === 'object' ? (settings as { appointmentReminders?: unknown }).appointmentReminders : undefined;
@@ -91,7 +103,9 @@ export const updateTemplateSchema = z.object({
   language: z.string().regex(/^[a-z]{2}(_[A-Z]{2})?$/, 'Use a Meta language code like en_US or hi.').optional(),
   variables: z.array(variableSchema).max(10),
 });
-export const reminderSettingsSchema = z.object(Object.fromEntries(REMINDER_OFFSETS.map((r) => [r.key, z.boolean()])) as Record<ReminderKey, z.ZodBoolean>);
+export const reminderSettingsSchema = z.object(
+  Object.fromEntries([...REMINDER_OFFSETS, ...FOLLOW_UP_OPTIONS].map((r) => [r.key, z.boolean().optional()])) as Record<ReminderKey, z.ZodOptional<z.ZodBoolean>>,
+);
 
 // ── helpers ──────────────────────────────────────────────────────────
 
@@ -285,6 +299,7 @@ export async function listUtilityTemplates(db: TenantDb, ctx: { tenantId: string
     },
     reminders: readReminderSettings(tenant?.settings),
     reminderOptions: REMINDER_OFFSETS.map((r) => ({ key: r.key, label: r.label })),
+    followUpOptions: FOLLOW_UP_OPTIONS.map((r) => ({ key: r.key, label: r.label })),
     items,
   };
 }
@@ -295,7 +310,14 @@ async function loadRow(db: TenantDb, id: string): Promise<TemplateRow> {
   return row;
 }
 
-export async function updateUtilityTemplate(db: TenantDb, ctx: { tenantId: string; userId: string }, id: string, body: z.infer<typeof updateTemplateSchema>) {
+export async function updateUtilityTemplate(
+  db: TenantDb,
+  ctx: { tenantId: string; userId: string },
+  id: string,
+  body: z.infer<typeof updateTemplateSchema>,
+  /** Restoring the library wording: its link buttons and version come with it. */
+  fromLibrary?: { buttons?: TemplateUrlButton[]; version: number },
+) {
   const row = await loadRow(db, id);
   const variables = [...body.variables].sort((a, b) => a.position - b.position);
   const issues = lintUtilityBody(body.bodyText, variables);
@@ -305,6 +327,9 @@ export async function updateUtilityTemplate(db: TenantDb, ctx: { tenantId: strin
     footerText: body.footerText || null,
     language: body.language ?? row.language,
     variables: variables as unknown as Prisma.InputJsonValue,
+    ...(fromLibrary
+      ? { libraryVersion: fromLibrary.version, buttons: fromLibrary.buttons?.length ? (fromLibrary.buttons as unknown as Prisma.InputJsonValue) : Prisma.JsonNull }
+      : {}),
   };
 
   // Never submitted → edit in place.
@@ -348,7 +373,7 @@ export async function resetToLibrary(db: TenantDb, ctx: { tenantId: string; user
   const vertical = (VERTICALS as readonly string[]).includes(row.vertical ?? '') ? (row.vertical as Vertical) : await resolveVertical(db);
   const lib = libraryFor(vertical).find((t) => t.event === row.eventType);
   if (!lib) throw new NotFoundError('Library template');
-  return updateUtilityTemplate(db, ctx, id, { bodyText: lib.bodyText, footerText: lib.footerText, language: lib.language, variables: lib.variables });
+  return updateUtilityTemplate(db, ctx, id, { bodyText: lib.bodyText, footerText: lib.footerText, language: lib.language, variables: lib.variables }, { buttons: lib.buttons, version: lib.version });
 }
 
 export async function submitUtilityTemplate(db: TenantDb, ctx: { tenantId: string; userId: string }, id: string, origin?: string) {
@@ -357,7 +382,7 @@ export async function submitUtilityTemplate(db: TenantDb, ctx: { tenantId: strin
   const urlButtons = readUrlButtons(row.buttons);
   const site = [configuredSiteUrl(), publicSiteUrl(), origin ?? ''].find((o) => isPublicSite(o)) ?? '';
   if (urlButtons.length && !site) {
-    throw new ValidationError('The "View live queue" button needs your live site address (https). Set NEXT_PUBLIC_SITE_URL to it, or submit this template from the live site.');
+    throw new ValidationError(`The "${urlButtons[0].text}" button needs your live site address (https). Set NEXT_PUBLIC_SITE_URL to it, or submit this template from the live site.`);
   }
   if (row.status === 'Approved') throw new ConflictError('This template is already approved by Meta. Edit it to submit a new version.');
   if (row.status === 'Pending') throw new ConflictError('This template is already waiting for Meta review.');
@@ -533,13 +558,15 @@ export async function setTemplateEnabled(db: TenantDb, id: string, enabled: bool
   return toDto(await loadRow(db, id), null);
 }
 
-export async function saveReminderSettings(tenantId: string, settings: Record<ReminderKey, boolean>) {
+export async function saveReminderSettings(tenantId: string, settings: Partial<Record<ReminderKey, boolean | undefined>>) {
   // Tenant is a global model: update only the caller's own row, by id.
   const tenant = await systemDb.tenant.findUnique({ where: { id: tenantId }, select: { id: true, settings: true } });
   if (!tenant) throw new NotFoundError('Workspace');
   const current = tenant.settings && typeof tenant.settings === 'object' ? (tenant.settings as Record<string, unknown>) : {};
-  await systemDb.tenant.update({ where: { id: tenantId }, data: { settings: { ...current, appointmentReminders: settings } as Prisma.InputJsonValue } });
-  return readReminderSettings({ appointmentReminders: settings });
+  // Keys the request leaves out keep their saved value.
+  const next = readReminderSettings({ appointmentReminders: { ...readReminderSettings(current), ...Object.fromEntries(Object.entries(settings).filter(([, v]) => typeof v === 'boolean')) } });
+  await systemDb.tenant.update({ where: { id: tenantId }, data: { settings: { ...current, appointmentReminders: next } as Prisma.InputJsonValue } });
+  return next;
 }
 
 /** An https origin patients' phones can open (not localhost or a private address). */

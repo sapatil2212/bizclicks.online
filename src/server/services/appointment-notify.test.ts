@@ -301,7 +301,7 @@ describe('reminder scheduling', () => {
   });
 
   it('reads reminder settings with defaults', () => {
-    expect(readReminderSettings(null)).toEqual({ r_1d: true, r_2h: true, r_1h: true, r_30m: false });
-    expect(readReminderSettings({ appointmentReminders: { r_30m: true, r_1h: false } })).toEqual({ r_1d: true, r_2h: true, r_1h: false, r_30m: true });
+    expect(readReminderSettings(null)).toEqual({ r_1d: true, r_2h: true, r_1h: true, r_30m: false, no_show: true, no_show_auto: false });
+    expect(readReminderSettings({ appointmentReminders: { r_30m: true, r_1h: false } })).toEqual({ r_1d: true, r_2h: true, r_1h: false, r_30m: true, no_show: true, no_show_auto: false });
   });
 });

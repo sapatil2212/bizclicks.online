@@ -53,6 +53,7 @@ interface Data {
   stats: { total: number; approved: number; pending: number; rejected: number; draft: number; active: number };
   reminders: Record<string, boolean>;
   reminderOptions: Array<{ key: string; label: string }>;
+  followUpOptions: Array<{ key: string; label: string }>;
   items: Tpl[];
 }
 interface LogRow {
@@ -100,6 +101,7 @@ const SOURCE_LABEL: Record<VariableSource, string> = {
   membership_end: 'Membership end',
   status_link: 'Live queue link',
   queue_link_key: 'Live queue link code',
+  booking_slug: 'Booking page code',
 };
 const SUBMITTABLE = ['Draft', 'Rejected', 'Paused', 'Disabled'];
 const canSubmit = (t: { status: string; issues: string[] }) => SUBMITTABLE.includes(t.status) && t.issues.length === 0;
@@ -440,6 +442,25 @@ export default function WhatsappTemplatesPage() {
               </label>
             ))}
           </div>
+          {data?.followUpOptions?.length ? (
+            <div className="mt-5 border-t border-border/70 pt-4">
+              <h3 className="text-sm font-medium">Missed appointments</h3>
+              <p className="mt-1 text-xs text-muted-foreground">A friendly &quot;we missed you&quot; message with a link to book a new time, sent once per missed visit. Turn on the second option only if your team marks visits as completed, otherwise patients who came may get it.</p>
+              <div className="mt-3 space-y-3">
+                {data.followUpOptions.map((o) => (
+                  <label key={o.key} className="flex items-center justify-between gap-3 text-sm">
+                    {o.label}
+                    <Switch
+                      checked={Boolean(reminders[o.key])}
+                      disabled={o.key === 'no_show_auto' && !reminders.no_show}
+                      onCheckedChange={(v: boolean) => setReminders((r) => ({ ...r, [o.key]: v }))}
+                      aria-label={o.label}
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <Button className="mt-4 w-full" disabled={!remindersChanged || savingReminders} onClick={saveReminders}>
             {savingReminders ? <Loader2 className="size-4 animate-spin" /> : null} Save schedule
           </Button>

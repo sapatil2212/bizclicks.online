@@ -6,7 +6,10 @@
  *   r_2h           ~2h before
  *   r_1h           ~1h before
  *   completed      when staff marks the visit completed (thank-you + feedback ask)
- *   no_show        when staff marks it no-show (offer to rebook)
+ *   no_show        missed visit: "we missed you" + a link to book again. Sent when
+ *                  staff mark it no-show or, if the clinic opted in, when it is still
+ *                  scheduled 3 hours after its time with no consultation started
+ *                  (daytime only). Clinics switch it off in the reminder settings.
  *   health_2d      2 days after a completed visit ("how are you feeling?")
  *   followup_3d    3 days after a completed visit (follow-up / review booking)
  *   queue_link     right after the confirmation: the patient's private live-queue page
@@ -53,9 +56,21 @@ const HOUR = 3_600_000;
 
 export type LifecycleStep = 'confirmation' | 'queue_link' | 'r_1d' | 'r_2h' | 'r_1h' | 'r_30m' | 'completed' | 'no_show' | 'health_2d' | 'followup_3d';
 
-/** Reminder intervals a tenant can switch on/off (Tenant.settings.appointmentReminders). */
-export type ReminderToggles = Partial<Record<'r_1d' | 'r_2h' | 'r_1h' | 'r_30m', boolean>>;
-const DEFAULT_TOGGLES: Required<ReminderToggles> = { r_1d: true, r_2h: true, r_1h: true, r_30m: false };
+/** Reminder intervals and the missed-visit follow-up a tenant can switch on/off (Tenant.settings.appointmentReminders). */
+export type ReminderToggles = Partial<Record<'r_1d' | 'r_2h' | 'r_1h' | 'r_30m' | 'no_show' | 'no_show_auto', boolean>>;
+const DEFAULT_TOGGLES: Required<ReminderToggles> = { r_1d: true, r_2h: true, r_1h: true, r_30m: false, no_show: true, no_show_auto: false };
+
+/** An unmarked visit counts as missed this long after its time… */
+export const NO_SHOW_GRACE_MS = 3 * HOUR;
+/** …and is followed up until this long after it (then it is too late to say). */
+export const NO_SHOW_LATEST_MS = 20 * HOUR;
+/** Unprompted missed-visit messages only go out 09:00–20:59 clinic time. */
+const DAY_HOURS = { from: 9, to: 21 };
+
+/** Hour of the day (0–23) in TZ. */
+export function localHour(at: Date): number {
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', hour: '2-digit' }).format(at)) % 24;
+}
 
 /** Offset (ms) of TZ from UTC at a given instant. */
 function tzOffsetMs(at: Date): number {
@@ -81,7 +96,15 @@ export function dueStep(input: { status: string; at: Date; createdAt: Date; upda
   const on = { ...DEFAULT_TOGGLES, ...(input.reminders ?? {}) };
 
   if (status === 'scheduled') {
-    if (until <= 0) return null;
+    if (until <= 0) {
+      // Still on the schedule after its time: nobody marked the visit. With
+      // the clinic's opt-in, a few hours later it is followed up as missed.
+      const late = -until;
+      if (!on.no_show || !on.no_show_auto || input.consultationStarted || has('no_show')) return null;
+      if (late < NO_SHOW_GRACE_MS || late >= NO_SHOW_LATEST_MS) return null;
+      const hour = localHour(now);
+      return hour >= DAY_HOURS.from && hour < DAY_HOURS.to ? 'no_show' : null;
+    }
     // The patient is already with the doctor (called in early from the queue).
     if (input.consultationStarted) return null;
     const age = now.getTime() - input.createdAt.getTime();
@@ -102,7 +125,7 @@ export function dueStep(input: { status: string; at: Date; createdAt: Date; upda
     return null;
   }
   if (status === 'no_show') {
-    return has('no_show') || now.getTime() - input.updatedAt.getTime() > 72 * HOUR ? null : 'no_show';
+    return !on.no_show || has('no_show') || now.getTime() - input.updatedAt.getTime() > 72 * HOUR ? null : 'no_show';
   }
   if (status === 'completed') {
     const since = now.getTime() - at.getTime();
@@ -162,7 +185,12 @@ The page shows the number being seen now and how many patients are ahead of you.
         .filter(Boolean)
         .join('\n\n');
     case 'no_show':
-      return `Hello ${who}, we missed you at your appointment on ${when}. Would you like to book a new time?${a.link ? `\n\nBook here: ${a.link}` : '\nJust reply here and we will help.'}`;
+      return [
+        `💙 Hello ${who}, we missed you at ${a.clinic} for your appointment${a.doctor ? ` with ${doctorTitle(a.doctor)}` : ''} on ${when}. We hope everything is all right.`,
+        a.link
+          ? `Whenever it suits you, you can book a new time here:\n${a.link}\n\nOr just reply to this message and we will help you find a slot.`
+          : 'Whenever it suits you, just reply to this message and we will help you book a new time.',
+      ].join('\n\n');
     case 'health_2d':
       return `💚 Hello ${who}, this is ${a.clinic}. How are you feeling after your visit with ${doctorTitle(a.doctor)}? Reply here if you have any questions or concerns — we're happy to help.`;
     case 'followup_3d':
@@ -234,16 +262,19 @@ export async function runAppointmentLifecycle(now = new Date(), opts: { appointm
     const statusLink = publicSite && a.doctorId && typeof record.token === 'number' ? `${site}/queue/my/${patientQueueKey(a.id)}` : '';
     const step = dueStep({ status: a.status, at, createdAt: a.createdAt, updatedAt: a.updatedAt, sent: record, now, reminders: reminderSettings.get(a.clinic.tenantId), consultationStarted: Boolean(a.consultation && a.consultation.status !== 'cancelled'), queueLink: Boolean(statusLink) });
     if (!step) continue;
+    // A missed visit nobody marked: say so in the record (staff then see it was sent).
+    const auto = step === 'no_show' && a.status === 'scheduled' ? { no_show_by: 'auto' } : {};
 
     // Claim first so two ticks can never double-send.
     const claimed = await systemDb.appointment.updateMany({
       where: { id: a.id, updatedAt: a.updatedAt },
-      data: { remindersSent: { ...record, [step]: now.toISOString() } as Prisma.InputJsonObject },
+      data: { remindersSent: { ...record, [step]: now.toISOString(), ...auto } as Prisma.InputJsonObject },
     });
     if (!claimed.count) continue;
 
     // Thank-you: the clinic's AI review page and social profiles.
     const extras = step === 'completed' ? await visitLinksFor(a.clinic.tenantId, { site: publicSite ? site : '', clinicId: a.clinic.id, clinicName: a.clinic.clinicName, now: now.getTime() }) : null;
+    const bookingSlug = await bookingSlugFor(a.clinic.id);
     const text = messageFor(step, {
       ...(extras ?? {}),
       patient: a.patientName || a.contact.name || '',
@@ -252,7 +283,7 @@ export async function runAppointmentLifecycle(now = new Date(), opts: { appointm
       date: a.appointmentDate,
       time: a.appointmentTime,
       token: typeof record.token === 'number' ? record.token : undefined,
-      link: site ? `${site}/book/${await bookingSlugFor(a.clinic.id)}` : '',
+      link: site ? `${site}/book/${bookingSlug}` : '',
       statusLink,
     });
     const date = a.appointmentDate.toISOString().slice(0, 10);
@@ -281,6 +312,7 @@ export async function runAppointmentLifecycle(now = new Date(), opts: { appointm
         token: typeof record.token === 'number' ? record.token : undefined,
         statusLink,
         statusKey: statusLink ? patientQueueKey(a.id) : null,
+        bookingSlug,
       }),
     });
     const ok = result.status === 'sent' || result.status === 'duplicate';
@@ -290,7 +322,7 @@ export async function runAppointmentLifecycle(now = new Date(), opts: { appointm
       if (step === 'followup_3d') await systemDb.appointment.update({ where: { id: a.id }, data: { followupSent: true } }).catch(() => undefined);
     } else {
       // Record the failure so the team can see why a reminder didn't arrive.
-      await systemDb.appointment.update({ where: { id: a.id }, data: { remindersSent: { ...record, [step]: now.toISOString(), [`${step}_failed`]: result.status } as Prisma.InputJsonObject } }).catch(() => undefined);
+      await systemDb.appointment.update({ where: { id: a.id }, data: { remindersSent: { ...record, [step]: now.toISOString(), ...auto, [`${step}_failed`]: result.status } as Prisma.InputJsonObject } }).catch(() => undefined);
     }
   }
   if (sent) log.info('lifecycle messages sent', { checked: rows.length, sent });

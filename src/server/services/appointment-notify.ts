@@ -294,6 +294,8 @@ export function appointmentValues(a: {
   statusLink?: string | null;
   /** Its code (the `{{1}}` of the template's "View live queue" button). */
   statusKey?: string | null;
+  /** Clinic's booking-page slug (the `{{1}}` of the missed-appointment "Book again" button). */
+  bookingSlug?: string | null;
 }): Partial<Record<VariableSource, string>> {
   const d = new Date(`${a.date}T00:00:00Z`);
   const [h, m] = a.time.split(':').map(Number);
@@ -310,5 +312,6 @@ export function appointmentValues(a: {
     token_number: a.token !== null && a.token !== undefined && String(a.token) !== '' ? String(a.token) : undefined,
     status_link: a.statusLink || undefined,
     queue_link_key: a.statusKey || undefined,
+    booking_slug: a.bookingSlug || undefined,
   };
 }

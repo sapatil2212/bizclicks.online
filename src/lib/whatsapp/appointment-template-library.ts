@@ -23,8 +23,9 @@ export const LIBRARY_VERSION = 2;
  * other provisioned template as outdated. v2 of token_confirmation: "Token
  * number" became "Clinic queue no.", since Meta treats "token" as an
  * authentication (OTP) signal and can recategorise or reject the template.
+ * v2 of no_show: warmer wording and a "Book again" button to the booking page.
  */
-const EVENT_VERSION: Partial<Record<TemplateEvent, number>> = { token_confirmation: 2 };
+const EVENT_VERSION: Partial<Record<TemplateEvent, number>> = { token_confirmation: 2, no_show: 2 };
 
 export function libraryVersionFor(event: string): number {
   return EVENT_VERSION[event as TemplateEvent] ?? 1;
@@ -37,7 +38,7 @@ export const VERTICALS = ['clinic', 'dental', 'hospital', 'gym', 'salon', 'hotel
 export type Vertical = (typeof VERTICALS)[number];
 
 /** Where each `{{n}}` gets its value when a message is sent. */
-export const VARIABLE_SOURCES = ['customer_name', 'business_name', 'appointment_date', 'appointment_time', 'service_name', 'appointment_ref', 'token_number', 'doctor_name', 'member_code', 'package_name', 'membership_start', 'membership_end', 'status_link', 'queue_link_key'] as const;
+export const VARIABLE_SOURCES = ['customer_name', 'business_name', 'appointment_date', 'appointment_time', 'service_name', 'appointment_ref', 'token_number', 'doctor_name', 'member_code', 'package_name', 'membership_start', 'membership_end', 'status_link', 'queue_link_key', 'booking_slug'] as const;
 export type VariableSource = (typeof VARIABLE_SOURCES)[number];
 
 export interface TemplateVariable {
@@ -81,6 +82,8 @@ export interface LibraryTemplate {
 
 /** Patient live-queue page; `{{1}}` is the appointment's signed key. */
 export const QUEUE_BUTTON_PATH = '/queue/my/{{1}}';
+/** Public booking page; `{{1}}` is the clinic / business booking slug. */
+export const BOOKING_BUTTON_PATH = '/book/{{1}}';
 const QUEUE_KEY_EXAMPLE = '0f8fad5b-d9cb-469f-a165-70867728950e.Xk2pQ9vLm3RtY8wZa1bC4dE7fG0hJ2kN';
 
 /** Reads stored template buttons (MessageTemplate.buttons), keeping only valid URL buttons. */
@@ -177,6 +180,7 @@ function vars(t: Terms, which: VariableSource[]): TemplateVariable[] {
     membership_end: { name: 'Valid until', fallback: 'the end date', example: '28 Feb 2027' },
     status_link: { name: 'Live queue link', fallback: '-', example: 'https://app.chatnexgen.com/queue/my/0f8fad5b-d9cb-469f-a165-70867728950e.Xk2pQ9' },
     queue_link_key: { name: 'Live queue link code', fallback: '-', example: QUEUE_KEY_EXAMPLE },
+    booking_slug: { name: 'Booking page code', fallback: '-', example: 'brightsmile-dental' },
   };
   return which.map((source, i) => ({ position: i + 1, source, ...meta[source] }));
 }
@@ -247,9 +251,10 @@ function build(vertical: Vertical, event: TemplateEvent): LibraryTemplate {
       return {
         ...base,
         title: `Missed ${t.visit}`,
-        description: `Sent when a ${t.visit} is marked as a no-show, so the customer can book again.`,
-        bodyText: `Hello {{1}},\n\nWe missed you at your ${t.visit} at {{2}} scheduled for {{3}} at {{4}}.\n\nReply to this message and we will help you book a new time.`,
+        description: `Sent when a ${t.visit} is missed (marked as a no-show), so the customer can book again.`,
+        bodyText: `Hello {{1}},\n\nWe missed you at your ${t.visit} at {{2}} scheduled for {{3}} at {{4}}. We hope everything is all right.\n\nWhenever it suits you, tap the button below to book a new time, or reply to this message and we will help you.`,
         variables: vars(t, ['customer_name', 'business_name', 'appointment_date', 'appointment_time']),
+        buttons: [{ type: 'URL', text: 'Book again', path: BOOKING_BUTTON_PATH, source: 'booking_slug', example: 'brightsmile-dental' }],
       };
     case 'token_confirmation':
       return {

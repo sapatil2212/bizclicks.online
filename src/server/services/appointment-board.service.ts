@@ -18,7 +18,7 @@ import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 
 import { triggerRealtimeEvent } from '@/lib/realtime';
-import { ConflictError, NotFoundError, tenantDb, ValidationError, type TenantDb } from '../kernel';
+import { ConflictError, NotFoundError, systemDb, tenantDb, ValidationError, type TenantDb } from '../kernel';
 import { AppointmentService, CLINIC_TIME_ZONE } from './appointment.service';
 import { todayIn } from './availability';
 import { assignToken, bookingRef, pretty, prettyTime } from './booking-notify';
@@ -123,7 +123,7 @@ function sentLog(v: unknown): Record<string, unknown> {
 const canMessage = (r: Row) => Boolean((r.detail?.patientPhone || r.contact?.phone) && (!r.detail || r.detail.whatsappConsent));
 
 /** Sends through the notification engine (24h window → text, else approved template). */
-async function notifyPatient(tenantId: string, clinicName: string, r: Row, event: NotifyEvent, eventKey: string, text: string): Promise<boolean> {
+async function notifyPatient(tenantId: string, clinicName: string, r: Row, event: NotifyEvent, eventKey: string, text: string, extra: { bookingSlug?: string } = {}): Promise<boolean> {
   const date = dateOnly(r.appointmentDate);
   const res = await deliverAppointmentMessage({
     tenantId,
@@ -144,6 +144,7 @@ async function notifyPatient(tenantId: string, clinicName: string, r: Row, event
       department: r.detail?.department?.name ?? r.doctor?.specialization,
       ref: r.detail?.appointmentRef ?? bookingRef(r.id),
       token: ((t) => (typeof t === 'number' ? t : undefined))(sentLog(r.remindersSent).token),
+      bookingSlug: extra.bookingSlug,
     }),
   });
   return res.status === 'sent';
@@ -498,6 +499,13 @@ export const queueStatusSchema = z.object({
  * who agreed to WhatsApp updates. The scheduled lifecycle engine is told the
  * completed / no-show step was handled so it does not send a second copy.
  */
+/** The clinic's "missed appointment follow-up" switch (Tenant is global → read by id). */
+async function noShowFollowUpEnabled(tenantId: string): Promise<boolean> {
+  const { readReminderSettings } = await import('./utility-template.service');
+  const tenant = await systemDb.tenant.findUnique({ where: { id: tenantId }, select: { settings: true } });
+  return readReminderSettings(tenant?.settings).no_show;
+}
+
 export async function setQueueStatus(
   db: TenantDb,
   ctx: { tenantId: string; userId: string; role: string },
@@ -516,8 +524,8 @@ export async function setQueueStatus(
   const consultDone = consult?.status === 'completed';
   // One key per change, so ready → cancelled → ready sends every message.
   const changeKey = (kind: string) => `${kind}@${slot}#${new Date().toISOString().slice(0, 16)}`;
-  const send = (event: NotifyEvent, kind: string, text: string) =>
-    body.notify && notifiable ? notifyPatient(ctx.tenantId, clinic.clinicName, before, event, changeKey(kind), text) : Promise.resolve(false);
+  const send = (event: NotifyEvent, kind: string, text: string, extra?: { bookingSlug?: string }) =>
+    body.notify && notifiable ? notifyPatient(ctx.tenantId, clinic.clinicName, before, event, changeKey(kind), text, extra) : Promise.resolve(false);
   let messaged = false;
   let consultationId: string | undefined;
 
@@ -614,8 +622,18 @@ export async function setQueueStatus(
       if (consultOpen) throw new ConflictError('The patient is being seen, so this cannot be marked as a no-show.');
       if (before.status === 'cancelled') await reinstate();
       if (before.status !== 'no_show') await service.setStatus(id, { status: 'no_show' });
+      // The missed-visit follow-up goes once per visit: not when the clinic
+      // switched it off, nor when the patient was already told about this miss
+      // (automatically, by the scheduler, or an earlier mark). Reinstating the
+      // visit clears that record, so a later miss is told again.
+      const prior = sentLog(before.remindersSent);
+      const alreadyTold = before.status !== 'cancelled' && Boolean(prior.no_show) && prior.no_show_by !== 'staff_silent' && !prior.no_show_failed;
+      const followUpOn = await noShowFollowUpEnabled(ctx.tenantId);
+      if (alreadyTold) break;
       await markLifecycle('no_show');
-      messaged = await send('no_show', 'no_show', await lifecycleText('no_show'));
+      if (!followUpOn) break;
+      const { bookingSlugFor } = await import('./booking-slug');
+      messaged = await send('no_show', 'no_show', await lifecycleText('no_show'), { bookingSlug: await bookingSlugFor(clinic.id) });
       break;
     }
     case 'cancelled': {
