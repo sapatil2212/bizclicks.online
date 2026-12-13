@@ -246,6 +246,8 @@ export async function consultationQueue(db: TenantDb, q: z.infer<typeof queueQue
       return {
         appointmentId: a.id,
         ref: a.detail?.appointmentRef ?? bookingRef(a.id),
+        // Queue number given to the patient (kept in step with the schedule by queue-token-sync).
+        token: ((t) => (typeof t === 'number' ? t : null))((a.remindersSent as Record<string, unknown> | null)?.token),
         patient: {
           contactId: a.contactId,
           name: a.patientName || a.contact?.name || 'Patient',

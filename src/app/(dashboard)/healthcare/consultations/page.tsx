@@ -20,6 +20,8 @@ type Tab = 'today' | 'upcoming' | 'waiting' | 'in_progress' | 'completed' | 'all
 interface Row {
   appointmentId: string;
   ref: string;
+  /** Queue number for the doctor's day; null when none was given. */
+  token: number | null;
   patient: { contactId: string; name: string; code: string | null; age: string | null; gender: string | null; phone: string | null };
   doctor: { id: string; name: string } | null;
   department: string | null;
@@ -102,9 +104,6 @@ const fmtPhone = (p?: string | null) => {
   const d = p.replace(/\D/g, '');
   return d.length === 12 && d.startsWith('91') ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : `+${d}`;
 };
-const initials = (n?: string | null) => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
-const AVATARS = ['bg-sky-500/15', 'bg-emerald-500/15', 'bg-violet-500/15', 'bg-amber-500/15', 'bg-rose-500/15', 'bg-teal-500/15'];
-const avatarColor = (id: string) => AVATARS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
 
 export default function ConsultationsPage() {
   const router = useRouter();
@@ -415,7 +414,11 @@ export default function ConsultationsPage() {
                     <td className="py-2 pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="size-4 rx-check" aria-label={`Select ${r.patient.name}`} checked={selected.has(r.appointmentId)} onChange={() => toggleOne(r.appointmentId)} /></td>
                     <td className="px-4 py-2">
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-foreground ${avatarColor(r.patient.contactId)}`}>{initials(r.patient.name)}</span>
+                        {r.token !== null ? (
+                          <span title={`Queue no. ${r.token}`} aria-label={`Queue number ${r.token}`} className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-[13px] font-bold tabular-nums text-primary">{r.token}</span>
+                        ) : (
+                          <span title="No queue number" aria-label="No queue number" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-[13px] font-semibold text-muted-foreground">–</span>
+                        )}
                         <div className="min-w-0">
                           <p className="truncate font-medium">{r.patient.name}</p>
                           <p className="truncate text-[11px] text-muted-foreground">
