@@ -11,6 +11,7 @@
 import { sendSystemEmail } from '@/lib/email/smtp';
 import { emailButton, emailDivider, emailHeading, emailLayout, emailSubtitle, emailText, emailTokens } from '@/lib/email/template';
 import { getLogger, systemDb } from '../kernel';
+import { sendPlatformWelcome } from './platform-whatsapp.service';
 
 const log = getLogger('account-activation');
 
@@ -65,6 +66,9 @@ export async function activateAccount(userId: string, opts: { plan?: string | nu
         emailButton(dashboardUrl, 'Log in to dashboard'),
     }),
   }).catch((e: unknown) => log.warn('activation email failed', { userId, err: e }));
+
+  // Welcome message from ChatNexGen's own WhatsApp number, when set to "on activation".
+  if (firstActivation) void sendPlatformWelcome(userId, 'activated');
 
   log.info('account activated', { userId, plan, reason: opts.reason, until: subscriptionExpiresAt.toISOString() });
   return { subscriptionExpiresAt, plan, firstActivation };

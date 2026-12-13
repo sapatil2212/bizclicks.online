@@ -6,7 +6,7 @@ import Link from "next/link";
 import { BarChart2, FileText, Gift, Loader2, LogOut, Menu, Plug, Settings, ShieldCheck, Stethoscope, UserPlus, Users, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const NAV = [
   { href: "/super-admin", label: "Overview", icon: BarChart2, title: "Overview" },
@@ -207,10 +207,13 @@ function ShellFrame({ children, admin, sidebarOpen, setSidebarOpen, onSignOut, p
                 </span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="flex items-center gap-2 text-[12px] font-normal">
-                  <ShieldCheck className="size-3.5 text-primary" />
-                  <span className="truncate">{admin ?? "Super admin"}</span>
-                </DropdownMenuLabel>
+                {/* Base UI: a menu label must sit inside a group, or opening the menu crashes the page. */}
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="flex items-center gap-2 text-[12px] font-normal">
+                    <ShieldCheck className="size-3.5 text-primary" />
+                    <span className="truncate">{admin ?? "Super admin"}</span>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.push("/super-admin/settings")}><Settings className="size-4" /> Settings</DropdownMenuItem>
                 <DropdownMenuItem variant="destructive" onClick={onSignOut}><LogOut className="size-4" /> Sign out</DropdownMenuItem>

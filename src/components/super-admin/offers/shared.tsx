@@ -90,7 +90,7 @@ export function AdminModal({ title, subtitle, onClose, children, footer, wide }:
   );
 }
 
-export function Field({ label, hint, children, className }: { label: string; hint?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Field({ label, hint, children, className }: { label: React.ReactNode; hint?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <label className={`block space-y-1 ${className ?? ""}`}>
       <span className="text-[12px] font-medium">{label}</span>

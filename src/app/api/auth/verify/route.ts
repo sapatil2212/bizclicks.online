@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { sendSystemEmail } from '@/lib/email/smtp'
 import { emailLayout, emailHeading, emailSubtitle, emailDetails, emailButton, emailText } from '@/lib/email/template'
+import { sendPlatformWelcome } from '@/server/services/platform-whatsapp.service'
 
 export async function POST(req: NextRequest) {
   try {
@@ -52,6 +53,9 @@ export async function POST(req: NextRequest) {
         verificationTokenExpiry: null
       }
     })
+
+    // Welcome message from ChatNexGen's own WhatsApp number (Super Admin → Integrations), when set to "on registration".
+    void sendPlatformWelcome(user.id, 'registered')
 
     // Notify Super Admin via Email
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'

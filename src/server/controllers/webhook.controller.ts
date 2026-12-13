@@ -44,6 +44,7 @@ import { routeInbound, type FlowPass } from '../services/inbound-router';
 import { sendAiFallback } from '../services/ai-fallback';
 import { AiUnavailableError, type AiOutcome } from '@/lib/ai/outcome';
 import { InboundService, type InboundMessage } from '../services/inbound.service';
+import { platformWebhookSecrets } from '../services/platform-whatsapp.service';
 import { TemplateService } from '../services/template.service';
 import { WhatsappTransport } from '../services/whatsapp-transport';
 import type { AutomationTriggerType } from '../validators/automation.validator';
@@ -195,6 +196,13 @@ async function verifySubscription(url: URL): Promise<Response> {
 
   if (process.env.WEBHOOK_VERIFY_TOKEN && process.env.WEBHOOK_VERIFY_TOKEN === verifyToken) {
     log.info('webhook verified from the environment token');
+    return plainText(challenge);
+  }
+
+  // ChatNexGen's own number (Super Admin → Integrations → WhatsApp).
+  const platform = await platformWebhookSecrets();
+  if (platform?.verifyToken && platform.verifyToken === verifyToken) {
+    log.info('webhook verified for the platform WhatsApp number');
     return plainText(challenge);
   }
 
@@ -757,6 +765,12 @@ export const webhookController = {
           } catch (error) {
             log.warn('tenant app secret could not be decrypted', { err: error });
           }
+        }
+        // No tenant has this number: it may be ChatNexGen's own (super admin).
+        if (!config) {
+          const platform = await platformWebhookSecrets();
+          const ours = platform && (phoneNumberId ? platform.phoneNumberId === phoneNumberId : platform.wabaId === wabaId);
+          if (ours && platform.appSecret) tenantSecret = platform.appSecret;
         }
       }
 
