@@ -26,6 +26,7 @@ import {
 import { invalidateClinicCacheForTenant } from '@/lib/healthcare/clinic-cache';
 import { listBlockedDates, mergeProfileDates } from '@/lib/healthcare/doctor-leave';
 import { notifyAffectedAppointments } from '@/server/services/closure-notify';
+import { syncClinicQueueTokens } from '@/server/services/queue-token-sync';
 import { ConflictError, createHandler, logger, NotFoundError, result, serializeError, ValidationError, type TenantDb } from '../kernel';
 import { deleteMemberAccount } from '../services/user-handover';
 
@@ -312,7 +313,11 @@ export const clinicDirectoryController = {
       const clinic = await requireClinic(db);
       await saveDoctor(db, clinic.id, body, params.id);
       invalidateClinicCacheForTenant(ctx.tenantId);
-      if (body.leaves) void notifyAffectedAppointments({ clinicId: clinic.id, doctorId: params.id }).catch((e) => logger.warn('clinic.doctors.leave_notify_failed', { error: serializeError(e) }));
+      // Leaves first (they cancel whole days), then renumber what is left and tell those patients.
+      void (async () => {
+        if (body.leaves) await notifyAffectedAppointments({ clinicId: clinic.id, doctorId: params.id });
+        await syncClinicQueueTokens({ clinicId: clinic.id, doctorId: params.id });
+      })().catch((e) => logger.warn('clinic.doctors.leave_notify_failed', { error: serializeError(e) }));
       return toDoctor((await db.doctor.findFirst({ where: { id: params.id }, include: doctorInclude })) as never);
     },
   }),

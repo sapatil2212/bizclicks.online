@@ -1213,13 +1213,17 @@ async function applyBookingFlowResult(o: {
         where: { id: st.targetId },
         data: { remindersSent: { token: log.token, source: log.source, confirmation: log.confirmation, rescheduledFrom: before ? `${before.appointmentDate.toISOString().slice(0, 10)} ${before.appointmentTime}` : undefined } as any },
       })
+      // The new slot has its own queue number; tell the patient in the reply below.
+      const { refreshTokenAfterReschedule } = await import('@/server/services/queue-token-sync')
+      const token = await refreshTokenAfterReschedule(o.tenantId, st.targetId!).catch(() => null)
+      const tokenLine = token ? (st.lang === 'hi' ? `\n🎟️ Naya queue no: *${token}*` : `\n🎟️ New queue no: *${token}*`) : ''
       invalidateAppointmentsCache(o.clinic.id)
       appointmentsChanged(o.tenantId, { id: st.targetId, kind: 'rescheduled' })
       notifyTenant(o.tenantId, { type: 'booking', title: 'Appointment rescheduled on WhatsApp', body: `${st.name ?? 'Patient'} → ${pretty(st.date!)} ${prettyTime(st.time!)}`, href: '/healthcare/appointments' })
       await save(null, 'confirmed')
       text = st.lang === 'hi'
-        ? `Ho gaya ✅ Aapka appointment shift kar diya hai.\n\n🩺 ${formatDocName(st.doctorName ?? '')}\n📅 ${pretty(st.date!)} · ${prettyTime(st.time!)}\n\nKoi aur madad chahiye to bataiye. 🙏`
-        : `All set ✅ Your appointment has been moved.\n\n🩺 ${formatDocName(st.doctorName ?? '')}\n📅 ${pretty(st.date!)} · ${prettyTime(st.time!)}\n\nAnything else I can help with? 🙏`
+        ? `Ho gaya ✅ Aapka appointment shift kar diya hai.\n\n🩺 ${formatDocName(st.doctorName ?? '')}\n📅 ${pretty(st.date!)} · ${prettyTime(st.time!)}${tokenLine}\n\nKoi aur madad chahiye to bataiye. 🙏`
+        : `All set ✅ Your appointment has been moved.\n\n🩺 ${formatDocName(st.doctorName ?? '')}\n📅 ${pretty(st.date!)} · ${prettyTime(st.time!)}${tokenLine}\n\nAnything else I can help with? 🙏`
     } catch (err: any) {
       result = await retryTime(st, o.flow, err?.message && !/internal/i.test(err.message) ? err.message : 'That time is no longer available.')
       if (result.kind === 'reply') {

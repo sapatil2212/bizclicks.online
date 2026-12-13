@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { verifyAccessToken, rotateRefreshToken } from '@/lib/auth'
 import { invalidateClinicCacheForTenant } from '@/lib/healthcare/clinic-cache'
 import { notifyAffectedAppointments } from '@/server/services/closure-notify'
+import { syncClinicQueueTokens } from '@/server/services/queue-token-sync'
 import { invalidateBookingSlugs } from '@/server/services/booking-slug'
 import { provisionTemplates } from '@/server/services/utility-template.service'
 import { tenantDb } from '@/server/kernel'
@@ -240,7 +241,10 @@ export async function POST(req: NextRequest) {
       })
 
       // Cancel + notify bookings that now fall on a closure / leave date.
-      void notifyAffectedAppointments({ clinicId }).catch((e) => console.error('[Setup] closure notify failed', e))
+      // Then renumber the remaining queue and tell patients whose number changed.
+      void notifyAffectedAppointments({ clinicId })
+        .then(() => syncClinicQueueTokens({ clinicId }))
+        .catch((e) => console.error('[Setup] closure notify failed', e))
       return NextResponse.json({ success: true })
     }
 
@@ -277,7 +281,10 @@ export async function POST(req: NextRequest) {
       }
 
       // Cancel + notify bookings that now fall on a closure / leave date.
-      void notifyAffectedAppointments({ clinicId }).catch((e) => console.error('[Setup] closure notify failed', e))
+      // Then renumber the remaining queue and tell patients whose number changed.
+      void notifyAffectedAppointments({ clinicId })
+        .then(() => syncClinicQueueTokens({ clinicId }))
+        .catch((e) => console.error('[Setup] closure notify failed', e))
       return NextResponse.json({ success: true })
     }
 

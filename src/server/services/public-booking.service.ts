@@ -385,7 +385,7 @@ export async function publicBook(linkRef: string, body: PublicBookingBody, sourc
     ``,
     `Ref: ${ref}. Reply here if you need to change anything.`,
   ].filter((l) => l !== null).join('\n');
-  // WhatsApp only with explicit consent (the booking form's unticked-by-default checkbox).
+  // WhatsApp only with consent (the booking form's checkbox: ticked by default, the patient can untick it).
   const whatsappSent = body.whatsappConsent ? await sendTenantText(target.tenantId, phone!, text, contactId) : false;
   notifyTenant(target.tenantId, { type: 'booking', title: `New booking · Token ${token}`, body: `${body.name} — ${svc?.name ?? 'Appointment'}, ${pretty(body.date)} ${prettyTime(body.time)}`, href: `/${target.businessType}/appointments` });
   void pushToGoogleSheet(target.tenantId, {

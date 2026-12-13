@@ -177,6 +177,12 @@ The page shows the number being seen now and how many patients are ahead of you.
  * below keeps it from double-sending with the scheduled pass.
  */
 export async function runAppointmentLifecycle(now = new Date(), opts: { appointmentId?: string } = {}): Promise<{ checked: number; sent: number }> {
+  // Safety net, at most every few minutes: queue numbers that changed some
+  // other way are corrected (and patients told) before any reminder goes out.
+  if (!opts.appointmentId) {
+    const { sweepQueueTokens } = await import('./queue-token-sync');
+    await sweepQueueTokens(now).catch((error) => log.warn('queue number sweep failed', { err: error }));
+  }
   const day = (d: Date) => new Date(d.toISOString().slice(0, 10) + 'T00:00:00Z');
   const include = {
     contact: { select: { phone: true, name: true } },

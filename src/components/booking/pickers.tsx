@@ -20,7 +20,7 @@ const gradientBorder = `border-transparent ${GRADIENT_BORDER} ring-2 ring-[#23B3
 const gradientFill = 'border-transparent bg-gradient-to-b from-[#57D163] to-[#23B33A] text-[#ffffff]';
 
 const triggerCls =
-  'flex h-8 w-full items-center gap-1.5 rounded-lg border bg-white pl-2 pr-1.5 text-left text-[12px] outline-none transition sm:h-9 sm:gap-2 sm:pl-2.5 sm:pr-2 sm:text-[13px] focus-visible:border-transparent focus-visible:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(to_bottom,#57D163,#23B33A)_border-box] focus-visible:ring-2 focus-visible:ring-[#23B33A]/20 disabled:cursor-not-allowed disabled:bg-slate-50';
+  'flex h-7 w-full items-center gap-1.5 rounded-md border bg-white pl-2 pr-1.5 text-left text-[11px] outline-none transition sm:h-8 sm:gap-2 sm:pl-2.5 sm:pr-2 sm:text-[12px] focus-visible:border-transparent focus-visible:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(to_bottom,#57D163,#23B33A)_border-box] focus-visible:ring-2 focus-visible:ring-[#23B33A]/20 disabled:cursor-not-allowed disabled:bg-slate-50';
 
 // ── shared popover ─────────────────────────────────────────────
 
@@ -110,7 +110,7 @@ function Trigger({ id, open, disabled, loading, icon: Icon, label, placeholder, 
       onKeyDown={onKeyDown}
       className={`${triggerCls} ${open ? gradientBorder : invalid ? 'border-red-400' : 'border-slate-200 hover:border-slate-300'}`}
     >
-      <Icon className={`size-3.5 shrink-0 ${label ? 'text-emerald-600' : 'text-slate-400'}`} />
+      <Icon className={`size-3 shrink-0 sm:size-3.5 ${label ? 'text-emerald-600' : 'text-slate-400'}`} />
       <span className={`min-w-0 flex-1 truncate ${label ? 'text-slate-900' : 'text-slate-400'}`}>{label || placeholder}</span>
       {loading ? <Loader2 className="size-3.5 shrink-0 animate-spin text-slate-400" /> : <ChevronDown className={`size-3.5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />}
     </button>
@@ -300,7 +300,7 @@ export function Dropdown({ id: idProp, value, onChange, options, placeholder, ti
                   placeholder="Search…"
                   aria-controls={`${id}-list`}
                   aria-activedescendant={active >= 0 ? optionId(active) : undefined}
-                  className="h-8 w-full rounded-md border border-slate-200 pl-8 pr-2 text-[13px] outline-none focus:border-transparent focus:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(to_bottom,#57D163,#23B33A)_border-box]"
+                  className="h-7 w-full rounded-md border border-slate-200 pl-8 pr-2 text-[12px] outline-none focus:border-transparent focus:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(to_bottom,#57D163,#23B33A)_border-box]"
                 />
               </span>
             </div>
@@ -315,7 +315,7 @@ export function Dropdown({ id: idProp, value, onChange, options, placeholder, ti
             onKeyDown={onListKey}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 outline-none"
           >
-            {filtered.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-slate-500">{query ? 'No matches.' : emptyText}</p>}
+            {filtered.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-slate-500">{query ? 'No matches.' : emptyText}</p>}
             {groups.map((g, gi) => (
               <div key={`${g.name ?? ''}-${gi}`} role={g.name ? 'group' : undefined} aria-label={g.name}>
                 {g.name && <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{g.name}</p>}
@@ -336,7 +336,7 @@ export function Dropdown({ id: idProp, value, onChange, options, placeholder, ti
                           tabIndex={-1}
                           onPointerMove={(e) => { if (e.pointerType === 'mouse' && !o.disabled && active !== i) setActive(i); }}
                           onClick={() => pick(o)}
-                          className={`h-9 rounded-md border text-[13px] font-medium transition ${
+                          className={`h-8 rounded-md border text-[12px] font-medium transition ${
                             isSel ? `${gradientFill} shadow-sm` : o.disabled ? 'cursor-not-allowed border-slate-100 text-slate-300 line-through' : isActive ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-700'
                           }`}
                         >
@@ -356,21 +356,21 @@ export function Dropdown({ id: idProp, value, onChange, options, placeholder, ti
                         tabIndex={-1}
                         onPointerMove={(e) => { if (e.pointerType === 'mouse' && !o.disabled && active !== i) setActive(i); }}
                         onClick={() => pick(o)}
-                        className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition ${
+                        className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition ${
                           o.disabled ? 'cursor-not-allowed opacity-40' : isActive ? 'bg-emerald-50' : ''
                         }`}
                       >
                         {o.avatar && (o.avatar.src ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={o.avatar.src} alt="" className="size-8 shrink-0 rounded-full object-cover" />
+                          <img src={o.avatar.src} alt="" className="size-7 shrink-0 rounded-full object-cover" />
                         ) : (
-                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-semibold text-emerald-700">{o.avatar.text}</span>
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-semibold text-emerald-700">{o.avatar.text}</span>
                         ))}
                         <span className="min-w-0 flex-1">
-                          <span className={`block truncate text-[13px] ${isSel ? 'font-semibold text-emerald-800' : 'font-medium text-slate-900'}`}>{o.label}</span>
-                          {o.sub && <span className="block truncate text-[11px] text-slate-500">{o.sub}</span>}
+                          <span className={`block truncate text-[12px] ${isSel ? 'font-semibold text-emerald-800' : 'font-medium text-slate-900'}`}>{o.label}</span>
+                          {o.sub && <span className="block truncate text-[10px] text-slate-500">{o.sub}</span>}
                         </span>
-                        {o.right && <span className="shrink-0 text-[12px] font-semibold text-emerald-700">{o.right}</span>}
+                        {o.right && <span className="shrink-0 text-[11px] font-semibold text-emerald-700">{o.right}</span>}
                         <Check className={`size-3.5 shrink-0 text-emerald-600 ${isSel ? '' : 'invisible'}`} />
                       </button>
                     );
@@ -510,10 +510,10 @@ export function DatePicker({ id: idProp, value, onChange, available, min, max, p
 
       {open && (
         <Popover place={place} panelRef={panelRef}>
-          <div className="min-h-0 overflow-y-auto overscroll-contain p-3">
+          <div className="min-h-0 overflow-y-auto overscroll-contain p-2.5">
             <div className="mb-2 flex items-center justify-between">
               <button type="button" aria-label="Previous month" disabled={cur <= minView} onClick={() => goMonth(-1)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30"><ChevronLeft className="size-4" /></button>
-              <p className="text-[13px] font-semibold text-slate-900" aria-live="polite">
+              <p className="text-[12px] font-semibold text-slate-900" aria-live="polite">
                 {new Date(Date.UTC(view.y, view.m, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
               </p>
               <button type="button" aria-label="Next month" disabled={cur >= maxView} onClick={() => goMonth(1)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30"><ChevronRight className="size-4" /></button>
@@ -542,7 +542,7 @@ export function DatePicker({ id: idProp, value, onChange, available, min, max, p
                     title={reason ?? undefined}
                     onClick={() => pick(d)}
                     onFocus={() => setFocus(d)}
-                    className={`relative flex h-10 flex-col items-center justify-center rounded-lg text-[13px] outline-none transition focus-visible:ring-2 focus-visible:ring-[#23B33A] sm:h-9 ${
+                    className={`relative flex h-9 flex-col items-center justify-center rounded-md text-[12px] outline-none transition focus-visible:ring-2 focus-visible:ring-[#23B33A] sm:h-8 ${
                       on ? `${gradientFill} font-bold shadow-sm` : enabled ? 'font-medium text-slate-800 hover:bg-emerald-50' : 'cursor-not-allowed text-slate-300'
                     } ${d === today && !on ? 'ring-1 ring-inset ring-emerald-400' : ''}`}
                   >
@@ -552,7 +552,7 @@ export function DatePicker({ id: idProp, value, onChange, available, min, max, p
                 );
               })}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]">
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[10px] sm:text-[11px]">
               <span className="flex items-center gap-1.5 text-slate-400"><span className="size-1.5 rounded-full bg-emerald-500" /> {monthFree ? `${monthFree} day${monthFree === 1 ? '' : 's'} available` : 'Fully booked this month'}</span>
               {earliest && earliest !== value && (
                 <button type="button" onClick={() => pick(earliest)} className="font-semibold text-emerald-700 hover:underline">Earliest: {new Date(`${earliest}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</button>

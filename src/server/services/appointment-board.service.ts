@@ -397,11 +397,14 @@ export async function actOnBoard(db: TenantDb, tenantId: string, id: string, bod
   } else if (body.action === 'reschedule') {
     if (before.status !== 'scheduled') throw new ConflictError(`A ${before.status} appointment can't be rescheduled.`);
     await service.reschedule(id, rescheduleAppointmentBodySchema.parse({ appointmentDate: body.date, appointmentTime: body.time, doctorId: body.doctorId }));
-    const after = await loadRow(db, clinic.id, id);
     // Reset reminders for the new time; remember where it moved from.
-    const log = sentLog(after.remindersSent);
+    const log = sentLog(before.remindersSent);
     const keep = { token: log.token, source: log.source, confirmation: log.confirmation, rescheduledFrom: `${dateOnly(before.appointmentDate)} ${before.appointmentTime}` };
     await db.appointment.updateMany({ where: { id }, data: { remindersSent: keep } });
+    // The new slot has its own queue number; the message below tells the patient.
+    const { refreshTokenAfterReschedule } = await import('./queue-token-sync');
+    const token = await refreshTokenAfterReschedule(tenantId, id).catch(() => null);
+    const after = await loadRow(db, clinic.id, id);
     if (body.notify && canMessage(before)) {
       messaged = await notifyPatient(
         tenantId,
@@ -409,7 +412,7 @@ export async function actOnBoard(db: TenantDb, tenantId: string, id: string, bod
         after,
         'rescheduled',
         `rescheduled@${body.date} ${body.time}`,
-        `Hi ${after.patientName || after.contact?.name || 'there'}, your appointment at *${clinic.clinicName}* has been moved. 📅\n\n🩺 ${drName(after.doctor?.doctorName)}\n📅 ${pretty(body.date)} · ${prettyTime(body.time)}\n🆔 ${after.detail?.appointmentRef ?? bookingRef(id)}\n\nReply here if this time doesn't work for you.`,
+        `Hi ${after.patientName || after.contact?.name || 'there'}, your appointment at *${clinic.clinicName}* has been moved. 📅\n\n🩺 ${drName(after.doctor?.doctorName)}\n📅 ${pretty(body.date)} · ${prettyTime(body.time)}\n${token ? `🎟️ Queue no: *${token}*${typeof log.token === 'number' && log.token !== token ? ` (was ${log.token})` : ''}\n` : ''}🆔 ${after.detail?.appointmentRef ?? bookingRef(id)}\n\nReply here if this time doesn't work for you.`,
       );
     }
   } else if (body.action === 'edit') {

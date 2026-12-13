@@ -82,7 +82,11 @@ export const appointmentController = {
     async handle({ params, body, ctx, db }) {
       assertTenant(ctx);
       const service = AppointmentService.create(db);
-      return result(await service.reschedule(params.id, body));
+      const moved = await service.reschedule(params.id, body);
+      // The new slot has its own queue number.
+      const { refreshTokenAfterReschedule } = await import('../services/queue-token-sync');
+      await refreshTokenAfterReschedule(ctx.tenantId, params.id).catch(() => null);
+      return result(moved);
     },
   }),
 

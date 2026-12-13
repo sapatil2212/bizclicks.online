@@ -121,7 +121,7 @@ function downloadIcs(o: { title: string; date: string; time: string; minutes: nu
   URL.revokeObjectURL(url);
 }
 
-// Compact fields: 12px / h-8 on phones, 13px / h-9 from sm up (iOS focus-zoom is disabled in book/layout.tsx).
+// Compact fields: 11px / h-7 on phones, 12px / h-8 from sm up (iOS focus-zoom is disabled in book/layout.tsx).
 /**
  * The WhatsApp logo's gradient (#57D163 → #23B33A) is the page's accent: buttons are
  * filled with it and focused fields get a border in it.
@@ -132,11 +132,11 @@ const waGradient = 'bg-gradient-to-b from-[#57D163] to-[#23B33A] text-[#ffffff] 
 /** Gradient border on focus: white padding-box over a gradient border-box. */
 const waFocus =
   'focus:border-transparent focus:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(to_bottom,#57D163,#23B33A)_border-box] focus:ring-2 focus:ring-[#23B33A]/20';
-const fieldBase = `h-8 w-full rounded-lg border border-slate-200 bg-white text-[12px] text-slate-900 outline-none transition placeholder:text-slate-400 ${waFocus} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 aria-[invalid=true]:border-red-400 sm:h-9 sm:text-[13px]`;
-const primaryBtn = `flex h-8 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[12px] sm:h-9 sm:px-4 sm:text-[13px] font-semibold ${waGradient} disabled:opacity-60 disabled:hover:brightness-100`;
+const fieldBase = `h-7 w-full rounded-md border border-slate-200 bg-white text-[11px] text-slate-900 outline-none transition placeholder:text-slate-400 ${waFocus} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 aria-[invalid=true]:border-red-400 sm:h-8 sm:text-[12px]`;
+const primaryBtn = `flex h-7 items-center justify-center gap-1.5 rounded-md px-3 text-[11px] sm:h-8 sm:px-3.5 sm:text-[12px] font-semibold ${waGradient} disabled:opacity-60 disabled:hover:brightness-100`;
 /** Buttons that open WhatsApp: the same look as the form's primary button. */
 const waBtn = primaryBtn;
-const ghostBtn = 'flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[12px] sm:h-9 sm:px-3 sm:text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50';
+const ghostBtn = 'flex h-7 items-center justify-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] sm:h-8 sm:px-3 sm:text-[12px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50';
 
 export default function PublicBookingPage() {
   const { id } = useParams<{ id: string }>();
@@ -157,7 +157,8 @@ export default function PublicBookingPage() {
   const [complaint, setComplaint] = useState('');
   const [apptError, setApptError] = useState<string | null>(null);
 
-  const [consent, setConsent] = useState(false);
+  // Ticked by default; the patient can untick it before confirming.
+  const [consent, setConsent] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [booked, setBooked] = useState<Booked | null>(null);
@@ -361,7 +362,7 @@ export default function PublicBookingPage() {
     setDate(null);
     setTime(null);
     setComplaint('');
-    setConsent(false);
+    setConsent(true);
     setBooked(null);
     setSubmitError(null);
     setApptError(null);
@@ -420,28 +421,28 @@ export default function PublicBookingPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       {/* Business bar */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-2.5 px-3 py-2.5 sm:px-4">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2 sm:px-4">
           <ClinicLogo name={profile.name} src={profile.logoUrl} />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[14px] font-bold leading-tight sm:text-base">{profile.name}</h1>
-            <p className="truncate text-[11px] text-slate-500">{[profile.type?.replace(/_/g, ' '), 'Book an appointment'].filter(Boolean).join(' · ')}</p>
+            <h1 className="truncate text-[13px] font-bold leading-tight sm:text-[15px]">{profile.name}</h1>
+            <p className="truncate text-[10px] text-slate-500 sm:text-[11px]">{[profile.type?.replace(/_/g, ' '), 'Book an appointment'].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            {phoneHref && <a href={phoneHref} aria-label="Call" title="Call" className="flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50"><Phone className="size-4" /></a>}
-            {waHref && <a href={waHref} target="_blank" rel="noreferrer" aria-label="WhatsApp" title="WhatsApp" className={`flex size-9 items-center justify-center rounded-lg ${waGradient}`}><WhatsAppLogo className="size-6" /></a>}
+            {phoneHref && <a href={phoneHref} aria-label="Call" title="Call" className="flex size-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:bg-slate-50"><Phone className="size-3.5" /></a>}
+            {waHref && <a href={waHref} target="_blank" rel="noreferrer" aria-label="WhatsApp" title="WhatsApp" className={`flex size-8 items-center justify-center rounded-md ${waGradient}`}><WhatsAppLogo className="size-5" /></a>}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-5xl items-start gap-3 px-2.5 py-3 sm:gap-4 sm:px-4 sm:py-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-w-0 space-y-3">
+      <div className="mx-auto grid max-w-5xl items-start gap-2.5 px-2.5 py-2.5 sm:gap-3.5 sm:px-4 sm:py-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="min-w-0 space-y-2.5">
           {step !== 'done' && bookOnWaHref && (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <WhatsAppLogo className="size-10 shrink-0" />
+            <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <WhatsAppLogo className="size-8 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-emerald-900 sm:text-sm">Prefer WhatsApp?</p>
-                  <p className="text-[11px] text-emerald-800/80 sm:text-[12px]">Book your appointment in a quick chat with us.</p>
+                  <p className="text-[12px] font-semibold text-emerald-900 sm:text-[13px]">Prefer WhatsApp?</p>
+                  <p className="text-[10px] text-emerald-800/80 sm:text-[11px]">Book your appointment in a quick chat with us.</p>
                 </div>
               </div>
               <a
@@ -450,12 +451,12 @@ export default function PublicBookingPage() {
                 rel="noreferrer"
                 className={`${waBtn} w-full shrink-0 sm:w-auto`}
               >
-                <WhatsAppLogo className="size-5" /> Book on WhatsApp
+                <WhatsAppLogo className="size-4" /> Book on WhatsApp
               </a>
             </div>
           )}
           {step !== 'done' && (
-            <ol className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5" aria-label="Booking steps">
+            <ol className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1" aria-label="Booking steps">
               {STEPS.map((s, i) => {
                 const done = i < stepIdx;
                 const on = i === stepIdx;
@@ -465,34 +466,34 @@ export default function PublicBookingPage() {
                       type="button"
                       disabled={!done}
                       onClick={() => goTo(s.id)}
-                      className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-1.5 text-[12px] transition sm:justify-start sm:px-2 sm:text-[13px] ${on ? 'bg-emerald-50 font-semibold text-emerald-800' : done ? 'text-slate-700 hover:bg-slate-50' : 'text-slate-400'}`}
+                      className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] transition sm:justify-start sm:px-2 sm:text-[12px] ${on ? 'bg-emerald-50 font-semibold text-emerald-800' : done ? 'text-slate-700 hover:bg-slate-50' : 'text-slate-400'}`}
                     >
-                      <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${done ? 'bg-emerald-100 text-emerald-700' : on ? 'bg-gradient-to-b from-[#57D163] to-[#23B33A] text-[#ffffff]' : 'bg-slate-100 text-slate-500'}`}>
-                        {done ? <Check className="size-3" /> : i + 1}
+                      <span className={`flex size-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${done ? 'bg-emerald-100 text-emerald-700' : on ? 'bg-gradient-to-b from-[#57D163] to-[#23B33A] text-[#ffffff]' : 'bg-slate-100 text-slate-500'}`}>
+                        {done ? <Check className="size-2.5" /> : i + 1}
                       </span>
                       <span className="truncate sm:hidden">{s.short}</span>
                       <span className="hidden truncate sm:inline">{s.label}</span>
                     </button>
-                    {i < STEPS.length - 1 && <ChevronRight className="size-3.5 shrink-0 text-slate-300" />}
+                    {i < STEPS.length - 1 && <ChevronRight className="size-3 shrink-0 text-slate-300" />}
                   </li>
                 );
               })}
             </ol>
           )}
 
-          <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
+          <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
             {/* STEP 1: patient information */}
             {step === 'patient' && (
               <form
                 noValidate
-                className="space-y-3"
+                className="space-y-2.5"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (validatePatient()) goTo('appointment');
                 }}
               >
                 <StepTitle title={isClinic ? 'Patient details' : 'Your details'} sub={isClinic ? 'Who is the appointment for?' : 'So we can confirm your booking.'} />
-                <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5 sm:gap-3">
+                <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-2.5 sm:gap-y-2.5">
                   <Field id="bk-name" label="Full name" required error={patientErrors.name} className="col-span-2">
                     <IconInput icon={User}>
                       <input id="bk-name" value={patient.name} maxLength={120} aria-invalid={!!patientErrors.name} onChange={(e) => setPatient({ ...patient, name: e.target.value })} className={`${fieldBase} pl-7 pr-2 sm:pl-8 sm:pr-3`} placeholder="Rahul Sharma" autoComplete="name" />
@@ -519,7 +520,7 @@ export default function PublicBookingPage() {
                     </>
                   )}
                 </div>
-                {isClinic && !hasPhone && <p className="text-[11px] text-slate-500">Add a WhatsApp number to get your confirmation and reminders on WhatsApp.</p>}
+                {isClinic && !hasPhone && <p className="text-[10px] text-slate-500 sm:text-[11px]">Add a WhatsApp number to get your confirmation and reminders on WhatsApp.</p>}
                 <div className="flex justify-end pt-1">
                   <button type="submit" className={`${primaryBtn} w-full sm:w-auto`}>Continue <ArrowRight className="size-3.5" /></button>
                 </div>
@@ -528,9 +529,9 @@ export default function PublicBookingPage() {
 
             {/* STEP 2: appointment details */}
             {step === 'appointment' && (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <StepTitle title="Appointment" sub={isClinic ? 'Choose the doctor, then a date and time.' : 'Choose a service, then a date and time.'} />
-                <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5 sm:gap-3">
+                <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-2.5 sm:gap-y-2.5">
                   {isClinic ? (
                     <>
                       {needsDept && (
@@ -569,7 +570,7 @@ export default function PublicBookingPage() {
                   )}
 
                   {doctor && <DoctorCard d={doctor} className="col-span-2" />}
-                  {selectedDept?.description && !doctor && <p className="-mt-1 col-span-2 text-[11px] text-slate-500">{selectedDept.description}</p>}
+                  {selectedDept?.description && !doctor && <p className="-mt-1 col-span-2 text-[10px] text-slate-500 sm:text-[11px]">{selectedDept.description}</p>}
 
                   <Field id="bk-date" label="Date" required>
                     <DatePicker
@@ -602,19 +603,19 @@ export default function PublicBookingPage() {
                     />
                   </Field>
                   {target && !loadingSlots && days && !openDays.length && (
-                    <p className="col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800 sm:text-[12px]">
+                    <p className="col-span-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800 sm:text-[11px]">
                       No free slots in the next {HORIZON_DAYS} days. {waHref ? 'Message us on WhatsApp and we’ll help you find a time.' : 'Please try another doctor or call the clinic.'}
                     </p>
                   )}
 
                   {isClinic && (
                     <Field id="bk-reason" label="Reason" required className="col-span-2" hint={`${complaint.length}/500`}>
-                      <textarea id="bk-reason" rows={2} value={complaint} maxLength={500} onChange={(e) => setComplaint(e.target.value)} className={`w-full resize-none rounded-lg border border-slate-200 px-2.5 py-1.5 text-[12px] outline-none placeholder:text-slate-400 ${waFocus} sm:px-3 sm:py-2 sm:text-[13px]`} placeholder="e.g. Tooth pain and swelling for 2 days" />
+                      <textarea id="bk-reason" rows={2} value={complaint} maxLength={500} onChange={(e) => setComplaint(e.target.value)} className={`w-full resize-none rounded-md border border-slate-200 px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400 ${waFocus} sm:px-2.5 sm:text-[12px]`} placeholder="e.g. Tooth pain and swelling for 2 days" />
                     </Field>
                   )}
                 </div>
 
-                {apptError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">{apptError}</p>}
+                {apptError && <p role="alert" className="rounded-md bg-red-50 px-2.5 py-1.5 text-[11px] text-red-700">{apptError}</p>}
                 <div className="flex gap-2 pt-1">
                   <button type="button" onClick={() => goTo('patient')} className={ghostBtn}><ArrowLeft className="size-3.5" /> Back</button>
                   <button type="button" onClick={() => validateAppointment() && goTo('confirm')} className={`${primaryBtn} flex-1 sm:ml-auto sm:flex-none`}>
@@ -626,9 +627,9 @@ export default function PublicBookingPage() {
 
             {/* STEP 3: confirmation */}
             {step === 'confirm' && date && time && (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <StepTitle title="Review and confirm" sub="Check the details below before booking." />
-                <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-[12px] sm:text-[13px]">
+                <dl className="divide-y divide-slate-100 rounded-md border border-slate-200 text-[11px] sm:text-[12px]">
                   <Row label="Patient" value={[patient.name.trim(), patient.age && `${patient.age} yrs`, GENDERS.find((g) => g.id === patient.gender)?.label].filter(Boolean).join(' · ')} onEdit={() => goTo('patient')} />
                   {hasPhone && <Row label="WhatsApp" value={patient.phone.trim()} />}
                   {patient.email.trim() && <Row label="Email" value={patient.email.trim()} />}
@@ -639,15 +640,15 @@ export default function PublicBookingPage() {
                   {complaint.trim() && <Row label="Reason" value={complaint.trim()} />}
                 </dl>
 
-                <label className={`flex items-start gap-2.5 rounded-lg border p-2.5 text-[12px] leading-relaxed ${hasPhone ? 'cursor-pointer border-slate-200 hover:border-[#57D163]' : 'border-slate-100 bg-slate-50 text-slate-400'}`}>
-                  <input type="checkbox" checked={consent && hasPhone} disabled={!hasPhone} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#23B33A]" />
+                <label className={`flex items-start gap-2 rounded-md border p-2 text-[11px] leading-relaxed sm:text-[12px] ${hasPhone ? 'cursor-pointer border-slate-200 hover:border-[#57D163]' : 'border-slate-100 bg-slate-50 text-slate-400'}`}>
+                  <input type="checkbox" checked={consent && hasPhone} disabled={!hasPhone} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-3.5 shrink-0 accent-[#23B33A]" />
                   <span>
                     {CONSENT_TEXT}
-                    {!hasPhone && <span className="mt-0.5 block text-[11px]">Add a WhatsApp number in step 1 to enable WhatsApp updates.</span>}
+                    {!hasPhone && <span className="mt-0.5 block text-[10px] sm:text-[11px]">Add a WhatsApp number in step 1 to enable WhatsApp updates.</span>}
                   </span>
                 </label>
 
-                {submitError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">{submitError}</p>}
+                {submitError && <p role="alert" className="rounded-md bg-red-50 px-2.5 py-1.5 text-[11px] text-red-700">{submitError}</p>}
                 <div className="flex gap-2 pt-1">
                   <button type="button" disabled={submitting} onClick={() => goTo('appointment')} className={ghostBtn}><ArrowLeft className="size-3.5" /> Back</button>
                   <button type="button" disabled={submitting} onClick={submit} className={`${primaryBtn} flex-1 sm:ml-auto sm:flex-none`}>
@@ -660,10 +661,10 @@ export default function PublicBookingPage() {
             {/* DONE */}
             {step === 'done' && booked && (
               <div className="space-y-3.5 py-1 text-center">
-                <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-emerald-100"><CheckCircle2 className="size-6 text-emerald-600" /></span>
+                <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-emerald-100"><CheckCircle2 className="size-5 text-emerald-600" /></span>
                 <div>
-                  <h2 className="text-base font-bold sm:text-lg">Appointment confirmed</h2>
-                  <p className="mt-0.5 text-[12px] text-slate-500 sm:text-[13px]">{booked.title} · {fmtDate(booked.date, { weekday: 'short', day: 'numeric', month: 'short' })} · {fmtTime(booked.time)}</p>
+                  <h2 className="text-[15px] font-bold sm:text-base">Appointment confirmed</h2>
+                  <p className="mt-0.5 text-[11px] text-slate-500 sm:text-[12px]">{booked.title} · {fmtDate(booked.date, { weekday: 'short', day: 'numeric', month: 'short' })} · {fmtTime(booked.time)}</p>
                 </div>
                 <div className="mx-auto grid w-full max-w-xs grid-cols-2 divide-x divide-emerald-200 rounded-xl border border-dashed border-emerald-300 bg-emerald-50">
                   <div className="px-3 py-2.5">
@@ -675,7 +676,7 @@ export default function PublicBookingPage() {
                     <p className="text-2xl font-black leading-tight text-emerald-700">{booked.token}</p>
                   </div>
                 </div>
-                <p className="mx-auto max-w-sm text-[12px] text-slate-600 sm:text-[13px]">
+                <p className="mx-auto max-w-sm text-[11px] text-slate-600 sm:text-[12px]">
                   {booked.whatsappSent
                     ? 'Confirmation sent to your WhatsApp. You will also get reminders before your visit.'
                     : consent && hasPhone
@@ -692,7 +693,7 @@ export default function PublicBookingPage() {
                   </button>
                   {waNumber && consent && hasPhone && !booked.whatsappSent && (
                     <a href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi, I just booked an appointment. Appointment ID ${booked.ref}, clinic queue no. ${booked.token}.`)}`} className={waBtn}>
-                      <WhatsAppLogo className="size-5" /> Message us on WhatsApp
+                      <WhatsAppLogo className="size-4" /> Message us on WhatsApp
                     </a>
                   )}
                   <button type="button" onClick={bookAnother} className={ghostBtn}><RotateCcw className="size-3.5" /> Book another</button>
@@ -703,18 +704,18 @@ export default function PublicBookingPage() {
         </div>
 
         {/* Summary + clinic info */}
-        <aside className="space-y-3 lg:sticky lg:top-16">
+        <aside className="space-y-2.5 lg:sticky lg:top-14">
           {step !== 'done' && (doctor || service || date) && (
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Your appointment</p>
-              <div className="mt-2 space-y-1.5 text-[13px]">
+              <div className="mt-1.5 space-y-1.5 text-[12px]">
                 {doctor && <SummaryRow icon={Stethoscope} value={drName(doctor.name)} sub={doctor.specialization || doctor.department} />}
                 {service && <SummaryRow icon={Stethoscope} value={service.name} sub={`${service.duration} min`} />}
                 {date && <SummaryRow icon={CalendarDays} value={fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} />}
                 {time && <SummaryRow icon={Clock} value={fmtTime(time)} />}
               </div>
               {fee > 0 && (
-                <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[13px]">
+                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[12px]">
                   <span className="text-slate-500">{isClinic ? 'Consultation fee' : 'Price'}</span>
                   <span className="font-semibold">{money(fee)}</span>
                 </div>
@@ -722,11 +723,11 @@ export default function PublicBookingPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+          <div className="rounded-xl border border-slate-200 bg-white p-3">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">About</p>
-            <p className="mt-1 text-[13px] font-semibold">{profile.name}</p>
-            {profile.description && <p className="mt-1 line-clamp-4 text-[12px] leading-relaxed text-slate-600">{profile.description}</p>}
-            <div className="mt-2.5 space-y-1.5 text-[12px] text-slate-600">
+            <p className="mt-1 text-[12px] font-semibold">{profile.name}</p>
+            {profile.description && <p className="mt-1 line-clamp-4 text-[11px] leading-relaxed text-slate-600">{profile.description}</p>}
+            <div className="mt-2 space-y-1.5 text-[11px] text-slate-600">
               {profile.address && (
                 <a href={mapHref ?? undefined} target="_blank" rel="noreferrer" className="flex items-start gap-1.5 hover:text-emerald-700">
                   <MapPin className="mt-0.5 size-3.5 shrink-0 text-emerald-600" /> <span>{profile.address}</span>
@@ -751,13 +752,13 @@ function ClinicLogo({ name, src }: { name: string; src?: string | null }) {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     return (
-      <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5 sm:size-10">
+      <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5 sm:size-9">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={`${name} logo`} className="max-h-full max-w-full object-contain" onError={() => setFailed(true)} />
       </span>
     );
   }
-  return <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-[12px] font-bold text-white sm:size-9 sm:text-[13px]">{initials(name)}</span>;
+  return <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white sm:size-9 sm:text-[12px]">{initials(name)}</span>;
 }
 
 /** WhatsApp glyph: the speech-bubble ring and handset, as one path. */
@@ -794,23 +795,23 @@ function WhatsAppLogo({ className }: { className?: string }) {
 function StepTitle({ title, sub }: { title: string; sub: string }) {
   return (
     <div>
-      <h2 className="text-[14px] font-semibold sm:text-[15px]">{title}</h2>
-      <p className="text-[11px] text-slate-500 sm:text-[12px]">{sub}</p>
+      <h2 className="text-[13px] font-semibold sm:text-[14px]">{title}</h2>
+      <p className="text-[10px] text-slate-500 sm:text-[11px]">{sub}</p>
     </div>
   );
 }
 
 function Field({ id, label, required, optional, error, hint, className, children }: { id: string; label: string; required?: boolean; optional?: boolean; error?: string; hint?: string; className?: string; children: React.ReactNode }) {
   return (
-    <div className={`min-w-0 space-y-1 ${className ?? ''}`}>
-      <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-700 sm:text-[12px]">
+    <div className={`min-w-0 space-y-0.5 ${className ?? ''}`}>
+      <div className="flex items-center justify-between gap-2 text-[10px] font-medium text-slate-700 sm:text-[11px]">
         <label id={`${id}-label`} htmlFor={id}>
           {label} {required && <span className="text-red-500">*</span>} {optional && <span className="font-normal text-slate-400">(optional)</span>}
         </label>
         {hint && <span className="font-normal text-slate-400">{hint}</span>}
       </div>
       {children}
-      {error && <span className="block text-[11px] text-red-600">{error}</span>}
+      {error && <span className="block text-[10px] text-red-600 sm:text-[11px]">{error}</span>}
     </div>
   );
 }
@@ -818,7 +819,7 @@ function Field({ id, label, required, optional, error, hint, className, children
 function IconInput({ icon: Icon, children }: { icon: typeof User; children: React.ReactNode }) {
   return (
     <span className="relative block">
-      <Icon className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-400 sm:left-2.5" />
+      <Icon className="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-slate-400 sm:left-2.5 sm:size-3.5" />
       {children}
     </span>
   );
@@ -826,29 +827,29 @@ function IconInput({ icon: Icon, children }: { icon: typeof User; children: Reac
 
 function DoctorCard({ d, className }: { d: Doctor; className?: string }) {
   return (
-    <div className={`flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 ${className ?? ''}`}>
+    <div className={`flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50/60 p-2 ${className ?? ''}`}>
       {d.photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={d.photo} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+        <img src={d.photo} alt="" className="size-8 shrink-0 rounded-full object-cover" />
       ) : (
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[12px] font-semibold text-emerald-700">{initials(d.name)}</span>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-semibold text-emerald-700">{initials(d.name)}</span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold">{drName(d.name)}</p>
-        <p className="truncate text-[11px] text-slate-500">{[d.specialization || d.department, d.qualification, d.experience].filter(Boolean).join(' · ')}</p>
-        {d.languages && <p className="truncate text-[11px] text-slate-400">Speaks {d.languages}</p>}
+        <p className="truncate text-[12px] font-semibold">{drName(d.name)}</p>
+        <p className="truncate text-[10px] text-slate-500 sm:text-[11px]">{[d.specialization || d.department, d.qualification, d.experience].filter(Boolean).join(' · ')}</p>
+        {d.languages && <p className="truncate text-[10px] text-slate-400 sm:text-[11px]">Speaks {d.languages}</p>}
       </div>
-      {d.fee > 0 && <span className="shrink-0 text-[13px] font-semibold text-emerald-700">{money(d.fee)}</span>}
+      {d.fee > 0 && <span className="shrink-0 text-[12px] font-semibold text-emerald-700">{money(d.fee)}</span>}
     </div>
   );
 }
 
 function Row({ label, value, onEdit }: { label: string; value: string; onEdit?: () => void }) {
   return (
-    <div className="flex items-start gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2">
+    <div className="flex items-start gap-2 px-2.5 py-1.5">
       <dt className="w-[4.5rem] shrink-0 text-slate-500 sm:w-24">{label}</dt>
       <dd className="min-w-0 flex-1 break-words font-medium">{value}</dd>
-      {onEdit && <button type="button" onClick={onEdit} className="shrink-0 text-[12px] font-medium text-emerald-700 hover:underline">Edit</button>}
+      {onEdit && <button type="button" onClick={onEdit} className="shrink-0 text-[11px] font-medium text-emerald-700 hover:underline">Edit</button>}
     </div>
   );
 }
@@ -859,7 +860,7 @@ function SummaryRow({ icon: Icon, value, sub }: { icon: typeof Clock; value: str
       <Icon className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
       <div className="min-w-0">
         <p className="truncate font-medium">{value}</p>
-        {sub && <p className="truncate text-[11px] text-slate-500">{sub}</p>}
+        {sub && <p className="truncate text-[10px] text-slate-500">{sub}</p>}
       </div>
     </div>
   );
@@ -870,9 +871,9 @@ function Hours({ timings, today }: { timings?: Timing[]; today: string }) {
   const todayName = fmtDate(today, { weekday: 'long' });
   const sorted = [...timings].sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day));
   return (
-    <div className="mt-2.5 border-t border-slate-100 pt-2">
-      <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500"><Clock className="size-3.5" /> Opening hours</p>
-      <ul className="space-y-0.5 text-[12px]">
+    <div className="mt-2 border-t border-slate-100 pt-2">
+      <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500"><Clock className="size-3" /> Opening hours</p>
+      <ul className="space-y-0.5 text-[11px]">
         {sorted.map((t) => (
           <li key={t.day} className={`flex justify-between gap-2 ${t.day === todayName ? 'font-semibold text-slate-900' : 'text-slate-600'}`}>
             <span>{t.day.slice(0, 3)}{t.day === todayName ? ' (today)' : ''}</span>
