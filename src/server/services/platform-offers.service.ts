@@ -12,6 +12,7 @@ import { normalizePromoCode, PROMO_CODE_RE, promoLabel } from '@/lib/billing/pro
 import { SELF_SERVE_PLANS } from '@/lib/billing/plans';
 import { ConflictError, NotFoundError, systemDb, ValidationError } from '../kernel';
 import { toRules } from './billing.service';
+import { receiptNumber } from './payment-receipt.service';
 
 const MAX_IMAGE_CHARS = 7_000_000; // ~5 MB image as a data URL
 const dt = z.preprocess((v) => (v === '' || v == null ? null : v), z.coerce.date().nullable());
@@ -291,25 +292,50 @@ export async function promoHistory(q: z.infer<typeof historyQuerySchema>) {
 
 export const paymentsQuerySchema = z.object({
   status: z.enum(['created', 'paid', 'failed']).optional(),
+  provider: z.enum(['razorpay', 'free']).optional(),
   search: z.string().trim().max(120).optional(),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(5).max(100).default(25),
 });
 
 export async function listPayments(q: z.infer<typeof paymentsQuerySchema>) {
-  const where: Prisma.BillingPaymentWhereInput = {
-    ...(q.status ? { status: q.status } : {}),
-    ...(q.search ? { OR: [{ email: { contains: q.search.toLowerCase() } }, { providerOrderId: { contains: q.search } }, { providerPaymentId: { contains: q.search } }] } : {}),
+  // Dates are IST calendar days.
+  const created: Prisma.DateTimeFilter = {
+    ...(q.from ? { gte: new Date(`${q.from}T00:00:00+05:30`) } : {}),
+    ...(q.to ? { lt: new Date(new Date(`${q.to}T00:00:00+05:30`).getTime() + 86_400_000) } : {}),
   };
+  /** Everything except the status, so the totals follow the date / search filters. */
+  const base: Prisma.BillingPaymentWhereInput = {
+    ...(q.provider ? { provider: q.provider } : {}),
+    ...(q.from || q.to ? { createdAt: created } : {}),
+    ...(q.search
+      ? {
+          OR: [
+            { email: { contains: q.search.toLowerCase() } },
+            { providerOrderId: { contains: q.search } },
+            { providerPaymentId: { contains: q.search } },
+            { user: { profile: { fullName: { contains: q.search } } } },
+            { user: { profile: { businessName: { contains: q.search } } } },
+          ],
+        }
+      : {}),
+  };
+  const where: Prisma.BillingPaymentWhereInput = { ...base, ...(q.status ? { status: q.status } : {}) };
   const [total, rows, paid] = await Promise.all([
     systemDb.billingPayment.count({ where }),
-    systemDb.billingPayment.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { promoCode: { select: { code: true } } } }),
-    systemDb.billingPayment.aggregate({ where: { status: 'paid' }, _count: { _all: true }, _sum: { amountPaise: true, discountPaise: true } }),
+    systemDb.billingPayment.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { promoCode: { select: { code: true } }, user: { select: { profile: { select: { fullName: true, businessName: true, phoneNumber: true } } } } } }),
+    systemDb.billingPayment.aggregate({ where: { ...base, status: 'paid' }, _count: { _all: true }, _sum: { amountPaise: true, discountPaise: true } }),
   ]);
   return {
     items: rows.map((p) => ({
       id: p.id,
+      receiptNo: receiptNumber(p),
       email: p.email,
+      name: p.user?.profile?.fullName ?? null,
+      business: p.user?.profile?.businessName ?? null,
+      phone: p.user?.profile?.phoneNumber ?? null,
       plan: p.plan,
       provider: p.provider,
       amountPaise: p.amountPaise,

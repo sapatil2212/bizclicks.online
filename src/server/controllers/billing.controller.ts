@@ -19,6 +19,7 @@
  *   PATCH/DELETE      /api/super-admin/promo-codes/[id]
  *   GET               /api/super-admin/promo-codes/history
  *   GET               /api/super-admin/payments
+ *   GET               /api/super-admin/payments/[id]/receipt   receipt PDF (SAP DigiTech Solutions)
  *   GET/PUT           /api/super-admin/integrations/razorpay
  *   POST              /api/super-admin/integrations/razorpay/test
  */
@@ -26,7 +27,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { createHandler, createRawHandler, requireSuperAdmin } from '../kernel';
+import { createHandler, createRawHandler, NotFoundError, requireSuperAdmin } from '../kernel';
 import {
   checkoutSchema,
   confirmFromCheckout,
@@ -41,6 +42,7 @@ import {
   startRenewalWithLogin,
   verifySchema,
 } from '../services/billing.service';
+import { paymentReceiptPdf } from '../services/payment-receipt.service';
 import { gatewaySaveSchema, gatewayStatus, gatewayTestSchema, saveGateway, testGateway } from '../services/payment-gateway.service';
 import {
   createOffer,
@@ -65,6 +67,11 @@ import {
 
 const idParams = z.object({ id: z.string().uuid() });
 const loose = z.any();
+const uuidAt = (request: Request, index: number) => {
+  const part = new URL(request.url).pathname.split('/').filter(Boolean)[index];
+  if (!part || !/^[0-9a-f-]{36}$/i.test(part)) throw new NotFoundError('Payment');
+  return part;
+};
 
 export const billingController = {
   // ── public ──
@@ -139,6 +146,24 @@ export const billingController = {
           lastWebhook: gateway.lastWebhook,
         },
       };
+    },
+  }),
+
+  receipt: createRawHandler({
+    operation: 'admin.payments.receipt',
+    auth: 'superAdmin',
+    async handle({ request }) {
+      const id = uuidAt(request, 3); // /api/super-admin/payments/[id]/receipt
+      const { bytes, fileName } = await paymentReceiptPdf(id);
+      const inline = new URL(request.url).searchParams.get('download') !== '1';
+      return new Response(Buffer.from(bytes), {
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${fileName.replace(/[^\w.-]/g, '_')}"`,
+        },
+      });
     },
   }),
 

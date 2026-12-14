@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { CategoryPicker } from "@/components/auth/category-picker";
@@ -95,11 +96,25 @@ export default function SignupPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- URL is read after mount (see above)
     if (code) setLinkPromo(code.slice(0, 40));
   }, []);
+  const router = useRouter();
   const [activated, setActivated] = useState<"paid" | "free" | null>(null);
-  const handleActivated = useCallback((kind: "paid" | "free") => {
-    setActivated(kind);
-    setStep("done");
-  }, []);
+  /** After payment: sign in with the details just entered and open the dashboard. */
+  const [openingDashboard, setOpeningDashboard] = useState(false);
+  const handleActivated = useCallback(
+    (kind: "paid" | "free") => {
+      setActivated(kind);
+      setStep("done");
+      setOpeningDashboard(true);
+      void fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), password }) })
+        .then((res) => {
+          if (!res.ok) throw new Error(`login ${res.status}`);
+          router.replace("/dashboard");
+        })
+        // Signing in failed: keep the "workspace is active" screen and its login button.
+        .catch(() => setOpeningDashboard(false));
+    },
+    [email, password, router],
+  );
 
   const supabase = createClient();
 
@@ -448,9 +463,15 @@ export default function SignupPage() {
                 {activated === "free" ? "Your promo code covered the full amount." : "Payment received, thank you."} We&apos;ve emailed your receipt and login details to {email}.
               </p>
             </div>
-            <Link href={`/login?email=${encodeURIComponent(email.trim())}`} className={buttonClass}>
-              Log in to your dashboard <ArrowRight className="size-4" />
-            </Link>
+            {openingDashboard ? (
+              <p className={cn(buttonClass, "pointer-events-none opacity-90")} role="status" aria-live="polite">
+                <Loader2 className="size-4 animate-spin" /> Opening your dashboard…
+              </p>
+            ) : (
+              <Link href={`/login?email=${encodeURIComponent(email.trim())}`} className={buttonClass}>
+                Log in to your dashboard <ArrowRight className="size-4" />
+              </Link>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

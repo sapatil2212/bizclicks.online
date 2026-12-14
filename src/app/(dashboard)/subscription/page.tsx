@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { AlertTriangle, CalendarClock, Check, CheckCircle2, Clock, Copy, CreditCard, Crown, Loader2, Lock, Mail, RefreshCw, ShieldCheck, Sparkles, Tag, X } from 'lucide-react';
 
@@ -65,7 +66,7 @@ function RenewCard({ email, current, expires, onRenewed }: { email: string; curr
 
   const handleActivated = useCallback(
     (kind: 'paid' | 'free') => {
-      toast.success(kind === 'free' ? 'Renewed with your promo code.' : 'Payment received. Your subscription is extended.');
+      toast.success(kind === 'free' ? 'Renewed with your promo code. Taking you to your dashboard…' : 'Payment received. Your subscription is extended. Taking you to your dashboard…');
       setPromo(null);
       setCode('');
       setOrderKey(null);
@@ -196,6 +197,7 @@ function RenewCard({ email, current, expires, onRenewed }: { email: string; curr
 }
 
 export default function SubscriptionPage() {
+  const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tenant, setTenant] = useState<Tenant | null>(null);
@@ -359,7 +361,7 @@ export default function SubscriptionPage() {
             </section>
 
             <div className="space-y-4 lg:sticky lg:top-4">
-              {info.state !== 'pending' && <RenewCard email={account.email} current={plan} expires={info.expires} onRenewed={() => void load()} />}
+              {info.state !== 'pending' && <RenewCard email={account.email} current={plan} expires={info.expires} onRenewed={() => router.replace('/dashboard')} />}
               <section className="rounded-xl border border-border/70 bg-card p-4">
               <div className="space-y-1.5 text-[12px]">
                 <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Billing help</p>

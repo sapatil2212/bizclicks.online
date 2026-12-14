@@ -28,7 +28,14 @@ export interface BillingPlan {
   footnote: string;
 }
 
-export const PLANS: BillingPlan[] = [
+/**
+ * TEMPORARY, for testing payments: every self-serve plan is charged and shown
+ * at this price (₹10). Set it back to `null` to return to the list prices below.
+ * Unit tests (NODE_ENV=test) keep the list prices.
+ */
+export const TEST_PRICE_PAISE: number | null = process.env.NODE_ENV === 'test' ? null : 1_000;
+
+const LIST_PLANS: BillingPlan[] = [
   {
     id: 'starter',
     name: 'Self-Managed',
@@ -98,6 +105,14 @@ export const PLANS: BillingPlan[] = [
     footnote: 'Tell us what you need and we reply within one working day.',
   },
 ];
+
+const testPrice = (plan: BillingPlan): BillingPlan => {
+  if (TEST_PRICE_PAISE == null || plan.pricePaise == null) return plan;
+  const shown = formatPaise(TEST_PRICE_PAISE);
+  return { ...plan, pricePaise: TEST_PRICE_PAISE, price: shown, renewal: `${shown}/month` };
+};
+
+export const PLANS: BillingPlan[] = LIST_PLANS.map(testPrice);
 
 export const SELF_SERVE_PLANS = PLANS.filter((p) => p.selfServe);
 
