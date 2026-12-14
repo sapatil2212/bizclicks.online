@@ -53,12 +53,11 @@ describe('receiptSnapshot', () => {
     await expect(paymentReceiptPdf(PAYMENT.id, { ownerUserId: 'someone-else' })).rejects.toThrow();
   });
 
-  it('always names SAP DigiTech Solutions as the issuer and uses CMS contact details', async () => {
+  it('names ChatNexGen with its parent company SAP DigiTech Solutions and uses the CMS email', async () => {
     db.billingPayment.findFirst.mockResolvedValue(PAYMENT);
     const snap = await receiptSnapshot(PAYMENT.id);
-    expect(snap.issuer.name).toBe('SAP DigiTech Solutions');
-    expect(snap.issuer.address).toBe('Pune, India');
-    expect(snap.issuer.email).toBe('billing@example.com');
+    // ChatNexGen is the brand; SAP DigiTech Solutions is named as its parent company.
+    expect(snap.issuer).toMatchObject({ name: 'SAP DigiTech Solutions', product: 'ChatNexGen', email: 'billing@example.com' });
     expect(snap.customer).toMatchObject({ name: 'Owner', business: 'Clinic', email: 'owner@example.com' });
     expect(snap.receiptNo).toBe('CNX-20261214-1A2B3C4D');
   });

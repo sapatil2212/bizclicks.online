@@ -29,8 +29,8 @@ const STATUS = {
   created: { text: "In process", cls: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
   failed: { text: "Failed", cls: "bg-rose-500/10 text-rose-700 dark:text-rose-400" },
 } as const;
-const METHOD: Record<string, string> = { card: "Card", upi: "UPI", netbanking: "Net banking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" };
-const methodText = (p: MyPayment) => (p.provider === "free" ? "Promo code" : p.method ? METHOD[p.method] ?? p.method : "—");
+const METHOD: Record<string, string> = { card: "Card", upi: "UPI", netbanking: "Net banking", wallet: "Wallet", emi: "EMI", paylater: "Pay later", cash: "Cash" };
+const methodText = (p: MyPayment) => (p.provider === "free" ? "Promo code" : p.provider === "manual" ? `${p.method ? METHOD[p.method] ?? p.method : "Offline"} (offline)` : p.method ? METHOD[p.method] ?? p.method : "—");
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const invoiceUrl = (id: string, download = false) => `/api/billing/payments/${id}/invoice${download ? "?download=1" : ""}`;
 

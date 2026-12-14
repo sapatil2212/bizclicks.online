@@ -41,8 +41,8 @@ interface Payments {
 }
 
 const STATUS = { paid: { tone: "green" as const, text: "Success" }, created: { tone: "amber" as const, text: "In process" }, failed: { tone: "red" as const, text: "Failed" } };
-const METHOD: Record<string, string> = { card: "Card", upi: "UPI", netbanking: "Net banking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" };
-const methodText = (p: Row) => (p.provider === "free" ? "Promo (free)" : p.method ? METHOD[p.method] ?? p.method : "—");
+const METHOD: Record<string, string> = { card: "Card", upi: "UPI", netbanking: "Net banking", wallet: "Wallet", emi: "EMI", paylater: "Pay later", cash: "Cash" };
+const methodText = (p: Row) => (p.provider === "free" ? "Promo (free)" : p.provider === "manual" ? `${p.method ? METHOD[p.method] ?? p.method : "Offline"} (offline)` : p.method ? METHOD[p.method] ?? p.method : "—");
 const rupees = (paise: number) => (paise / 100).toFixed(2);
 const receiptUrl = (id: string, download = false) => `/api/super-admin/payments/${id}/receipt${download ? "?download=1" : ""}`;
 

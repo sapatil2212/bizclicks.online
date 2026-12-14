@@ -14,6 +14,7 @@ export interface ReceiptSnapshot {
   receiptNo: string;
   status: 'paid' | 'created' | 'failed';
   generatedAt: string; // ISO
+  /** `product` is the brand (ChatNexGen); `name` is the parent company (SAP DigiTech Solutions). */
   issuer: { name: string; product: string; address?: string | null; email?: string | null; phone?: string | null; website?: string | null };
   customer: { name?: string | null; business?: string | null; email: string; phone?: string | null };
   item: { planName: string; description: string; originalPaise: number; discountPaise: number; promoCode?: string | null; amountPaise: number; currency: string };
@@ -63,11 +64,13 @@ const METHOD: Record<string, string> = {
   emi: 'EMI',
   paylater: 'Pay later',
   bank_transfer: 'Bank transfer',
+  cash: 'Cash',
 };
 
 export const methodLabel = (p: ReceiptSnapshot['payment']): string => {
   if (p.provider === 'free') return 'Promo code (no payment due)';
-  if (p.provider === 'manual') return 'Manual (UPI / bank transfer)';
+  // Collected offline and recorded by the ChatNexGen team: upi / cash / card, or the mode typed for "other".
+  if (p.provider === 'manual') return `${p.method ? METHOD[p.method] ?? p.method : 'Offline payment'} (recorded by our team)`;
   if (p.method) return METHOD[p.method] ?? p.method;
   return 'Online payment';
 };
@@ -82,10 +85,10 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
   const paid = snap.status === 'paid';
   const doc = await PDFDocument.create();
   doc.setTitle(`${paid ? 'Invoice' : 'Transaction Record'} ${snap.receiptNo}`);
-  doc.setAuthor(pdfSafe(snap.issuer.product));
+  doc.setAuthor(pdfSafe(snap.issuer.name));
   doc.setSubject(`${snap.issuer.product} subscription - ${pdfSafe(snap.customer.email)}`);
   doc.setCreator(snap.issuer.product);
-  doc.setProducer(snap.issuer.product);
+  doc.setProducer(snap.issuer.name);
   doc.setCreationDate(new Date(snap.generatedAt));
 
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -132,8 +135,14 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
   page.drawRectangle({ x: M + W - pillW, y: y - 62, width: pillW, height: 15, color: st.color, opacity: 0.12, borderColor: st.color, borderWidth: 0.8 });
   text(st.label, M + W - pillW + 8, y - 57, 8, bold, st.color);
 
-  // Issuer contact block (email, phone, website only — no company name)
+  // Parent company, then contact details
   let iy = y - 44;
+  const parent = snap.issuer.name && snap.issuer.name !== snap.issuer.product ? snap.issuer.name : null;
+  if (parent) {
+    text('A product of ', M, iy, 9, font, MUTED);
+    text(parent, M + font.widthOfTextAtSize('A product of ', 9), iy, 9, bold, INK);
+    iy -= 13;
+  }
   const contactParts = [snap.issuer.email, snap.issuer.phone].filter(Boolean).join('  |  ');
   if (contactParts) { text(contactParts, M, iy, 8.5, font, MUTED); iy -= 11; }
   if (snap.issuer.website) { text(snap.issuer.website, M, iy, 8.5, font, MUTED); iy -= 11; }
@@ -165,7 +174,7 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
 
   const payRows: Array<[string, string]> = [
     ['Method', methodLabel(snap.payment)],
-    ...(snap.payment.paymentId ? [['Payment ID', snap.payment.paymentId] as [string, string]] : []),
+    ...(snap.payment.paymentId ? [[snap.payment.provider === 'manual' ? 'Reference' : 'Payment ID', snap.payment.paymentId] as [string, string]] : []),
     ...(snap.payment.orderId ? [['Order ID', snap.payment.orderId] as [string, string]] : []),
     [paid ? 'Paid on' : 'Started on', receiptDate(paid ? snap.payment.paidAt ?? snap.payment.createdAt : snap.payment.createdAt)],
   ];
@@ -241,7 +250,8 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
   const fy = M + 22;
   page.drawLine({ start: { x: M, y: fy + 14 }, end: { x: M + W, y: fy + 14 }, thickness: 0.5, color: LINE });
   text(`Computer-generated ${paid ? 'invoice' : 'record'} — no signature required.`, M, fy, 7.5, font, MUTED);
-  if (snap.issuer.email) text(`Billing questions: ${snap.issuer.email}`, M, fy - 10, 7.5, font, MUTED);
+  const footerNote = [parent ? `${snap.issuer.product} is a product of ${parent}.` : null, snap.issuer.email ? `Billing questions: ${snap.issuer.email}` : null].filter(Boolean).join('  ');
+  if (footerNote) text(footerNote, M, fy - 10, 7.5, font, MUTED);
   right(`Generated ${receiptDate(snap.generatedAt)}`, M + W, fy, 7, font, MUTED);
   right(snap.receiptNo, M + W, fy - 10, 7, bold, MUTED);
 

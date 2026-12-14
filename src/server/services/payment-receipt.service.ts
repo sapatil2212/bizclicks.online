@@ -16,7 +16,8 @@ import { renderPaymentReceiptPdf, type ReceiptSnapshot } from './payment-receipt
 
 const log = getLogger('payment-receipt');
 
-export const ISSUER_NAME = 'ChatNexGen';
+/** ChatNexGen is a product of this company; the invoice names it as the parent company. */
+export const ISSUER_NAME = 'SAP DigiTech Solutions';
 export const PRODUCT_NAME = 'ChatNexGen';
 const DEFAULT_CONTACT = { supportEmail: 'chatnexgen@gmail.com', phone: '+91 7745868073', address: '' };
 
@@ -36,7 +37,7 @@ async function issuer(): Promise<ReceiptSnapshot['issuer']> {
   });
   const contact = (rows.find((r) => r.key === 'contact_info')?.value ?? {}) as Record<string, unknown>;
   return {
-    name: PRODUCT_NAME,
+    name: ISSUER_NAME,
     product: PRODUCT_NAME,
     address: null,
     email: str(contact.supportEmail) ?? DEFAULT_CONTACT.supportEmail,

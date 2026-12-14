@@ -10,6 +10,7 @@ import {
   Edit2, MessageSquare, Radio, Zap, Crown, LogIn, Sliders, Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AddUserDialog } from "@/components/super-admin/users/add-user-dialog";
 
 interface User {
   id: string;
@@ -396,7 +397,7 @@ export default function SuperAdminUsersPage() {
   useEffect(() => { load(); }, [load]);
 
   const filtered = useMemo(() => {
-    let r = users.filter((u) => {
+    const r = users.filter((u) => {
       const q = search.toLowerCase();
       const matchQ = !q || u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.businessName.toLowerCase().includes(q);
       const matchS =
@@ -811,11 +812,12 @@ export default function SuperAdminUsersPage() {
           )}
         </AnimatePresence>
 
-        {/* Add/Edit User Modal */}
+        {/* Add user (same fields as /signup + plan, expiry and payment) / Edit user */}
         <AnimatePresence>
-          {editUser !== null && (
+          {editUser === "new" && <AddUserDialog onCreated={load} onClose={() => setEditUser(null)} />}
+          {editUser !== null && editUser !== "new" && (
             <UserModal
-              user={editUser === "new" ? null : editUser}
+              user={editUser}
               onSave={load}
               onClose={() => setEditUser(null)}
             />

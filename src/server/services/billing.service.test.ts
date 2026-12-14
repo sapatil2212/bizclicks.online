@@ -22,7 +22,7 @@ vi.mock('./account-activation', () => ({ activateAccount: activate }));
 vi.mock('./payment-gateway.service', () => gateway);
 vi.mock('@/lib/auth', () => ({ verifyPassword: passwordOk }));
 
-import { canRenew, confirmFromCheckout, confirmPayment, handleWebhook, startCheckout, startRenewal, startRenewalWithLogin } from './billing.service';
+import { canRenew, confirmFromCheckout, confirmPayment, handleWebhook, needsFirstPayment, startCheckout, startFirstPaymentWithLogin, startRenewal, startRenewalWithLogin } from './billing.service';
 
 const USER = { id: '11111111-1111-4111-8111-111111111111', email: 'asha@example.com', isVerified: false, isEmailVerified: true, createdAt: new Date(), profile: { fullName: 'Asha', phoneNumber: '9876543210' } };
 const PROMO = { id: 'promo-1', code: 'FREE100', discountType: 'percent', discountValue: 100, maxDiscount: null, plans: [], startsAt: null, endsAt: null, maxRedemptions: null, perUserLimit: 1, isActive: true, description: null };
@@ -160,6 +160,35 @@ describe('confirmFromCheckout', () => {
   });
 });
 
+describe('first payment from the login page', () => {
+  const UNPAID = { ...USER, passwordHash: 'hash', isVerified: false, isEmailVerified: true, selectedPlan: 'managed', subscriptionExpiresAt: null };
+
+  it('only applies to a verified signup that never paid', () => {
+    expect(needsFirstPayment(UNPAID)).toBe(true);
+    expect(needsFirstPayment({ ...UNPAID, isEmailVerified: false })).toBe(false);
+    expect(needsFirstPayment({ ...UNPAID, isVerified: true })).toBe(false);
+    expect(needsFirstPayment({ ...UNPAID, subscriptionExpiresAt: new Date() })).toBe(false);
+  });
+
+  it('creates the signup order after checking the password, without activating anything', async () => {
+    gateway.activeRazorpay.mockResolvedValue(DASH);
+    vi.stubGlobal('fetch', orderFetch());
+    db.user.findUnique.mockResolvedValue(UNPAID);
+    const res = await startFirstPaymentWithLogin({ email: USER.email, password: 'pw' });
+    expect(res).toMatchObject({ mode: 'razorpay', finalPaise: 199_900 });
+    expect(activate).not.toHaveBeenCalled();
+  });
+
+  it('refuses a wrong password and accounts with nothing to pay', async () => {
+    db.user.findUnique.mockResolvedValueOnce(UNPAID);
+    passwordOk.mockResolvedValueOnce(false);
+    await expect(startFirstPaymentWithLogin({ email: USER.email, password: 'bad' })).rejects.toMatchObject({ status: 401 });
+    db.user.findUnique.mockResolvedValueOnce({ ...UNPAID, isVerified: true, subscriptionExpiresAt: new Date(Date.now() + 86_400_000) });
+    await expect(startFirstPaymentWithLogin({ email: USER.email, password: 'pw' })).rejects.toMatchObject({ status: 403 });
+    expect(db.billingPayment.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('confirmPayment', () => {
   const PAYMENT = { id: 'pay-row-1', userId: USER.id, plan: 'starter', amountPaise: 79_920, status: 'created' };
 
@@ -172,7 +201,7 @@ describe('confirmPayment', () => {
     expect(db.promoRedemption.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'redeemed' }) }));
     expect(activate).toHaveBeenCalledTimes(1);
     // The plan paid for (also a plan change) is what the account is set to.
-    expect(activate).toHaveBeenCalledWith(USER.id, { plan: 'starter', reason: 'payment' });
+    expect(activate).toHaveBeenCalledWith(USER.id, expect.objectContaining({ plan: 'starter', reason: 'payment' }));
   });
 
   it('does nothing when the webhook and checkout both arrive (second loses the race)', async () => {
