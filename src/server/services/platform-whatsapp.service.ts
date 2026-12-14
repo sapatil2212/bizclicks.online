@@ -23,7 +23,16 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
-import { listMessageTemplates, sendTemplateMessage, verifyPhoneNumber, type MetaPhoneInfo, type MetaTemplateListEntry } from '@/lib/whatsapp/meta-api';
+import {
+  createMessageTemplate,
+  deleteMessageTemplate,
+  listMessageTemplates,
+  sendTemplateMessage,
+  verifyPhoneNumber,
+  type MetaPhoneInfo,
+  type MetaTemplateComponentInput,
+  type MetaTemplateListEntry,
+} from '@/lib/whatsapp/meta-api';
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption';
 import { getLogger, systemDb, ValidationError } from '../kernel';
 import { publicSiteUrl } from '../site-origin';
@@ -84,6 +93,11 @@ interface StoredWelcome {
   mapping: Record<string, { source: WelcomeSource; text?: string }>;
   /** Added to 10-digit numbers typed without a country code. */
   defaultCountryCode: string;
+  /**
+   * The template was just submitted to Meta (see `createWelcomeTemplate`).
+   * Sending checks its status first and clears this once Meta approves it.
+   */
+  awaitingApproval?: boolean;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -404,19 +418,29 @@ export async function removeConnection(adminEmail: string) {
 
 // ── admin: templates ─────────────────────────────────────────────────
 
-export async function listWelcomeTemplates() {
+async function requireCredentials() {
   const creds = await credentials();
   if (!creds) throw new ValidationError('Connect the WhatsApp number first.');
+  return creds;
+}
+
+/** Every template on the platform WABA (up to 5 pages of 100). */
+async function fetchAllTemplates(creds: { wabaId: string; accessToken: string }, name?: string): Promise<MetaTemplateListEntry[]> {
   const all: MetaTemplateListEntry[] = [];
   let after: string | undefined;
   for (let page = 0; page < 5; page++) {
-    const res = await listMessageTemplates({ wabaId: creds.wabaId, accessToken: creds.accessToken, after }).catch((e: Error) => {
+    const res = await listMessageTemplates({ wabaId: creds.wabaId, accessToken: creds.accessToken, after, name }).catch((e: Error) => {
       throw new ValidationError(`Could not load templates from Meta: ${e.message}`);
     });
     all.push(...res.templates);
     if (!res.nextCursor) break;
     after = res.nextCursor;
   }
+  return all;
+}
+
+export async function listWelcomeTemplates() {
+  const all = await fetchAllTemplates(await requireCredentials());
   return all
     .filter((t) => t.status === 'APPROVED')
     .map((t) => {
@@ -448,12 +472,18 @@ export async function saveWelcome(body: z.infer<typeof welcomeSaveSchema>, admin
   if (body.enabled && (!body.templateName || !body.language)) throw new ValidationError('Pick an approved template before switching this on.', { details: { field: 'templateName' } });
 
   let slots: TemplateSlot[] = [];
-  if (body.templateName && body.language) {
+  // The template submitted from here and still in Meta's review keeps its saved variables.
+  const awaiting = Boolean(stored.welcome.awaitingApproval && body.templateName === stored.welcome.templateName && body.language === stored.welcome.language);
+  if (awaiting) {
+    slots = stored.welcome.slots;
+  } else if (body.templateName && body.language) {
     // Read the template from Meta so the saved variables match what Meta expects.
     const match = (await listWelcomeTemplates()).find((t) => t.name === body.templateName && t.language === body.language);
     if (!match) throw new ValidationError('That template is not approved on this WhatsApp account (or was deleted). Refresh the list and pick it again.', { details: { field: 'templateName' } });
     if (match.unsupported) throw new ValidationError(`This template cannot be used for the welcome message. ${match.unsupported}`, { details: { field: 'templateName' } });
     slots = match.slots;
+  }
+  if (body.templateName && body.language) {
     for (const s of slots) {
       const m = body.mapping[s.key];
       if (!m) throw new ValidationError(`Choose a value for {{${s.name}}}.`, { details: { field: `mapping.${s.key}` } });
@@ -466,6 +496,7 @@ export async function saveWelcome(body: z.infer<typeof welcomeSaveSchema>, admin
   await writeStored({
     connection: stored.connection,
     welcome: {
+      awaitingApproval: awaiting,
       enabled: body.enabled,
       trigger: body.trigger,
       templateName: body.templateName,
@@ -481,7 +512,226 @@ export async function saveWelcome(body: z.infer<typeof welcomeSaveSchema>, admin
   return platformWhatsappStatus();
 }
 
+// ── admin: template library (create and submit to Meta) ──────────────
+
+const TEMPLATE_NAME_RE = /^[a-z0-9_]{1,512}$/;
+const LANG_RE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
+const positional = (text: string) => [...text.matchAll(VAR_RE)].map((m) => m[1]);
+
+const buttonSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('URL'), text: z.string().trim().min(1, 'Give the button a label.').max(25), url: z.string().trim().url('Enter a full link starting with https://').max(2000), example: z.string().trim().max(2000).optional().or(z.literal('')) }),
+  z.object({ type: z.literal('QUICK_REPLY'), text: z.string().trim().min(1, 'Give the button a label.').max(25) }),
+  z.object({ type: z.literal('PHONE_NUMBER'), text: z.string().trim().min(1, 'Give the button a label.').max(25), phone: z.string().trim().regex(/^\+\d{8,15}$/, 'Use a number with country code, e.g. +917745868073.') }),
+]);
+
+export const templateCreateSchema = z.object({
+  name: z.string().trim().regex(TEMPLATE_NAME_RE, 'Use lowercase letters, digits and underscores, e.g. chatnexgen_welcome.'),
+  language: z.string().trim().regex(LANG_RE, 'Pick a language.'),
+  category: z.enum(['UTILITY', 'MARKETING']),
+  headerText: z.string().trim().max(60, 'The header can be at most 60 characters.').optional().or(z.literal('')),
+  headerExample: z.string().trim().max(60).optional().or(z.literal('')),
+  body: z.string().trim().min(1, 'Write the message.').max(1024, 'The message can be at most 1,024 characters.'),
+  /** Sample values for {{1}}, {{2}}, … in the body, in order. Meta needs them to review. */
+  bodyExamples: z.array(z.string().trim().max(200)).max(20).default([]),
+  footer: z.string().trim().max(60, 'The footer can be at most 60 characters.').optional().or(z.literal('')),
+  buttons: z.array(buttonSchema).max(3, 'Use at most 3 buttons.').default([]),
+});
+export type TemplateCreateInput = z.input<typeof templateCreateSchema>;
+
+const bad = (message: string, field: string) => new ValidationError(message, { details: { field } });
+
+/** Checks a template against Meta's rules and builds its `components`. Throws ValidationError. */
+export function buildTemplateComponents(input: z.output<typeof templateCreateSchema>): MetaTemplateComponentInput[] {
+  const components: MetaTemplateComponentInput[] = [];
+
+  if (input.headerText) {
+    const vars = positional(input.headerText);
+    if (vars.length > 1 || (vars.length === 1 && vars[0] !== '1')) throw bad('The header can have one variable, {{1}}.', 'headerText');
+    if (vars.length && !input.headerExample) throw bad('Give a sample value for the header {{1}}.', 'headerExample');
+    components.push({ type: 'HEADER', format: 'TEXT', text: input.headerText, ...(vars.length ? { example: { header_text: [input.headerExample] } } : {}) });
+  }
+
+  const body = input.body;
+  const vars = positional(body);
+  if (vars.some((v) => !/^\d+$/.test(v))) throw bad('Use numbered variables like {{1}}, {{2}}.', 'body');
+  const unique = [...new Set(vars.map(Number))].sort((a, b) => a - b);
+  if (unique.some((n, i) => n !== i + 1)) throw bad('Number the variables in order: {{1}}, {{2}}, {{3}}…', 'body');
+  if (/^\s*\{\{/.test(body) || /\}\}\s*[.!?]?\s*$/.test(body)) throw bad("The message can't start or end with a variable. Add some words around it.", 'body');
+  if (/\}\}\s*\{\{/.test(body)) throw bad('Put some words between two variables.', 'body');
+  if (/\n{3,}/.test(body)) throw bad('Use at most one blank line in a row.', 'body');
+  const examples = unique.map((_, i) => input.bodyExamples[i]?.trim() ?? '');
+  if (examples.some((e) => !e)) throw bad('Give a sample value for every variable. Meta needs them to review the template.', 'bodyExamples');
+  components.push({ type: 'BODY', text: body, ...(unique.length ? { example: { body_text: [examples] } } : {}) });
+
+  if (input.footer) {
+    if (varsIn(input.footer).length) throw bad("The footer can't contain variables.", 'footer');
+    components.push({ type: 'FOOTER', text: input.footer });
+  }
+
+  if (input.buttons.length) {
+    if (input.buttons.filter((b) => b.type === 'URL').length > 2) throw bad('Use at most 2 link buttons.', 'buttons');
+    if (input.buttons.filter((b) => b.type === 'PHONE_NUMBER').length > 1) throw bad('Use at most 1 call button.', 'buttons');
+    // Meta wants quick replies grouped together, before or after the call-to-action buttons.
+    const ordered = [...input.buttons.filter((b) => b.type === 'QUICK_REPLY'), ...input.buttons.filter((b) => b.type !== 'QUICK_REPLY')];
+    components.push({
+      type: 'BUTTONS',
+      buttons: ordered.map((b) => {
+        if (b.type === 'QUICK_REPLY') return { type: 'QUICK_REPLY', text: b.text };
+        if (b.type === 'PHONE_NUMBER') return { type: 'PHONE_NUMBER', text: b.text, phone_number: b.phone };
+        const urlVars = positional(b.url);
+        if (urlVars.length > 1 || (urlVars.length === 1 && (urlVars[0] !== '1' || !/\{\{\s*1\s*\}\}$/.test(b.url)))) throw bad('A link can have one variable, {{1}}, at the very end.', 'buttons');
+        if (urlVars.length && !b.example) throw bad(`Give a full sample link for the "${b.text}" button.`, 'buttons');
+        return { type: 'URL', text: b.text, url: b.url, ...(urlVars.length ? { example: [b.example!] } : {}) };
+      }),
+    });
+  }
+  return components;
+}
+
+type LibraryButton = { type: string; text: string | null; url: string | null; phone: string | null };
+
+/** Every template on the platform number's WABA, any status, for the Templates section. */
+export async function listPlatformTemplates() {
+  const [creds, { welcome }] = await Promise.all([requireCredentials(), readStored()]);
+  const all = await fetchAllTemplates(creds);
+  return all
+    .map((t) => {
+      type RawButton = { type?: string; text?: string; url?: string; phone_number?: string };
+      const comps = (t.components ?? []) as Array<Omit<MetaComponent, 'buttons'> & { buttons?: RawButton[] }>;
+      const comp = (type: string) => comps.find((c) => (c.type ?? '').toUpperCase() === type);
+      const buttons: LibraryButton[] = (comp('BUTTONS')?.buttons ?? []).map((b) => ({ type: b.type ?? '', text: b.text ?? null, url: b.url ?? null, phone: b.phone_number ?? null }));
+      return {
+        id: t.id,
+        name: t.name,
+        language: t.language,
+        category: t.category,
+        status: t.status,
+        rejectedReason: t.rejected_reason && t.rejected_reason !== 'NONE' ? t.rejected_reason : null,
+        header: comp('HEADER')?.text ?? null,
+        headerFormat: comp('HEADER')?.format ?? null,
+        body: comp('BODY')?.text ?? null,
+        footer: comp('FOOTER')?.text ?? null,
+        buttons,
+        usedForWelcome: welcome.templateName === t.name && welcome.language === t.language,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name) || a.language.localeCompare(b.language));
+}
+
+/** Submits a new template to Meta for review. */
+export async function createPlatformTemplate(input: z.input<typeof templateCreateSchema>, adminEmail: string) {
+  const body = templateCreateSchema.parse(input);
+  const components = buildTemplateComponents(body);
+  const creds = await requireCredentials();
+  const existing = await fetchAllTemplates(creds, body.name);
+  if (existing.some((t) => t.name === body.name && t.language === body.language)) {
+    throw bad(`A template called ${body.name} (${body.language}) already exists on this WhatsApp account. Pick another name.`, 'name');
+  }
+  try {
+    const res = await createMessageTemplate({ wabaId: creds.wabaId, accessToken: creds.accessToken, name: body.name, language: body.language, category: body.category, components });
+    log.info('platform template submitted', { by: adminEmail, name: body.name, language: body.language, status: res.status });
+    return { id: res.id, name: body.name, language: body.language, status: res.status, category: res.category ?? body.category };
+  } catch (e) {
+    throw new ValidationError(`Meta did not accept the template: ${(e as Error).message}`);
+  }
+}
+
+export const templateDeleteSchema = z.object({ name: z.string().trim().regex(TEMPLATE_NAME_RE) });
+
+/** Deletes a template (every language) from the WABA. Refused while it is the welcome template. */
+export async function deletePlatformTemplate(name: string, adminEmail: string) {
+  const [creds, { welcome }] = await Promise.all([requireCredentials(), readStored()]);
+  if (welcome.templateName === name) throw new ValidationError('This template is used for the welcome message. Pick another template there first, or switch the welcome message off and clear it.');
+  try {
+    await deleteMessageTemplate({ wabaId: creds.wabaId, accessToken: creds.accessToken, name });
+  } catch (e) {
+    throw new ValidationError(`Meta could not delete the template: ${(e as Error).message}`);
+  }
+  log.info('platform template deleted', { by: adminEmail, name });
+  return { deleted: name };
+}
+
+// ── the ChatNexGen welcome template ──────────────────────────────────
+
+export const WELCOME_TEMPLATE_NAME = 'chatnexgen_welcome';
+
+/** Public https site for template links (Meta's reviewers open them). */
+const templateSite = () => {
+  const site = siteUrl();
+  return /^https:\/\//.test(site) && !/localhost|127\.0\.0\.1/.test(site) ? site : 'https://chatnexgen.online';
+};
+
+/** The welcome template ChatNexGen sends to a new tenant owner: {{1}} first name, {{2}} business name. */
+export function welcomeTemplatePreset(site = templateSite()): z.output<typeof templateCreateSchema> {
+  return {
+    name: WELCOME_TEMPLATE_NAME,
+    language: 'en',
+    category: 'UTILITY',
+    headerText: 'Welcome to ChatNexGen',
+    headerExample: '',
+    body:
+      'Hi {{1}}, welcome to ChatNexGen! Your workspace for {{2}} is ready.\n\n' +
+      'Next steps:\n1. Connect your WhatsApp Business number\n2. Import your contacts\n3. Set up your automations and AI assistant\n\n' +
+      'Need help getting started? Reply to this message and our team will help you.',
+    bodyExamples: ['Asha', 'Sunrise Clinic'],
+    footer: 'ChatNexGen by SAP DigiTech Solutions',
+    buttons: [{ type: 'URL', text: 'Open dashboard', url: `${site}/dashboard`, example: '' }],
+  };
+}
+
+/**
+ * Creates the ChatNexGen welcome template on Meta (or reuses it if it already
+ * exists) and makes it the welcome message: first name and business name are
+ * mapped, and it switches on. Sending waits until Meta approves it.
+ */
+export async function createWelcomeTemplate(adminEmail: string) {
+  const preset = welcomeTemplatePreset();
+  const creds = await requireCredentials();
+  const existing = (await fetchAllTemplates(creds, preset.name)).find((t) => t.name === preset.name && t.language === preset.language);
+  let status = existing?.status ?? null;
+  if (!existing) status = (await createPlatformTemplate(preset, adminEmail)).status;
+
+  const stored = await readStored();
+  const slots = templateSlots({ category: preset.category, components: buildTemplateComponents(preset) as unknown[] }).slots;
+  await writeStored({
+    connection: stored.connection,
+    welcome: {
+      ...stored.welcome,
+      enabled: true,
+      // A welcome configured before keeps its trigger; otherwise send once the account is activated.
+      trigger: stored.welcome.templateName ? stored.welcome.trigger : 'activated',
+      templateName: preset.name,
+      language: preset.language,
+      slots,
+      mapping: { 'body:1': { source: 'first_name' }, 'body:2': { source: 'business_name' } },
+      awaitingApproval: status !== 'APPROVED',
+      updatedAt: new Date().toISOString(),
+      updatedBy: adminEmail,
+    },
+  });
+  log.info('welcome template linked', { by: adminEmail, status, created: !existing });
+  return { name: preset.name, language: preset.language, status: status ?? 'PENDING', created: !existing };
+}
+
 // ── sending ──────────────────────────────────────────────────────────
+
+/**
+ * For a template submitted from here: is it approved yet? Clears
+ * `awaitingApproval` once Meta approves, so later sends skip the check.
+ */
+async function approvalState(w: StoredWelcome, creds: { wabaId: string; accessToken: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!w.awaitingApproval || !w.templateName) return { ok: true };
+  const match = (await fetchAllTemplates(creds, w.templateName)).find((t) => t.name === w.templateName && t.language === w.language);
+  const status = match?.status ?? 'MISSING';
+  if (status === 'APPROVED') {
+    const latest = await readStored();
+    if (latest.welcome.templateName === w.templateName) await writeStored({ ...latest, welcome: { ...latest.welcome, awaitingApproval: false } });
+    return { ok: true };
+  }
+  if (status === 'MISSING') return { ok: false, error: `The template ${w.templateName} is no longer on the WhatsApp account.` };
+  if (status === 'REJECTED') return { ok: false, error: `Meta rejected the template ${w.templateName}${match?.rejected_reason && match.rejected_reason !== 'NONE' ? ` (${match.rejected_reason})` : ''}.` };
+  return { ok: false, error: `The template ${w.templateName} is waiting for Meta's approval (${status.toLowerCase()}).` };
+}
 
 async function sendWelcomeTo(to: string, recipient: WelcomeRecipient): Promise<{ ok: true } | { ok: false; error: string }> {
   const [stored, creds] = await Promise.all([readStored(), credentials()]);
@@ -489,6 +739,8 @@ async function sendWelcomeTo(to: string, recipient: WelcomeRecipient): Promise<{
   if (!creds) return { ok: false, error: 'The platform WhatsApp number is not connected (or its token cannot be read).' };
   if (!w.templateName || !w.language) return { ok: false, error: 'No welcome template is saved.' };
   try {
+    const approved = await approvalState(w, creds);
+    if (!approved.ok) return approved;
     await sendTemplateMessage({
       phoneNumberId: creds.phoneNumberId,
       accessToken: creds.accessToken,

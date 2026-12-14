@@ -11,6 +11,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { api } from "@/lib/campaigns/api";
 import { cn } from "@/lib/utils";
 import { Field, fmtDateTime, inputCls, Pill, selectCls, useAdminApi } from "@/components/super-admin/offers/shared";
+import { PlatformTemplates } from "./platform-templates";
 
 type Trigger = "registered" | "activated";
 type Source = "first_name" | "full_name" | "business_name" | "email" | "phone" | "plan" | "dashboard_url" | "login_url" | "site_url" | "static";
@@ -21,7 +22,7 @@ interface Status {
   connection: { phoneNumberId: string; wabaId: string; displayPhone: string | null; verifiedName: string | null; qualityRating: string | null; connectedAt: string; updatedBy: string; hasAppSecret: boolean; verifyToken: string | null } | null;
   health: { ok: boolean; message: string } | null;
   webhookUrl: string;
-  welcome: { enabled: boolean; trigger: Trigger; templateName: string | null; language: string | null; slots: Slot[]; mapping: Mapping; defaultCountryCode: string; updatedAt: string | null; updatedBy: string | null };
+  welcome: { enabled: boolean; trigger: Trigger; templateName: string | null; language: string | null; slots: Slot[]; mapping: Mapping; defaultCountryCode: string; awaitingApproval?: boolean; updatedAt: string | null; updatedBy: string | null };
   sources: Record<Source, string>;
   encryptionReady: boolean;
   recent: Array<{ at: string; kind: "welcome" | "test"; trigger?: Trigger; to: string; email?: string; ok: boolean; error?: string }>;
@@ -72,8 +73,8 @@ const SETUP_STEPS: React.ReactNode[] = [
   <>Optional but recommended: copy the <b>App secret</b> from <b>App settings → Basic</b>, so webhooks for this number are signature-checked.</>,
   <>Paste the values here and click <b>Save and connect</b>. The token is checked with Meta; the token and secret are stored encrypted.</>,
   <>In <b>WhatsApp → Configuration → Webhook</b>, paste the <b>Callback URL</b> and <b>Verify token</b> from this page, then subscribe to <b>messages</b>.</>,
-  <>Create a <b>welcome template</b> in WhatsApp Manager (Utility or Marketing, e.g. &quot;Hi {"{{1}}"}, welcome to ChatNexGen…&quot;) and wait for approval.</>,
-  <>Pick it below, map each variable, send a test to your own number, then switch the welcome message on.</>,
+  <>Under <b>Message templates</b> below, click <b>Create &amp; send to Meta</b> for the ChatNexGen welcome template (or create your own). Meta reviews it, usually within minutes.</>,
+  <>The welcome template is linked to the welcome message straight away and goes out to new tenants once Meta approves it. Send a test to your own number after approval.</>,
 ];
 
 /** Template text with {{variables}} highlighted. */
@@ -93,6 +94,7 @@ export function WhatsappIntegration() {
   return (
     <div className="space-y-4">
       <ConnectionSection key={`c-${data.connection?.connectedAt ?? "none"}`} status={data} onChange={reload} />
+      <PlatformTemplates connected={Boolean(data.connection)} onWelcomeChange={reload} />
       <WelcomeSection key={`w-${data.welcome.updatedAt ?? "none"}-${data.connection?.wabaId ?? ""}`} status={data} onChange={reload} />
       <RecentSends status={data} />
     </div>
@@ -399,6 +401,12 @@ function WelcomeSection({ status, onChange }: { status: Status; onChange: () => 
       ) : (
         <div className="mt-3 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-3">
+            {w.awaitingApproval && w.templateName && (
+              <p className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span><b className="font-mono">{w.templateName}</b> is waiting for Meta&apos;s approval. It is sent automatically once approved; until then new tenants are skipped (see Recent messages).</span>
+              </p>
+            )}
             <Field label="Send when">
               <div className="grid gap-2 sm:grid-cols-2">
                 {([
