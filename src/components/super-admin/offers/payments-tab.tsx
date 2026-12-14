@@ -41,7 +41,7 @@ interface Payments {
   razorpay: { configured: boolean; source: "dashboard" | "env" | null; mode: "live" | "test" | null; webhookSecretSet: boolean; webhookUrl: string; lastWebhook: { event: string; at: string } | null };
 }
 
-const STATUS = { paid: { tone: "green" as const, text: "Paid" }, created: { tone: "amber" as const, text: "Not completed" }, failed: { tone: "red" as const, text: "Failed" } };
+const STATUS = { paid: { tone: "green" as const, text: "Success" }, created: { tone: "amber" as const, text: "In process" }, failed: { tone: "red" as const, text: "Failed" } };
 const METHOD: Record<string, string> = { card: "Card", upi: "UPI", netbanking: "Net banking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" };
 const methodText = (p: Row) => (p.provider === "free" ? "Promo (free)" : p.method ? METHOD[p.method] ?? p.method : "—");
 const rupees = (paise: number) => (paise / 100).toFixed(2);
@@ -100,7 +100,7 @@ export function PaymentsTab() {
         subtitle: `SAP DigiTech Solutions · ${range}${status ? ` · ${STATUS[status as Row["status"]].text}` : ""} · ${rows.length} transactions · amounts in INR`,
         fileName: `ChatNexGen-payments-${fileDate()}`,
         columns: [
-          { header: "Receipt no.", width: 1.5 },
+          { header: "Invoice / ref no.", width: 1.5 },
           { header: "Date (IST)", width: 1.4 },
           { header: "Customer", width: 1.6 },
           { header: "Email", width: 1.8 },
@@ -160,14 +160,14 @@ export function PaymentsTab() {
       )}
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
-        <StatCard label="Paid transactions" value={data?.totals.paid ?? "—"} icon={CreditCard} />
+        <StatCard label="Successful payments" value={data?.totals.paid ?? "—"} icon={CreditCard} />
         <StatCard label="Revenue collected" value={data ? formatPaise(data.totals.revenuePaise) : "—"} icon={IndianRupee} />
         <StatCard label="Promo discounts" value={data ? formatPaise(data.totals.discountPaise) : "—"} icon={Percent} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-xl border border-border/70 bg-card p-1" role="tablist">
-          {[{ id: "", label: "All" }, { id: "paid", label: "Paid" }, { id: "created", label: "Not completed" }, { id: "failed", label: "Failed" }].map((s) => (
+          {[{ id: "", label: "All" }, { id: "paid", label: "Success" }, { id: "created", label: "In process" }, { id: "failed", label: "Failed" }].map((s) => (
             <button key={s.id || "all"} role="tab" aria-selected={status === s.id} onClick={() => { setStatus(s.id); setPage(1); }} className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${status === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>{s.label}</button>
           ))}
         </div>
@@ -194,7 +194,7 @@ export function PaymentsTab() {
           <table className="w-full min-w-[1080px] table-fixed text-[13px]">
             <colgroup><col className="w-[14%]" /><col className="w-[22%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col className="w-[26%]" /><col className="w-[14%]" /></colgroup>
             <thead className="border-b border-border bg-muted/50 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <tr><th className="px-4 py-2">When · receipt</th><th className="px-3 py-2">Customer · plan</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Details</th><th className="px-3 py-2 text-right">Document</th></tr>
+              <tr><th className="px-4 py-2">When · invoice no.</th><th className="px-3 py-2">Customer · plan</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Details</th><th className="px-3 py-2 text-right">Invoice PDF</th></tr>
             </thead>
             <tbody className="divide-y divide-border/70">
               {loading && !data ? (
@@ -220,8 +220,8 @@ export function PaymentsTab() {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
-                        <a href={receiptUrl(p.id)} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center gap-1 rounded-md border border-border/70 px-2 text-[11px] font-medium hover:bg-accent" title={p.status === "paid" ? "View receipt PDF" : "View transaction record PDF"}>
-                          <Eye className="size-3.5" /> {p.status === "paid" ? "Receipt" : "Record"}
+                        <a href={receiptUrl(p.id)} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center gap-1 rounded-md border border-border/70 px-2 text-[11px] font-medium hover:bg-accent" title={p.status === "paid" ? "View invoice PDF" : "View transaction record PDF"}>
+                          <Eye className="size-3.5" /> View
                         </a>
                         <a href={receiptUrl(p.id, true)} download className="inline-flex size-7 items-center justify-center rounded-md border border-border/70 hover:bg-accent" aria-label={`Download PDF ${p.receiptNo}`} title="Download PDF">
                           <Download className="size-3.5" />

@@ -7,6 +7,7 @@ import { AlertTriangle, CalendarClock, Check, CheckCircle2, Clock, Copy, CreditC
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PaymentHistory } from '@/components/billing/payment-history';
 import { postJson, useRazorpayCheckout, type CheckoutOrder } from '@/components/billing/use-razorpay-checkout';
 import { BILLING_EMAIL, BILLING_WHATSAPP, formatPaise, PLANS, planById, SELF_SERVE_PLANS, type BillingPlan } from '@/lib/billing/plans';
 import { cn } from '@/lib/utils';
@@ -53,11 +54,23 @@ function StatCard({ label, value, sub, icon: Icon, tone }: { label: string; valu
   );
 }
 
-/** Renew with Razorpay. Active subscriptions are extended from their end date. */
-function RenewCard({ email, current, expires, onRenewed }: { email: string; current: BillingPlan | null; expires: Date | null; onRenewed: () => void }) {
-  const ownPlan = current?.selfServe && current.pricePaise ? current : null;
-  const [planId, setPlanId] = useState<string>(ownPlan?.id ?? (BUYABLE.find((p) => p.popular) ?? BUYABLE[0]).id);
+/** First plan to offer: the account's own self-serve plan, else the popular one. */
+const defaultPlanId = (current: BillingPlan | null) => (current?.selfServe && current.pricePaise ? current.id : (BUYABLE.find((p) => p.popular) ?? BUYABLE[0]).id);
+
+/**
+ * Renew or switch plan with Razorpay. Active subscriptions are extended from
+ * their end date; a different plan takes effect once the payment is confirmed.
+ */
+function RenewCard({ email, current, expires, planId, onPlanChange, onRenewed }: {
+  email: string;
+  current: BillingPlan | null;
+  expires: Date | null;
+  planId: string;
+  onPlanChange: (id: string) => void;
+  onRenewed: (planName: string, switched: boolean) => void;
+}) {
   const plan = planById(planId)!;
+  const switching = Boolean(current && current.id !== plan.id);
   const [code, setCode] = useState('');
   const [promo, setPromo] = useState<PromoPreview | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
@@ -66,13 +79,14 @@ function RenewCard({ email, current, expires, onRenewed }: { email: string; curr
 
   const handleActivated = useCallback(
     (kind: 'paid' | 'free') => {
-      toast.success(kind === 'free' ? 'Renewed with your promo code. Taking you to your dashboard…' : 'Payment received. Your subscription is extended. Taking you to your dashboard…');
+      const what = switching ? `You're now on the ${plan.name} plan.` : 'Your subscription is extended.';
+      toast.success(`${kind === 'free' ? 'Done with your promo code.' : 'Payment received.'} ${what} Taking you to your dashboard…`);
       setPromo(null);
       setCode('');
       setOrderKey(null);
-      onRenewed();
+      onRenewed(plan.name, switching);
     },
-    [onRenewed],
+    [onRenewed, plan.name, switching],
   );
   const { order, busy, error, start, pay, reset } = useRazorpayCheckout({ onActivated: handleActivated });
 
@@ -91,12 +105,16 @@ function RenewCard({ email, current, expires, onRenewed }: { email: string; curr
     }
   };
 
-  const choosePlan = (id: string) => {
-    if (id === planId) return;
-    setPlanId(id);
+  // The plan can also change from the plan cards; re-check the promo and drop any open order.
+  const [seenPlan, setSeenPlan] = useState(planId);
+  if (seenPlan !== planId) {
+    setSeenPlan(planId);
     reset();
     setOrderKey(null);
-    if (promo) void applyPromo(id, promo.code);
+    if (promo) void applyPromo(planId, promo.code);
+  }
+  const choosePlan = (id: string) => {
+    if (id !== planId) onPlanChange(id);
   };
 
   const key = `${planId}|${promo?.code ?? ''}`;
@@ -117,19 +135,25 @@ function RenewCard({ email, current, expires, onRenewed }: { email: string; curr
 
   return (
     <section id="renew" className="scroll-mt-20 rounded-xl border border-border/70 bg-card p-4">
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold"><CreditCard className="size-3.5 text-primary" /> Renew subscription</h3>
-      <p className="mb-3 text-xs text-muted-foreground">Pay online with UPI, card, netbanking or wallet. One month is added straight away.</p>
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold"><CreditCard className="size-3.5 text-primary" /> {switching ? `Switch to ${plan.name}` : current ? 'Renew subscription' : 'Choose a plan'}</h3>
+      <p className="mb-3 text-xs text-muted-foreground">
+        {switching
+          ? `Pay online and your plan changes from ${current!.name} to ${plan.name} as soon as the payment is confirmed. One month is added.`
+          : 'Pay online with UPI, card, netbanking or wallet. One month is added straight away.'}
+      </p>
 
-      {!ownPlan && (
-        <div className="mb-3 grid grid-cols-2 gap-1.5">
+      {BUYABLE.length > 1 && (
+        <div className="mb-3 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Plan">
           {BUYABLE.map((p) => (
             <button
               key={p.id}
               type="button"
+              role="radio"
+              aria-checked={planId === p.id}
               onClick={() => choosePlan(p.id)}
               className={cn('rounded-lg border px-2.5 py-1.5 text-left transition-colors', planId === p.id ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/30' : 'border-border/70 hover:border-primary/40')}
             >
-              <span className="block text-[12px] font-semibold">{p.name}</span>
+              <span className="flex items-center justify-between gap-1 text-[12px] font-semibold">{p.name}{current?.id === p.id && <span className="text-[9px] font-medium uppercase tracking-wide text-primary">Current</span>}</span>
               <span className="block text-[11px] text-muted-foreground">{p.price}{p.period}</span>
             </button>
           ))}
@@ -151,7 +175,7 @@ function RenewCard({ email, current, expires, onRenewed }: { email: string; curr
           <span className="text-[13px] font-semibold">Total</span>
           <span className="text-lg font-bold">{formatPaise(total)}</span>
         </div>
-        <p className="mt-1 text-[11px] text-muted-foreground">Active until {fmtDate(nextEnd)} after payment.</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">{switching ? `${plan.name} plan, a` : 'A'}ctive until {fmtDate(nextEnd)} after payment.</p>
       </div>
 
       <div className="mt-3">
@@ -188,7 +212,7 @@ function RenewCard({ email, current, expires, onRenewed }: { email: string; curr
       {error && <p className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">{error}</p>}
 
       <Button size="sm" className="mt-3 w-full gap-1.5" disabled={busy !== null} onClick={checkout}>
-        {busy === 'starting' ? <><Loader2 className="size-3.5 animate-spin" /> Preparing payment…</> : busy === 'paying' ? <><Loader2 className="size-3.5 animate-spin" /> Opening secure payment…</> : busy === 'confirming' ? <><Loader2 className="size-3.5 animate-spin" /> Confirming payment…</> : <><Lock className="size-3.5" /> {total === 0 ? 'Renew for free' : `Pay ${formatPaise(total)} securely`}</>}
+        {busy === 'starting' ? <><Loader2 className="size-3.5 animate-spin" /> Preparing payment…</> : busy === 'paying' ? <><Loader2 className="size-3.5 animate-spin" /> Opening secure payment…</> : busy === 'confirming' ? <><Loader2 className="size-3.5 animate-spin" /> Confirming payment…</> : <><Lock className="size-3.5" /> {total === 0 ? (switching ? `Switch to ${plan.name} for free` : 'Renew for free') : switching ? `Pay ${formatPaise(total)} & switch plan` : `Pay ${formatPaise(total)} securely`}</>}
       </Button>
       <p className="mt-2 flex items-center justify-center gap-1 text-[11px] text-muted-foreground"><ShieldCheck className="size-3 text-emerald-600 dark:text-emerald-400" /> Secured by Razorpay</p>
       {order?.mode === 'razorpay' && order.test && <p className="mt-1 text-center text-[10px] font-medium text-amber-600 dark:text-amber-400">Test mode: no real money is charged.</p>}
@@ -240,6 +264,15 @@ export default function SubscriptionPage() {
     else if (expires && daysLeft != null) state = daysLeft <= 0 ? 'expired' : daysLeft <= 7 ? 'expiring' : 'active';
     return { expires, start, daysLeft, used, state };
   }, [account]);
+
+  // Plan chosen for payment (renewal card + "Switch to" on the plan cards).
+  const [payPlanId, setPayPlanId] = useState<string | null>(null);
+  const selectedPlanId = payPlanId ?? defaultPlanId(plan);
+  const canPayHere = Boolean(account) && info.state !== 'pending';
+  const switchTo = (id: string) => {
+    setPayPlanId(id);
+    document.getElementById('renew')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const name = profile?.fullName || account?.email || '';
   const business = profile?.businessName || tenant?.name || '';
@@ -327,10 +360,11 @@ export default function SubscriptionPage() {
             {/* Plans */}
             <section className="rounded-xl border border-border/70 bg-card p-4">
               <h3 className="text-sm font-semibold">Plans</h3>
-              <p className="mb-3 text-xs text-muted-foreground">Prices are per WhatsApp number per month, exclusive of GST. Message us to switch plans.</p>
+              <p className="mb-3 text-xs text-muted-foreground">Prices are per WhatsApp number per month, exclusive of GST. {canPayHere ? 'Switch plans by paying here: the new plan starts as soon as the payment is confirmed.' : 'Message us to switch plans.'}</p>
               <div className="grid gap-3 md:grid-cols-3">
                 {PLANS.map((p) => {
                   const current = plan?.id === p.id;
+                  const chosen = canPayHere && !current && selectedPlanId === p.id;
                   return (
                     <div key={p.id} className={cn('flex flex-col rounded-lg border p-3', current ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/30' : 'border-border/70')}>
                       <div className="flex items-center justify-between gap-2">
@@ -349,11 +383,16 @@ export default function SubscriptionPage() {
                           <li key={f} className="flex items-start gap-1.5 text-[12px]"><CheckCircle2 className="mt-0.5 size-3 shrink-0 text-emerald-600 dark:text-emerald-400" /> {f}</li>
                         ))}
                       </ul>
-                      {!current && (
-                        <Button size="sm" variant="outline" className="mt-3 w-full gap-1.5" onClick={() => openWhatsApp(waMessage(p))}>
-                          <WhatsAppIcon className="size-3.5" /> {p.selfServe ? `Switch to ${p.name}` : 'Talk to us'}
-                        </Button>
-                      )}
+                      {!current &&
+                        (p.selfServe && p.pricePaise && canPayHere ? (
+                          <Button size="sm" variant={chosen ? 'default' : 'outline'} className="mt-3 w-full gap-1.5" onClick={() => switchTo(p.id)} aria-pressed={chosen}>
+                            {chosen ? <Check className="size-3.5" /> : <CreditCard className="size-3.5" />} {chosen ? `Selected: pay to switch` : `Switch to ${p.name}`}
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" className="mt-3 w-full gap-1.5" onClick={() => openWhatsApp(waMessage(p))}>
+                            <WhatsAppIcon className="size-3.5" /> {p.selfServe ? `Switch to ${p.name}` : 'Talk to us'}
+                          </Button>
+                        ))}
                     </div>
                   );
                 })}
@@ -361,7 +400,16 @@ export default function SubscriptionPage() {
             </section>
 
             <div className="space-y-4 lg:sticky lg:top-4">
-              {info.state !== 'pending' && <RenewCard email={account.email} current={plan} expires={info.expires} onRenewed={() => router.replace('/dashboard')} />}
+              {canPayHere && (
+                <RenewCard
+                  email={account.email}
+                  current={plan}
+                  expires={info.expires}
+                  planId={selectedPlanId}
+                  onPlanChange={setPayPlanId}
+                  onRenewed={() => router.replace('/dashboard')}
+                />
+              )}
               <section className="rounded-xl border border-border/70 bg-card p-4">
               <div className="space-y-1.5 text-[12px]">
                 <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Billing help</p>
@@ -379,6 +427,8 @@ export default function SubscriptionPage() {
               </section>
             </div>
           </div>
+
+          <PaymentHistory />
 
           <section className="rounded-xl border border-border/70 bg-card p-4">
             <h3 className="text-sm font-semibold">Billing details</h3>

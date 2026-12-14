@@ -19,16 +19,16 @@ const snap = (over: Partial<ReceiptSnapshot> = {}): ReceiptSnapshot => ({
 });
 
 describe('payment receipt PDF', () => {
-  it('renders a one-page receipt issued by SAP DigiTech Solutions', async () => {
+  it('renders a one-page invoice issued by SAP DigiTech Solutions', async () => {
     const bytes = await renderPaymentReceiptPdf(snap());
     expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe('%PDF-');
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(1);
-    expect(doc.getTitle()).toBe('Payment Receipt CNX-20261214-1A2B3C4D');
+    expect(doc.getTitle()).toBe('Invoice CNX-20261214-1A2B3C4D');
     expect(doc.getAuthor()).toBe('SAP DigiTech Solutions');
   });
 
-  it('renders failed and unfinished payments as transaction records', async () => {
+  it('renders failed and in-process payments as transaction records', async () => {
     for (const status of ['failed', 'created'] as const) {
       const doc = await PDFDocument.load(await renderPaymentReceiptPdf(snap({ status, payment: { ...snap().payment, paidAt: null, failureReason: status === 'failed' ? 'Card declined — try another card' : null } })));
       expect(doc.getTitle()).toBe('Transaction Record CNX-20261214-1A2B3C4D');

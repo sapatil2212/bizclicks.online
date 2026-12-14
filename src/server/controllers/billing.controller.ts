@@ -9,6 +9,10 @@
  *   POST /api/billing/razorpay/verify         Razorpay Checkout success callback
  *   GET  /api/billing/razorpay/status         poll an order while the webhook catches up
  *   POST /api/billing/razorpay/webhook        Razorpay → server (signature checked)
+ *
+ * Tenant (signed in)
+ *   GET  /api/billing/payments                your own payments (Subscription page)
+ *   GET  /api/billing/payments/[id]/invoice   your own invoice PDF
  *   GET  /api/public/offers                   live home-page pop-ups
  *   POST /api/public/offers/[id]/event        view / click / dismiss counters
  *
@@ -19,7 +23,7 @@
  *   PATCH/DELETE      /api/super-admin/promo-codes/[id]
  *   GET               /api/super-admin/promo-codes/history
  *   GET               /api/super-admin/payments
- *   GET               /api/super-admin/payments/[id]/receipt   receipt PDF (SAP DigiTech Solutions)
+ *   GET               /api/super-admin/payments/[id]/receipt   invoice PDF (SAP DigiTech Solutions)
  *   GET/PUT           /api/super-admin/integrations/razorpay
  *   POST              /api/super-admin/integrations/razorpay/test
  */
@@ -42,7 +46,7 @@ import {
   startRenewalWithLogin,
   verifySchema,
 } from '../services/billing.service';
-import { paymentReceiptPdf } from '../services/payment-receipt.service';
+import { myPayments, paymentReceiptPdf, pdfResponse } from '../services/payment-receipt.service';
 import { gatewaySaveSchema, gatewayStatus, gatewayTestSchema, saveGateway, testGateway } from '../services/payment-gateway.service';
 import {
   createOffer,
@@ -86,6 +90,17 @@ export const billingController = {
     // Checks a password, so limit per IP like the login route.
     rateLimit: { limit: 8, windowMs: 60_000, key: ({ request }) => `renewal-login:${request.headers.get('x-forwarded-for') ?? 'anon'}` },
     handle: ({ body }) => startRenewalWithLogin(body),
+  }),
+  // ── tenant: own payments ──
+  myPayments: createHandler({ operation: 'billing.payments.mine', auth: 'tenant', response: loose, handle: ({ ctx }) => myPayments(ctx.userId) }),
+  myInvoice: createRawHandler({
+    operation: 'billing.payments.invoice',
+    auth: 'tenant',
+    async handle({ request, ctx }) {
+      const id = uuidAt(request, 3); // /api/billing/payments/[id]/invoice
+      // Another account's payment id answers 404, same as an unknown one.
+      return pdfResponse(request, await paymentReceiptPdf(id, { ownerUserId: ctx!.userId }));
+    },
   }),
   verify: createHandler({ operation: 'billing.razorpay.verify', auth: 'public', body: verifySchema, response: loose, rateLimit: { limit: 20, windowMs: 60_000 }, handle: ({ body }) => confirmFromCheckout(body) }),
   status: createHandler({
@@ -154,16 +169,7 @@ export const billingController = {
     auth: 'superAdmin',
     async handle({ request }) {
       const id = uuidAt(request, 3); // /api/super-admin/payments/[id]/receipt
-      const { bytes, fileName } = await paymentReceiptPdf(id);
-      const inline = new URL(request.url).searchParams.get('download') !== '1';
-      return new Response(Buffer.from(bytes), {
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Cache-Control': 'private, no-store',
-          'X-Content-Type-Options': 'nosniff',
-          'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${fileName.replace(/[^\w.-]/g, '_')}"`,
-        },
-      });
+      return pdfResponse(request, await paymentReceiptPdf(id));
     },
   }),
 

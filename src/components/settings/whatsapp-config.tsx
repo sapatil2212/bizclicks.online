@@ -11,8 +11,6 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { cn } from '@/lib/utils';
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
 
-const MASKED_TOKEN = '••••••••••••••••';
-
 type ConnectionStatus = 'connected' | 'disconnected' | 'unknown';
 type ResetReason = 'token_corrupted' | 'meta_api_error' | null;
 interface PhoneInfo { verified_name?: string; display_phone_number?: string; quality_rating?: string }
@@ -117,7 +115,7 @@ export function WhatsAppConfig() {
       setConfig(data);
       setPhoneNumberId(data?.phone_number_id || '');
       setWabaId(data?.waba_id || '');
-      setAccessToken(data ? MASKED_TOKEN : '');
+      setAccessToken(data?.access_token || '');
       setVerifyToken(data?.verify_token || '');
       setMetaAppSecret(data?.meta_app_secret || '');
       setTokenEdited(false);
@@ -164,10 +162,8 @@ export function WhatsAppConfig() {
         waba_id: wabaId.trim() || null,
         verify_token: verifyToken.trim() || null,
       };
-      if (tokenEdited && accessToken !== MASKED_TOKEN && accessToken.trim()) payload.access_token = accessToken.trim();
-      else if (config) payload.access_token = MASKED_TOKEN;
-      if (metaAppSecretEdited && metaAppSecret !== MASKED_TOKEN && metaAppSecret.trim()) payload.meta_app_secret = metaAppSecret.trim();
-      else if (config) payload.meta_app_secret = MASKED_TOKEN;
+      if (accessToken.trim()) payload.access_token = accessToken.trim();
+      if (metaAppSecret.trim()) payload.meta_app_secret = metaAppSecret.trim();
 
       const res = await fetch('/api/whatsapp/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json();
@@ -331,9 +327,8 @@ export function WhatsAppConfig() {
                   placeholder="Paste your permanent access token"
                   value={accessToken}
                   onChange={(v) => { setAccessToken(v); setTokenEdited(true); }}
-                  onFocus={() => { if (accessToken === MASKED_TOKEN) { setAccessToken(''); setTokenEdited(true); } }}
+                  onFocus={() => {}}
                 />
-                {config && !tokenEdited && <span className="block text-[11px] text-muted-foreground">Saved and hidden. Click the field to replace it.</span>}
               </label>
               <label className="block space-y-1 sm:col-span-2">
                 <span className={labelCls}>Meta app secret <span className="font-normal">(recommended, verifies webhook signatures)</span></span>
@@ -341,9 +336,8 @@ export function WhatsAppConfig() {
                   placeholder="Paste your Meta app secret"
                   value={metaAppSecret}
                   onChange={(v) => { setMetaAppSecret(v); setMetaAppSecretEdited(true); }}
-                  onFocus={() => { if (metaAppSecret === MASKED_TOKEN) { setMetaAppSecret(''); setMetaAppSecretEdited(true); } }}
+                  onFocus={() => {}}
                 />
-                {config && !metaAppSecretEdited && <span className="block text-[11px] text-muted-foreground">Hidden for security. Re-enter it to update.</span>}
               </label>
             </div>
           </section>

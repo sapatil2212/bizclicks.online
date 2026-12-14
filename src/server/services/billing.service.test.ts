@@ -112,6 +112,18 @@ describe('renewal', () => {
     expect(db.user.update).not.toHaveBeenCalled();
   });
 
+  it('switches plan only after payment: the order is a plan change and the saved plan is untouched', async () => {
+    gateway.activeRazorpay.mockResolvedValue(DASH);
+    const fetchMock = orderFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    db.user.findUnique.mockResolvedValue(ACTIVE); // on "managed"
+    const res = await startRenewal(USER.id, { plan: 'starter' });
+    expect(res).toMatchObject({ mode: 'razorpay', finalPaise: 99_900, description: expect.stringMatching(/plan change/) });
+    expect(db.billingPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({ plan: 'starter', amountPaise: 99_900 }) });
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)).notes).toMatchObject({ plan: 'starter', kind: 'plan_change' });
+    expect(db.user.update).not.toHaveBeenCalled();
+  });
+
   it('refuses accounts that cannot renew and quoted plans', async () => {
     db.user.findUnique.mockResolvedValueOnce({ ...ACTIVE, isVerified: false, subscriptionExpiresAt: null });
     await expect(startRenewal(USER.id, {})).rejects.toThrow(/cannot be renewed online/);
@@ -159,6 +171,8 @@ describe('confirmPayment', () => {
     expect(res.activated).toBe(true);
     expect(db.promoRedemption.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'redeemed' }) }));
     expect(activate).toHaveBeenCalledTimes(1);
+    // The plan paid for (also a plan change) is what the account is set to.
+    expect(activate).toHaveBeenCalledWith(USER.id, { plan: 'starter', reason: 'payment' });
   });
 
   it('does nothing when the webhook and checkout both arrive (second loses the race)', async () => {

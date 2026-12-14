@@ -1,12 +1,12 @@
 /**
- * Payment receipt PDF for ChatNexGen subscription payments (A4, one page,
+ * Payment invoice PDF for ChatNexGen subscription payments (A4, one page,
  * selectable text). Issued by SAP DigiTech Solutions, which owns and operates
- * ChatNexGen.
+ * ChatNexGen. Used by Super Admin → Payments and the tenant's /subscription.
  *
- * A paid payment renders as a "Payment Receipt". Unpaid ones (checkout not
- * completed, or failed) render as a "Transaction Record" with an UNPAID
- * watermark, so every transaction can be documented without looking like
- * money was received.
+ * A successful payment renders as an "Invoice" marked PAID. Failed and
+ * in-process ones render as a "Transaction Record" with an UNPAID watermark,
+ * so every transaction can be documented without looking like money was
+ * received.
  */
 
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
@@ -65,14 +65,14 @@ export const methodLabel = (p: ReceiptSnapshot['payment']) =>
 
 const STATUS = {
   paid: { label: 'PAID', color: ACCENT },
-  created: { label: 'NOT COMPLETED', color: rgb(0.8, 0.5, 0.05) },
+  created: { label: 'IN PROCESS', color: rgb(0.8, 0.5, 0.05) },
   failed: { label: 'FAILED', color: rgb(0.82, 0.18, 0.2) },
 } as const;
 
 export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint8Array | null): Promise<Uint8Array> {
   const paid = snap.status === 'paid';
   const doc = await PDFDocument.create();
-  doc.setTitle(`${paid ? 'Payment Receipt' : 'Transaction Record'} ${snap.receiptNo}`);
+  doc.setTitle(`${paid ? 'Invoice' : 'Transaction Record'} ${snap.receiptNo}`);
   doc.setAuthor(pdfSafe(snap.issuer.name));
   doc.setSubject(`${snap.issuer.product} subscription - ${pdfSafe(snap.customer.email)}`);
   doc.setCreator(`${snap.issuer.product} by ${snap.issuer.name}`);
@@ -105,8 +105,8 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
     text(snap.issuer.product, M, y - 18, 18, bold, ACCENT);
   }
 
-  right(paid ? 'PAYMENT RECEIPT' : 'TRANSACTION RECORD', M + W, y - 14, 15, bold);
-  right(`No. ${snap.receiptNo}`, M + W, y - 30, 9, bold, MUTED);
+  right(paid ? 'INVOICE' : 'TRANSACTION RECORD', M + W, y - 14, 15, bold);
+  right(`${paid ? 'Invoice No.' : 'Ref No.'} ${snap.receiptNo}`, M + W, y - 30, 9, bold, MUTED);
   right(`Date: ${receiptDate(snap.payment.paidAt ?? snap.payment.createdAt, false)}`, M + W, y - 43, 9, font, MUTED);
   // Status pill
   const st = STATUS[snap.status];
@@ -165,7 +165,7 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
     ['Payment ID', snap.payment.paymentId],
     ['Order ID', snap.payment.orderId],
     [paid ? 'Paid on' : 'Started on', receiptDate(paid ? snap.payment.paidAt ?? snap.payment.createdAt : snap.payment.createdAt)],
-    ['Status', paid ? 'Payment received' : snap.status === 'failed' ? 'Payment failed' : 'Checkout not completed'],
+    ['Status', paid ? 'Success - payment received' : snap.status === 'failed' ? 'Failed' : 'In process - payment not completed yet'],
   ]);
   y = Math.min(leftEnd, rightEnd) - 14;
 
@@ -209,7 +209,7 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
     const msg =
       snap.status === 'failed'
         ? `This payment did not go through, so no money was received for it.${snap.payment.failureReason ? ` Reason: ${snap.payment.failureReason}` : ''}`
-        : 'The customer started this checkout but did not complete the payment, so no money was received for it.';
+        : 'This payment is in process: checkout was started but the payment has not been completed, so no money has been received for it yet.';
     const lines = wrap(msg, font, 8.5, W - 24);
     const h = 14 + lines.length * 11;
     page.drawRectangle({ x: M, y: y - h, width: W, height: h, color: rgb(1, 0.97, 0.93), borderColor: st.color, borderWidth: 0.6, opacity: 1 });
@@ -217,7 +217,7 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
     y -= h + 14;
   } else {
     const thanks = wrap(
-      `Thank you for choosing ${snap.issuer.product}. This receipt confirms that ${snap.issuer.name} received the payment above for your ${snap.issuer.product} subscription.`,
+      `Thank you for choosing ${snap.issuer.product}. This invoice confirms that ${snap.issuer.name} received the payment above in full for your ${snap.issuer.product} subscription.`,
       font,
       9,
       W,
@@ -229,7 +229,7 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
   // ── Footer ────────────────────────────────────────────────────────
   const fy = M + 30;
   page.drawLine({ start: { x: M, y: fy + 14 }, end: { x: M + W, y: fy + 14 }, thickness: 0.6, color: LINE });
-  text(`This is a computer-generated ${paid ? 'receipt' : 'record'} and does not need a signature.`, M, fy, 7.5, font, MUTED);
+  text(`This is a computer-generated ${paid ? 'invoice' : 'record'} and does not need a signature.`, M, fy, 7.5, font, MUTED);
   text(`${snap.issuer.product} is owned and operated by ${snap.issuer.name}.${snap.issuer.email ? ` Billing questions: ${snap.issuer.email}` : ''}`, M, fy - 11, 7.5, font, MUTED);
   right(`Generated ${receiptDate(snap.generatedAt)}`, M + W, fy - 22, 7, font, MUTED);
   text(`${snap.issuer.name} | ${snap.receiptNo}`, M, fy - 22, 7, bold, MUTED);

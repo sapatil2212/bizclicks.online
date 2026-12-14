@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Loader2, Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { Loader2, Lock, RefreshCw } from "lucide-react";
 
 import { formatPaise } from "@/lib/billing/plans";
 import { postJson, useRazorpayCheckout, type CheckoutOrder } from "@/components/billing/use-razorpay-checkout";
@@ -64,8 +64,8 @@ export function AuthCheckout({ createOrder, planName, period = "1 month", promoC
         <button type="button" onClick={() => void start(createOrder)} className={authSecondaryButton}><RefreshCw className="size-3.5" /> Try again</button>
       )}
 
-      <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[var(--m-text-muted)]">
-        <ShieldCheck className="size-3.5 text-emerald-500" /> UPI, cards, netbanking and wallets via Razorpay. Your account activates as soon as the payment succeeds.
+      <p className="text-center text-[11px] text-[var(--m-text-muted)]">
+        UPI, cards, netbanking and wallets via Razorpay. Your account activates as soon as the payment succeeds.
       </p>
       {checkout?.test && <p className="text-center text-[10px] font-medium text-amber-500">Test mode: no real money is charged.</p>}
     </div>

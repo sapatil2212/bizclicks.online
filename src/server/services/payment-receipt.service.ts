@@ -1,6 +1,7 @@
 /**
- * Payment receipts for super admin: one PDF per BillingPayment, issued by
- * SAP DigiTech Solutions (the company that owns and operates ChatNexGen).
+ * Payment invoices: one PDF per BillingPayment, issued by SAP DigiTech
+ * Solutions (the company that owns and operates ChatNexGen). Super admin can
+ * open any of them; a tenant only their own (`ownerUserId`).
  *
  * Company contact details come from Super Admin → CMS settings
  * (footer_details.companyName, contact_info.*), with the same defaults the
@@ -61,9 +62,11 @@ async function logo(): Promise<Uint8Array | null> {
   return logoCache;
 }
 
-export async function receiptSnapshot(paymentId: string, now = new Date()): Promise<ReceiptSnapshot> {
-  const p = await systemDb.billingPayment.findUnique({
-    where: { id: paymentId },
+export async function receiptSnapshot(paymentId: string, opts: { ownerUserId?: string; now?: Date } = {}): Promise<ReceiptSnapshot> {
+  const now = opts.now ?? new Date();
+  // findFirst so a tenant's lookup can be limited to their own payments.
+  const p = await systemDb.billingPayment.findFirst({
+    where: { id: paymentId, ...(opts.ownerUserId ? { userId: opts.ownerUserId } : {}) },
     include: {
       promoCode: { select: { code: true } },
       user: { select: { profile: { select: { fullName: true, businessName: true, phoneNumber: true } }, tenantsOwned: { select: { name: true }, take: 1 } } },
@@ -105,9 +108,52 @@ export async function receiptSnapshot(paymentId: string, now = new Date()): Prom
   };
 }
 
-/** The receipt PDF and a file name for it. */
-export async function paymentReceiptPdf(paymentId: string) {
-  const snap = await receiptSnapshot(paymentId);
+/** The invoice PDF and a file name for it. Pass `ownerUserId` for a tenant's own request. */
+export async function paymentReceiptPdf(paymentId: string, opts: { ownerUserId?: string } = {}) {
+  const snap = await receiptSnapshot(paymentId, opts);
   const bytes = await renderPaymentReceiptPdf(snap, await logo());
-  return { bytes, fileName: `${snap.status === 'paid' ? 'Receipt' : 'Transaction'}-${snap.receiptNo}.pdf` };
+  return { bytes, fileName: `${snap.status === 'paid' ? 'Invoice' : 'Transaction'}-${snap.receiptNo}.pdf` };
+}
+
+/** PDF response, shown in the browser unless `?download=1`. */
+export function pdfResponse(request: Request, file: { bytes: Uint8Array; fileName: string }) {
+  const inline = new URL(request.url).searchParams.get('download') !== '1';
+  return new Response(Buffer.from(file.bytes), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${file.fileName.replace(/[^\w.-]/g, '_')}"`,
+    },
+  });
+}
+
+/** The signed-in account's own payments, newest first (for /subscription). */
+export async function myPayments(userId: string) {
+  const rows = await systemDb.billingPayment.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+    include: { promoCode: { select: { code: true } } },
+  });
+  return {
+    items: rows.map((p) => ({
+      id: p.id,
+      invoiceNo: receiptNumber(p),
+      plan: p.plan,
+      planName: planById(p.plan)?.name ?? p.plan,
+      provider: p.provider,
+      amountPaise: p.amountPaise,
+      originalPaise: p.originalPaise,
+      discountPaise: p.discountPaise,
+      promoCode: p.promoCode?.code ?? null,
+      status: p.status,
+      method: p.method,
+      paymentId: p.providerPaymentId,
+      orderId: p.providerOrderId,
+      failureReason: p.status === 'failed' ? p.failureReason : null,
+      paidAt: p.paidAt?.toISOString() ?? null,
+      createdAt: p.createdAt.toISOString(),
+    })),
+  };
 }

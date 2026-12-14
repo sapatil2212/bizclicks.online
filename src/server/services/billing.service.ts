@@ -120,7 +120,7 @@ type Payer = { id: string; email: string; profile: { fullName: string | null; ph
  * Shared by signup and renewal: re-checks the promo, reserves it and creates
  * the Razorpay order. A 100% promo activates at once without Razorpay.
  */
-async function createOrder(user: Payer, input: { plan: string; promoCode?: string; kind: 'signup' | 'renewal' }) {
+async function createOrder(user: Payer, input: { plan: string; promoCode?: string; kind: 'signup' | 'renewal' | 'plan_change' }) {
   const originalPaise = planPrice(input.plan);
   let promoId: string | null = null;
   let discountPaise = 0;
@@ -178,7 +178,7 @@ async function createOrder(user: Payer, input: { plan: string; promoCode?: strin
       discountPaise,
       finalPaise,
       currency: 'INR',
-      description: `${plan.name} plan · ${input.kind === 'renewal' ? '1 month renewal' : '1 month'}`,
+      description: `${plan.name} plan · ${input.kind === 'renewal' ? '1 month renewal' : input.kind === 'plan_change' ? 'plan change, 1 month' : '1 month'}`,
       prefill: { name: user.profile?.fullName ?? '', email: user.email, contact: user.profile?.phoneNumber ?? '' },
     };
   } catch (error) {
@@ -239,9 +239,16 @@ function renewalPlan(user: RenewUser, requested?: string) {
   return plan.id;
 }
 
+/**
+ * Renewal, or a plan change when another plan is chosen. Either way the plan
+ * is only saved once the payment is confirmed (`activateAccount` sets it on the
+ * account and the tenant), and one month is added from the current end date.
+ */
 async function renew(user: RenewUser, body: z.infer<typeof renewalSchema>) {
   if (!canRenew(user)) throw new ForbiddenError('This account cannot be renewed online. Please contact support.');
-  return createOrder(user, { plan: renewalPlan(user, body.plan || undefined), promoCode: body.promoCode || undefined, kind: 'renewal' });
+  const plan = renewalPlan(user, body.plan || undefined);
+  const current = planById(user.selectedPlan)?.id ?? null;
+  return createOrder(user, { plan, promoCode: body.promoCode || undefined, kind: current && current !== plan ? 'plan_change' : 'renewal' });
 }
 
 /** Logged-in renewal from the Subscription page. */

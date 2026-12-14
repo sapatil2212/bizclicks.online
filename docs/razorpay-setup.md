@@ -48,7 +48,7 @@ Signup / Subscription / Login
 | Renew from the login page | `src/components/auth/renewal-dialog.tsx` |
 | Renew while signed in | `src/app/(dashboard)/subscription/page.tsx` |
 | Admin key settings + webhook status | Super Admin → Integrations → Razorpay |
-| Payment list | Super Admin → Offers → Payments |
+| Payment list + invoices | Super Admin → **Payments** (sidebar); tenant: **/subscription → Payments & invoices** |
 | Tables | `BillingPayment`, `BillingWebhookEvent`, `PromoCode`, `PromoRedemption` (migration `20261128000000_billing_promo_offers`) |
 
 ---
@@ -173,12 +173,14 @@ For the full and current list, see <https://razorpay.com/docs/payments/payments/
 
 ---
 
-## Receipts and transaction records (Super Admin)
+## Invoices and transaction records
 
-**Super Admin → Offers → Payments** lists every Razorpay checkout: paid, failed and not completed. Each row has a receipt number (`CNX-YYYYMMDD-XXXXXXXX`) and two buttons: **Receipt/Record** opens the PDF and **⬇** downloads it.
+**Super Admin → Payments** (sidebar) lists every Razorpay checkout from every tenant: **Success**, **Failed** and **In process**. Each row has an invoice number (`CNX-YYYYMMDD-XXXXXXXX`) and two buttons: **View** opens the PDF and **⬇** downloads it.
 
-- **Paid → "Payment Receipt"** issued by **SAP DigiTech Solutions**: who was billed, the plan, any promo discount, the total paid, the method and the Razorpay payment and order IDs.
-- **Failed / not completed → "Transaction Record"**, with an UNPAID watermark and the failure reason, so it can't be mistaken for proof of payment.
+Each tenant sees the same list for **their own account only** under **/subscription → Payments & invoices**, with the same View / Download buttons. The API answers 404 for anyone else's payment.
+
+- **Success → "Invoice"** marked PAID, issued by **SAP DigiTech Solutions**: who was billed, the plan, any promo discount, the total paid, the method and the Razorpay payment and order IDs.
+- **Failed / in process → "Transaction Record"**, with an UNPAID watermark and the status or failure reason, so it can't be mistaken for proof of payment.
 - The company address, email and phone come from **Super Admin → Settings / CMS** (`contact_info`). The issuer is always SAP DigiTech Solutions.
 - **Export transactions** (Excel, PDF, Word, TXT) exports everything that matches the current status, search and date filters.
 
