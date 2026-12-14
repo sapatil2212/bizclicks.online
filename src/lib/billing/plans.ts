@@ -12,7 +12,7 @@ export interface BillingPlan {
   description: string;
   /** Monthly price in paise (charged at signup and renewal); null for quoted plans. */
   pricePaise: number | null;
-  /** Display price, e.g. "₹999", or "Custom". */
+  /** Display price, e.g. "₹1,499", or "Custom". */
   price: string;
   /** Text after the price, e.g. "/month". Empty for custom. */
   period: string;
@@ -29,11 +29,11 @@ export interface BillingPlan {
 }
 
 /**
- * TEMPORARY, for testing payments: every self-serve plan is charged and shown
- * at this price (₹10). Set it back to `null` to return to the list prices below.
- * Unit tests (NODE_ENV=test) keep the list prices.
+ * For testing payments only: set to an amount in paise (e.g. 1_000 = ₹10) to
+ * charge and show every self-serve plan at that price. `null` = the list
+ * prices below (live).
  */
-export const TEST_PRICE_PAISE: number | null = process.env.NODE_ENV === 'test' ? null : 1_000;
+export const TEST_PRICE_PAISE: number | null = null;
 
 const LIST_PLANS: BillingPlan[] = [
   {
@@ -41,10 +41,10 @@ const LIST_PLANS: BillingPlan[] = [
     name: 'Self-Managed',
     tagline: 'You manage everything',
     description: 'The full platform for teams who like to set things up themselves. Build your own flows, automations and AI assistant.',
-    pricePaise: 99_900,
-    price: '₹999',
+    pricePaise: 149_900,
+    price: '₹1,499',
     period: '/month',
-    renewal: '₹999/month',
+    renewal: '₹1,499/month',
     selfServe: true,
     features: [
       'Official WhatsApp Business API',

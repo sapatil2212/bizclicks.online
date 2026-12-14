@@ -22,7 +22,7 @@ const fresh = { totalUsed: 0, usedByEmail: 0 };
 
 describe('plan prices', () => {
   it('charges the listed monthly price in paise', () => {
-    expect(planById('starter')?.pricePaise).toBe(99_900);
+    expect(planById('starter')?.pricePaise).toBe(149_900);
     expect(planById('managed')?.pricePaise).toBe(199_900);
     expect(planById('custom')?.pricePaise).toBeNull();
   });
@@ -61,7 +61,7 @@ describe('promo eligibility', () => {
   const ok = (r: PromoRules, usage = fresh, plan = 'starter') => checkPromo(r, { plan, amountPaise: planById(plan)!.pricePaise!, usage, now });
 
   it('applies a valid code and returns the final amount', () => {
-    expect(ok(rules())).toMatchObject({ ok: true, originalPaise: 99_900, discountPaise: 19_980, finalPaise: 79_920 });
+    expect(ok(rules())).toMatchObject({ ok: true, originalPaise: 149_900, discountPaise: 29_980, finalPaise: 119_920 });
   });
   it.each([
     ['paused', rules({ isActive: false }), fresh, /no longer active/],

@@ -73,7 +73,7 @@ export default function PricingPage() {
           </span>
         </h1>
         <p className="text-sm text-[var(--m-text-tertiary)] max-w-xl mx-auto">
-          Same platform on every plan. Pick ₹999/month to run it yourself, ₹1,999/month and our team runs it for you, or a custom plan for bigger setups.
+          Same platform on every plan. Pick ₹1,499/month to run it yourself, ₹1,999/month and our team runs it for you, or a custom plan for bigger setups.
         </p>
       </div>
 
@@ -148,7 +148,7 @@ export default function PricingPage() {
             <thead>
               <tr className="border-b border-[var(--m-border-primary)] bg-[var(--m-bg-secondary)]/40 text-[var(--m-text-secondary)] font-bold text-xs">
                 <th className="p-4 w-[40%]">Features</th>
-                <th className="p-4 text-center w-[20%]">Self-Managed<div className="text-[10px] font-medium text-[var(--m-text-muted)]">₹999/mo</div></th>
+                <th className="p-4 text-center w-[20%]">Self-Managed<div className="text-[10px] font-medium text-[var(--m-text-muted)]">₹1,499/mo</div></th>
                 <th className="p-4 text-center w-[20%]">Fully Managed<div className="text-[10px] font-medium text-[var(--m-text-muted)]">₹1,999/mo</div></th>
                 <th className="p-4 text-center w-[20%]">Custom<div className="text-[10px] font-medium text-[var(--m-text-muted)]">Quoted</div></th>
               </tr>

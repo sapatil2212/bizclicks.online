@@ -32,7 +32,7 @@ Signup / Subscription / Login
   │                                 confirms the same payment if the browser closed
 ```
 
-- **The amount always comes from the server.** The browser sends only the plan id and the promo code text. Prices are in `src/lib/billing/plans.ts`: Starter ₹999 and Managed ₹1,999 per month. Custom is sold manually.
+- **The amount always comes from the server.** The browser sends only the plan id and the promo code text. Prices are in `src/lib/billing/plans.ts`: Self-Managed (`starter`) ₹1,499 and Fully Managed (`managed`) ₹1,999 per month. `TEST_PRICE_PAISE` there must stay `null` in production. Custom is sold manually.
 - **The browser callback and the webhook can both arrive.** Whichever comes first marks the payment paid. The other does nothing, because the update only applies to a payment that is not already `paid`.
 - **The webhook is idempotent.** Each `X-Razorpay-Event-Id` is stored in `BillingWebhookEvent`, and a repeat delivery returns `200 { duplicate: true }`. If processing fails, the event row is removed so that Razorpay's retry gets processed.
 - **Each signature is checked with a constant-time compare** against every configured secret. Switching keys between Super Admin and `.env` therefore never rejects a payment that is already in flight.

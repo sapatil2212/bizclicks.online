@@ -69,7 +69,7 @@ describe('startCheckout', () => {
     const fetchMock = orderFetch();
     vi.stubGlobal('fetch', fetchMock);
     const res = await startCheckout({ userId: USER.id, plan: 'starter' });
-    expect(res).toMatchObject({ mode: 'razorpay', keyId: 'rzp_test_dash1234', orderId: 'order_abc', finalPaise: 99_900, test: true });
+    expect(res).toMatchObject({ mode: 'razorpay', keyId: 'rzp_test_dash1234', orderId: 'order_abc', finalPaise: 149_900, test: true });
     const auth = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<string, string>;
     expect(auth.Authorization).toBe(`Basic ${Buffer.from('rzp_test_dash1234:dash-secret').toString('base64')}`);
     expect(db.user.update).toHaveBeenCalledWith({ where: { id: USER.id }, data: { selectedPlan: 'starter' } });
@@ -78,7 +78,7 @@ describe('startCheckout', () => {
   it('activates right away when a promo covers the full price', async () => {
     db.promoCode.findUnique.mockResolvedValue(PROMO);
     const res = await startCheckout({ userId: USER.id, plan: 'starter', promoCode: 'free100' });
-    expect(res).toMatchObject({ mode: 'free', finalPaise: 0, discountPaise: 99_900 });
+    expect(res).toMatchObject({ mode: 'free', finalPaise: 0, discountPaise: 149_900 });
     expect(db.promoCode.update).toHaveBeenCalledWith({ where: { id: 'promo-1' }, data: { timesRedeemed: { increment: 1 } } });
     expect(activate).toHaveBeenCalledWith(USER.id, { plan: 'starter', reason: 'free' });
   });
@@ -118,8 +118,8 @@ describe('renewal', () => {
     vi.stubGlobal('fetch', fetchMock);
     db.user.findUnique.mockResolvedValue(ACTIVE); // on "managed"
     const res = await startRenewal(USER.id, { plan: 'starter' });
-    expect(res).toMatchObject({ mode: 'razorpay', finalPaise: 99_900, description: expect.stringMatching(/plan change/) });
-    expect(db.billingPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({ plan: 'starter', amountPaise: 99_900 }) });
+    expect(res).toMatchObject({ mode: 'razorpay', finalPaise: 149_900, description: expect.stringMatching(/plan change/) });
+    expect(db.billingPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({ plan: 'starter', amountPaise: 149_900 }) });
     expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)).notes).toMatchObject({ plan: 'starter', kind: 'plan_change' });
     expect(db.user.update).not.toHaveBeenCalled();
   });

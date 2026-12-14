@@ -62,7 +62,7 @@ export default function HomePage() {
     },
     {
       q: "What are the subscription rates and Meta API fees?",
-      a: "Self-Managed is ₹999/month per WhatsApp number (you run everything), Fully Managed is ₹1,999/month (our team runs it for you), and Custom plans are quoted for larger setups. Meta conversation-based fees (Utility, Authentication, Marketing, Service) are paid directly to Meta according to their official regional card rates; ChatNexGen passes through Meta API charges with 0% markup.",
+      a: "Self-Managed is ₹1,499/month per WhatsApp number (you run everything), Fully Managed is ₹1,999/month (our team runs it for you), and Custom plans are quoted for larger setups. Meta conversation-based fees (Utility, Authentication, Marketing, Service) are paid directly to Meta according to their official regional card rates; ChatNexGen passes through Meta API charges with 0% markup.",
     },
     {
       q: "How does the AI Assistant resolve queries?",
@@ -204,7 +204,7 @@ export default function HomePage() {
             Simple pricing.
           </h2>
           <p className="text-sm text-[var(--m-text-tertiary)]">
-            ₹999/month if you manage it, ₹1,999/month if we manage everything, or a custom plan. Prices per WhatsApp number, exclusive of GST.
+            ₹1,499/month if you manage it, ₹1,999/month if we manage everything, or a custom plan. Prices per WhatsApp number, exclusive of GST.
           </p>
         </div>
 
