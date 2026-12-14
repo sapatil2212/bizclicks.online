@@ -6,6 +6,7 @@ import { revokeAllSessionsForUser } from "@/lib/auth-sessions";
 import { deleteMemberAccount } from "@/server/services/user-handover";
 import nodemailer from "nodemailer";
 import { emailLayout, emailHeading, emailSubtitle, emailText, emailButton, emailDivider, emailTokens } from "@/lib/email/template";
+import { activateAccount } from "@/server/services/account-activation";
 
 async function isAuthed(): Promise<boolean> {
   const cookieStore = await cookies();
@@ -189,22 +190,24 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const { id, isVerified, plan, role, fullName, businessName, businessType, phoneNumber, betaFeatures, tenantActive } = await req.json();
+    const { id, isVerified, plan, role, fullName, businessName, businessType, phoneNumber, betaFeatures, tenantActive, subscriptionExpiresAt, manualPaymentNote } = await req.json();
     if (!id) return NextResponse.json({ error: "Missing user id" }, { status: 400 });
 
     // Update user fields
     const userUpdateData: Record<string, any> = {};
     let shouldSendWelcomeEmail = false;
     let computedExpiry: Date | null = null;
+    let wasVerifiedBefore = false;
 
     if (isVerified !== undefined) {
+      // Fetch current user verification status before updating
+      const currUser = await prisma.user.findUnique({
+        where: { id },
+        include: { profile: true }
+      });
+      wasVerifiedBefore = currUser?.isVerified ?? false;
       userUpdateData.isVerified = isVerified;
       if (isVerified === true) {
-        // Fetch current user verification status
-        const currUser = await prisma.user.findUnique({
-          where: { id },
-          include: { profile: true }
-        });
         if (currUser && !currUser.isVerified) {
           shouldSendWelcomeEmail = true;
           computedExpiry = new Date();
@@ -215,8 +218,53 @@ export async function PATCH(req: NextRequest) {
     }
     if (role !== undefined) userUpdateData.role = role;
 
+    // Handle manual subscription expiry update (from SubscriptionModal)
+    if (subscriptionExpiresAt !== undefined && subscriptionExpiresAt !== null) {
+      userUpdateData.subscriptionExpiresAt = new Date(subscriptionExpiresAt);
+    } else if (subscriptionExpiresAt === null) {
+      userUpdateData.subscriptionExpiresAt = null;
+    }
+
     if (Object.keys(userUpdateData).length > 0) {
       await prisma.user.update({ where: { id }, data: userUpdateData });
+    }
+
+    // If isVerified is being set to true and was false before, call activateAccount
+    // (only when coming from SubscriptionModal path, i.e. not the legacy inline approval flow)
+    if (isVerified === true && !wasVerifiedBefore && !shouldSendWelcomeEmail) {
+      try {
+        await activateAccount(id, { plan: plan ?? null, reason: "manual" });
+      } catch (activateErr: any) {
+        console.error("[SuperAdmin PATCH activateAccount]", activateErr);
+      }
+    } else if (isVerified === true && !wasVerifiedBefore && shouldSendWelcomeEmail) {
+      // Legacy path: handled below via nodemailer
+    }
+
+    // Handle manual payment note — log and persist as a BillingPayment row
+    if (manualPaymentNote && typeof manualPaymentNote === "string" && manualPaymentNote.trim()) {
+      console.log(`[SuperAdmin Manual Payment] user=${id} note="${manualPaymentNote.trim()}"`);
+      try {
+        const user = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+        if (user) {
+          await prisma.billingPayment.create({
+            data: {
+              userId: id,
+              email: user.email,
+              plan: plan ?? "starter",
+              provider: "manual",
+              status: "paid",
+              method: "manual",
+              amountPaise: 0,
+              originalPaise: 0,
+              confirmedVia: "manual",
+              paidAt: new Date(),
+            },
+          });
+        }
+      } catch (billingErr: any) {
+        console.error("[SuperAdmin PATCH BillingPayment create]", billingErr);
+      }
     }
 
     // Send welcome activation email if newly verified

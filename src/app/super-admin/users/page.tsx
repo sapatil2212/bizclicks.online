@@ -7,7 +7,7 @@ import {
   Users, Search, MoreVertical, Trash2, CheckCircle, XCircle,
   X, Loader2, ChevronUp, ChevronDown, RefreshCw, Plus,
   Wifi, WifiOff, ShieldCheck, ShieldOff, Eye, EyeOff,
-  Edit2, MessageSquare, Radio, Zap, Crown, LogIn, Sliders, Sparkles,
+  Edit2, MessageSquare, Radio, Zap, Crown, LogIn, Sliders, Sparkles, CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AddUserDialog } from "@/components/super-admin/users/add-user-dialog";
@@ -21,6 +21,7 @@ interface User {
   phoneNumber: string;
   role: string;
   isVerified: boolean;
+  subscriptionExpiresAt: string | null;
   plan: string;
   tenantId: string | null;
   tenantName: string | null;
@@ -347,6 +348,205 @@ function FeatureFlagsModal({
   );
 }
 
+// ─── Subscription Modal ───────────────────────────────────────────────────────
+function SubscriptionModal({
+  user,
+  onSave,
+  onClose,
+}: {
+  user: User;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState("");
+
+  // Convert ISO string to YYYY-MM-DD for date input
+  const toDateInput = (iso: string | null) => {
+    if (!iso) return "";
+    return iso.slice(0, 10);
+  };
+
+  const [form, setForm] = useState({
+    plan:                 user.plan ?? "free",
+    subscriptionExpiresAt: toDateInput(user.subscriptionExpiresAt),
+    isVerified:           user.isVerified,
+    manualPaymentNote:    "",
+  });
+
+  const set = (k: string, v: string | boolean) => setForm((p) => ({ ...p, [k]: v }));
+
+  const extendDate = (months: number) => {
+    const base = form.subscriptionExpiresAt
+      ? new Date(form.subscriptionExpiresAt)
+      : new Date();
+    // If the stored date is in the past, extend from today instead
+    const from = base < new Date() ? new Date() : base;
+    if (months === 12) {
+      from.setFullYear(from.getFullYear() + 1);
+    } else {
+      from.setMonth(from.getMonth() + months);
+    }
+    set("subscriptionExpiresAt", from.toISOString().slice(0, 10));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const payload: Record<string, unknown> = {
+        id: user.id,
+        plan: form.plan,
+        isVerified: form.isVerified,
+        subscriptionExpiresAt: form.subscriptionExpiresAt
+          ? new Date(form.subscriptionExpiresAt).toISOString()
+          : null,
+      };
+      if (form.manualPaymentNote.trim()) {
+        payload.manualPaymentNote = form.manualPaymentNote.trim();
+      }
+      const res = await fetch("/api/super-admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Something went wrong");
+      } else {
+        onSave();
+        onClose();
+      }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const inputCls = "w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-violet-500 transition-all";
+  const labelCls = "block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={onClose} />
+      <motion.div initial={{ opacity: 0, scale: 0.95, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
+        className="relative w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+          <h2 className="font-bold text-slate-800 flex items-center gap-2">
+            <CreditCard className="size-4 text-violet-500" />
+            Edit Subscription
+          </h2>
+          <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 transition-colors">
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+          {/* User hint */}
+          <div className="flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+            <Avatar name={user.fullName} email={user.email} />
+            <div>
+              <p className="text-xs font-semibold text-slate-800">{user.fullName || user.email}</p>
+              <p className="text-[10px] text-slate-400">{user.email}</p>
+            </div>
+          </div>
+
+          {/* Plan */}
+          <div>
+            <label className={labelCls}>Plan</label>
+            <select value={form.plan} onChange={(e) => set("plan", e.target.value)} className={cn(inputCls, "cursor-pointer bg-white")}>
+              <option value="free">Free</option>
+              <option value="starter">Starter</option>
+              <option value="pro">Pro</option>
+              <option value="enterprise">Enterprise</option>
+            </select>
+          </div>
+
+          {/* Expiry date */}
+          <div>
+            <label className={labelCls}>Subscription Expires</label>
+            <input
+              type="date"
+              value={form.subscriptionExpiresAt}
+              onChange={(e) => set("subscriptionExpiresAt", e.target.value)}
+              className={inputCls}
+            />
+            {/* Quick-extend buttons */}
+            <div className="flex gap-1.5 mt-2 flex-wrap">
+              {[
+                { label: "+1 month",  months: 1  },
+                { label: "+3 months", months: 3  },
+                { label: "+6 months", months: 6  },
+                { label: "+1 year",   months: 12 },
+              ].map(({ label, months }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => extendDate(months)}
+                  className="px-2.5 py-1 rounded-lg border border-violet-200 bg-violet-50 text-violet-700 text-[10px] font-semibold hover:bg-violet-100 transition-colors"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Active / verified toggle */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Account Active</p>
+                <p className="text-xs text-slate-500 mt-0.5">Grant or revoke dashboard access for this user</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => set("isVerified", !form.isVerified)}
+                className={cn("relative w-11 h-6 rounded-full transition-colors duration-200", form.isVerified ? "bg-violet-600" : "bg-slate-200")}
+              >
+                <span className={cn("absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200", form.isVerified ? "translate-x-5" : "translate-x-0")} />
+              </button>
+            </div>
+          </div>
+
+          {/* Manual payment note */}
+          <div>
+            <label className={labelCls}>Manual Payment Note <span className="normal-case font-normal text-slate-400">(optional)</span></label>
+            <textarea
+              value={form.manualPaymentNote}
+              onChange={(e) => set("manualPaymentNote", e.target.value)}
+              rows={3}
+              placeholder="Reason for manual update (e.g. bank transfer received)"
+              className={cn(inputCls, "resize-none")}
+            />
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3">
+              <p className="text-xs text-red-600">{error}</p>
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-500 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-700 shadow-sm active:scale-[0.98] transition-all duration-200">
+              Cancel
+            </button>
+            <button type="submit" disabled={loading} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white text-sm font-bold shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/30 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2">
+              {loading ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle className="size-4" />}
+              {loading ? "Saving..." : "Save Subscription"}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function SuperAdminUsersPage() {
   const [users,    setUsers]    = useState<User[]>([]);
@@ -360,6 +560,7 @@ export default function SuperAdminUsersPage() {
   const [delId,    setDelId]    = useState<string | null>(null);
   const [editUser, setEditUser] = useState<User | null | "new">(null);
   const [flagsUser, setFlagsUser] = useState<User | null>(null);
+  const [subUser,   setSubUser]   = useState<User | null>(null);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [menuPos,  setMenuPos]  = useState<{ top: number; right: number }>({ top: 0, right: 0 });
   const [toggling, setToggling] = useState<string | null>(null);
@@ -507,6 +708,8 @@ export default function SuperAdminUsersPage() {
                       ["fullName",      "User",          true],
                       ["email",         "Email",         true],
                       ["plan",          "Plan",          true],
+                      ["expires",       "Expires",       false],
+                      ["subStatus",     "Status",        false],
                       ["status",        "Access",        false],
                       ["wa",            "WhatsApp",      false],
                       ["contacts",      "Contacts",      true],
@@ -526,7 +729,7 @@ export default function SuperAdminUsersPage() {
                   <AnimatePresence initial={false}>
                     {filtered.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-3 py-10 text-center text-xs text-slate-400 font-medium">
+                        <td colSpan={11} className="px-3 py-10 text-center text-xs text-slate-400 font-medium">
                           No users found.
                         </td>
                       </tr>
@@ -551,6 +754,30 @@ export default function SuperAdminUsersPage() {
                           <span className={cn("text-[9px] font-bold px-1.5 py-0.5 rounded uppercase border", PLAN_COLOR[u.plan] ?? PLAN_COLOR.free)}>
                             {u.plan}
                           </span>
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap text-[11px] font-medium">
+                          {(() => {
+                            if (!u.subscriptionExpiresAt) return <span className="text-slate-400">—</span>;
+                            const exp = new Date(u.subscriptionExpiresAt);
+                            const now = new Date();
+                            const diffMs = exp.getTime() - now.getTime();
+                            const diffDays = diffMs / (1000 * 60 * 60 * 24);
+                            const cls = diffMs < 0 ? "text-rose-500" : diffDays <= 7 ? "text-amber-500" : "text-slate-600";
+                            return <span className={cls}>{fmt(u.subscriptionExpiresAt)}</span>;
+                          })()}
+                        </td>
+                        <td className="px-3 py-2">
+                          {(() => {
+                            if (!u.isVerified) return <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border bg-slate-50 border-slate-100 text-slate-500">Inactive</span>;
+                            if (!u.subscriptionExpiresAt) return <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border bg-emerald-50 border-emerald-100 text-emerald-600">Active</span>;
+                            const exp = new Date(u.subscriptionExpiresAt);
+                            const now = new Date();
+                            const diffMs = exp.getTime() - now.getTime();
+                            const diffDays = diffMs / (1000 * 60 * 60 * 24);
+                            if (diffMs < 0) return <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border bg-rose-50 border-rose-100 text-rose-600">Expired</span>;
+                            if (diffDays <= 7) return <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border bg-amber-50 border-amber-100 text-amber-600">Expiring</span>;
+                            return <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border bg-emerald-50 border-emerald-100 text-emerald-600">Active</span>;
+                          })()}
                         </td>
                         <td className="px-3 py-2">
                           {u.isVerified
@@ -609,18 +836,26 @@ export default function SuperAdminUsersPage() {
                     className="w-44 rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 overflow-hidden"
                     onClick={(e) => e.stopPropagation()}
                   >
+                    <button onClick={() => { setDetail(u); setOpenMenu(null); }}
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all duration-200 first:rounded-t-xl">
+                      <Eye className="size-3.5 text-slate-400" /> View
+                    </button>
                     <button onClick={() => { handleImpersonate(u); setOpenMenu(null); }}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-50 transition-all duration-200 first:rounded-t-xl">
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-50 transition-all duration-200">
                       {impersonating === u.id ? <Loader2 className="size-3.5 animate-spin" /> : <LogIn className="size-3.5" />}
                       Log In as Tenant
-                    </button>
-                    <button onClick={() => { setFlagsUser(u); setOpenMenu(null); }}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all duration-200">
-                      <Sliders className="size-3.5 text-violet-500" /> Feature Flags
                     </button>
                     <button onClick={() => { setEditUser(u); setOpenMenu(null); }}
                       className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200">
                       <Edit2 className="size-3.5" /> Edit User
+                    </button>
+                    <button onClick={() => { setSubUser(u); setOpenMenu(null); }}
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-violet-50 hover:text-violet-700 transition-all duration-200">
+                      <CreditCard className="size-3.5 text-violet-500" /> Edit Subscription
+                    </button>
+                    <button onClick={() => { setFlagsUser(u); setOpenMenu(null); }}
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all duration-200">
+                      <Sliders className="size-3.5 text-violet-500" /> Feature Flags
                     </button>
                     <button onClick={() => { toggleAccess(u); setOpenMenu(null); }}
                       className={cn("flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs font-semibold transition-all duration-200",
@@ -756,13 +991,16 @@ export default function SuperAdminUsersPage() {
                       className="w-full py-2.5 rounded-xl bg-violet-50 hover:bg-violet-100 hover:border-violet-200 border border-violet-100 text-violet-600 text-xs font-bold shadow-sm active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2">
                       <Edit2 className="size-3.5" /> Edit User & Subscription
                     </button>
+                    <button onClick={() => setSubUser(detail)}
+                      className="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 hover:border-indigo-200 border border-indigo-100 text-indigo-600 text-xs font-bold shadow-sm active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2">
+                      <CreditCard className="size-3.5" /> Edit Subscription
+                    </button>
                     <button onClick={() => toggleAccess(detail)} disabled={toggling === detail.id}
                       className={cn("w-full py-2.5 rounded-xl border text-xs font-bold shadow-sm active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2",
                         detail.isVerified
                           ? "bg-amber-55 border-amber-100 text-amber-700 hover:bg-amber-100"
                           : "bg-emerald-50 border-emerald-100 text-emerald-700 hover:bg-emerald-100"
-                      )}>
-                      {toggling === detail.id ? <Loader2 className="size-3.5 animate-spin" /> : detail.isVerified ? <ShieldOff className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
+                      )}>                      {toggling === detail.id ? <Loader2 className="size-3.5 animate-spin" /> : detail.isVerified ? <ShieldOff className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
                       {detail.isVerified ? "Block Dashboard Access" : "Grant Dashboard Access"}
                     </button>
                     <button onClick={() => { setDelId(detail.id); setDetail(null); }}
@@ -808,6 +1046,20 @@ export default function SuperAdminUsersPage() {
                 load();
               }}
               onClose={() => setFlagsUser(null)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Subscription Modal */}
+        <AnimatePresence>
+          {subUser && (
+            <SubscriptionModal
+              user={subUser}
+              onSave={() => {
+                setSubUser(null);
+                load();
+              }}
+              onClose={() => setSubUser(null)}
             />
           )}
         </AnimatePresence>
