@@ -60,7 +60,7 @@ export default function SecurityPage() {
         <div className="max-w-2xl mx-auto space-y-6 relative z-10 text-center">
           <h3 className="text-xl sm:text-2xl font-extrabold text-[var(--m-text-primary)]">Enterprise Security Inquiries</h3>
           <p className="text-xs text-[var(--m-text-tertiary)] leading-relaxed max-w-md mx-auto">
-            Need custom data processing agreements, technical architecture reviews, or security questionnaire responses for Brightwave Digital Products LLP?
+            Need custom data processing agreements, technical architecture reviews, or security questionnaire responses for SAP DigiTech Solutions?
           </p>
           <div className="pt-2">
             <a

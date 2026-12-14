@@ -176,7 +176,7 @@ export default function PrivacyPolicyPage() {
       sections={SECTIONS}
       intro={
         <>
-          This Privacy Policy (the &quot;Policy&quot;) describes how ChatNexGen, a multi-tenant WhatsApp communication SaaS platform operated by <strong className="font-semibold text-[var(--m-text-heading)]">Brightwave Digital Products LLP</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), collects, uses, maintains, and discloses information from users of our Platform. By accessing or using the ChatNexGen SaaS platform, you consent to the practices described in this Policy. If you do not agree, please do not use the Platform.
+          This Privacy Policy (the &quot;Policy&quot;) describes how ChatNexGen, a multi-tenant WhatsApp communication SaaS platform operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), collects, uses, maintains, and discloses information from users of our Platform. By accessing or using the ChatNexGen SaaS platform, you consent to the practices described in this Policy. If you do not agree, please do not use the Platform.
         </>
       }
     />

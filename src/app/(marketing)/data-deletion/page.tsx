@@ -88,10 +88,10 @@ export default function DataDeletionPage() {
       sections={SECTIONS}
       intro={
         <>
-          You can ask us at any time to permanently delete your data from the ChatNexGen platform, operated by <strong className="font-semibold text-[var(--m-text-heading)]">Brightwave Digital Products LLP</strong>. This page explains how to make the request, what we delete and how long it takes.
+          You can ask us at any time to permanently delete your data from the ChatNexGen platform, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>. This page explains how to make the request, what we delete and how long it takes.
         </>
       }
-      footnote="ChatNexGen is operated by Brightwave Digital Products LLP (India). All trademarks belong to their respective owners."
+      footnote="ChatNexGen is operated by SAP DigiTech Solutions (India). All trademarks belong to their respective owners."
     />
   );
 }

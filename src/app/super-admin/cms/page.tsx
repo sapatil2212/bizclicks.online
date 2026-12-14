@@ -71,8 +71,8 @@ export default function SuperAdminCmsPage() {
   });
 
   const [footer, setFooter] = useState({
-    companyName: "Brightwave Digital Products LLP",
-    attributionText: "A product of Brightwave Digital Products LLP.",
+    companyName: "SAP DigiTech Solutions",
+    attributionText: "A product of SAP DigiTech Solutions.",
     copyrightText: "© 2026 ChatNexGen Technologies. All rights reserved.",
     footerDescription:
       "ChatNexGen is a premium AI-powered WhatsApp CRM and customer support automation platform. Automate business communication, configure smart chatbots, organize leads, and sync calendar reminders using the official WhatsApp Business API.",
@@ -494,7 +494,7 @@ export default function SuperAdminCmsPage() {
                     <input
                       value={footer.attributionText}
                       onChange={(e) => setFooter({ ...footer, attributionText: e.target.value })}
-                      placeholder="A product of Brightwave Digital Products LLP."
+                      placeholder="A product of SAP DigiTech Solutions."
                       className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-violet-500 font-semibold text-slate-900"
                     />
                   </div>
@@ -504,7 +504,7 @@ export default function SuperAdminCmsPage() {
                     <input
                       value={footer.companyName}
                       onChange={(e) => setFooter({ ...footer, companyName: e.target.value })}
-                      placeholder="Brightwave Digital Products LLP"
+                      placeholder="SAP DigiTech Solutions"
                       className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-violet-500"
                     />
                   </div>

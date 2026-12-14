@@ -149,7 +149,7 @@ export function LegalPage({
             <div className="min-w-0 space-y-2">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-600">{badge}</p>
               <h1 className="text-3xl font-bold tracking-tight text-[var(--m-text-heading)] sm:text-4xl">{title}</h1>
-              <p className="text-[13px] text-[var(--m-text-tertiary)]">{meta} · Operated by Brightwave Digital Products LLP (India)</p>
+              <p className="text-[13px] text-[var(--m-text-tertiary)]">{meta} · Operated by SAP DigiTech Solutions (India)</p>
             </div>
           </div>
           {/* Sibling legal pages */}

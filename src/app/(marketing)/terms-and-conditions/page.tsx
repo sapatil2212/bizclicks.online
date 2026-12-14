@@ -74,7 +74,7 @@ const SECTIONS: LegalSection[] = [
     title: "Intellectual Property",
     content: (
       <LegalP>
-        All technology, graphic user interfaces, chatbot designs, workflow visualizations, logos, and custom code modules remain the exclusive intellectual property of Brightwave Digital Products LLP or its licensors. You may not distribute, reproduce, or reverse engineer any portion of our software.
+        All technology, graphic user interfaces, chatbot designs, workflow visualizations, logos, and custom code modules remain the exclusive intellectual property of SAP DigiTech Solutions or its licensors. You may not distribute, reproduce, or reverse engineer any portion of our software.
       </LegalP>
     ),
   },
@@ -124,7 +124,7 @@ export default function TermsAndConditionsPage() {
       sections={SECTIONS}
       intro={
         <>
-          Welcome to ChatNexGen. These Terms &amp; Conditions (&quot;Terms&quot;) govern your access to and use of the website, SaaS dashboard, automation engines, APIs, and customer relationship interfaces of ChatNexGen, operated by <strong className="font-semibold text-[var(--m-text-heading)]">Brightwave Digital Products LLP</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). By subscribing to or utilizing our Platform, you agree to comply with and be bound by these Terms.
+          Welcome to ChatNexGen. These Terms &amp; Conditions (&quot;Terms&quot;) govern your access to and use of the website, SaaS dashboard, automation engines, APIs, and customer relationship interfaces of ChatNexGen, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). By subscribing to or utilizing our Platform, you agree to comply with and be bound by these Terms.
         </>
       }
     />

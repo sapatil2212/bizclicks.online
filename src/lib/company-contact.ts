@@ -3,7 +3,7 @@
  * legal page. One place, so the email, office and phone numbers never drift.
  */
 export const COMPANY_CONTACT = {
-  company: "Brightwave Digital Products LLP",
+  company: "SAP DigiTech Solutions",
   email: "chatnexgen@gmail.com",
   office: "Pune, Maharashtra, India",
   phones: [

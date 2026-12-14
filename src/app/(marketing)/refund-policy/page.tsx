@@ -129,7 +129,7 @@ export default function RefundPolicyPage() {
       sections={SECTIONS}
       intro={
         <>
-          At ChatNexGen, operated by <strong className="font-semibold text-[var(--m-text-heading)]">Brightwave Digital Products LLP</strong>, we deliver enterprise-grade WhatsApp CRM and communication automation services. This policy explains how to cancel, when you are eligible for a refund, and how and when refunds are paid.
+          At ChatNexGen, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>, we deliver enterprise-grade WhatsApp CRM and communication automation services. This policy explains how to cancel, when you are eligible for a refund, and how and when refunds are paid.
         </>
       }
     />

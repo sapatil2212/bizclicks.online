@@ -13,13 +13,13 @@ const DEFAULT_BRANDING = {
 };
 
 const DEFAULT_FOOTER = {
-  companyName: "Brightwave Digital Products LLP",
-  attributionText: "ChatNexGen is a product operated by Brightwave Digital Products LLP.",
-  copyrightText: "© 2026 Brightwave Digital Products LLP. All rights reserved.",
+  companyName: "SAP DigiTech Solutions",
+  attributionText: "ChatNexGen is a product operated by SAP DigiTech Solutions.",
+  copyrightText: "© 2026 SAP DigiTech Solutions. All rights reserved.",
   footerDescription:
-    "ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by Brightwave Digital Products LLP. We enable businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.",
+    "ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. We enable businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.",
   disclaimerText:
-    "ChatNexGen is an independent software application operated by Brightwave Digital Products LLP. ChatNexGen is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. or WhatsApp Inc. WhatsApp is a registered trademark of Meta Platforms, Inc. Businesses are strictly required to obtain prior explicit user opt-in before initiating any WhatsApp communications.",
+    "ChatNexGen is an independent software application operated by SAP DigiTech Solutions. ChatNexGen is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. or WhatsApp Inc. WhatsApp is a registered trademark of Meta Platforms, Inc. Businesses are strictly required to obtain prior explicit user opt-in before initiating any WhatsApp communications.",
   socialLinks: {
     linkedin: "https://linkedin.com",
     twitter: "https://twitter.com",

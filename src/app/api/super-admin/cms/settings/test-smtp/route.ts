@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
             <div><strong>Time:</strong> ${new Date().toLocaleString()}</div>
           </div>
           <p style="color: #64748b; font-size: 12px; margin-bottom: 0;">
-            A product of Brightwave Digital Products LLP.
+            A product of SAP DigiTech Solutions.
           </p>
         </div>
       `,

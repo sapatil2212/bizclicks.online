@@ -45,7 +45,7 @@ export default function CareersPage() {
         <h1 className="text-4xl sm:text-6xl font-extrabold text-[var(--m-text-heading)] tracking-tight leading-[1.1]">
           Careers at <br />
           <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">
-            Brightwave Digital Products LLP.
+            SAP DigiTech Solutions.
           </span>
         </h1>
         <p className="text-sm text-[var(--m-text-tertiary)] max-w-xl mx-auto">
@@ -91,7 +91,7 @@ export default function CareersPage() {
           </p>
           <div className="pt-2">
             <a
-              href="mailto:careers@chatnexgen.online?subject=General%20Inquiry%20-%20Brightwave%20Digital%20Products%20LLP"
+              href="mailto:careers@chatnexgen.online?subject=General%20Inquiry%20-%20SAP%20DigiTech%20Solutions"
               className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 !text-white text-xs font-bold px-6 py-2.5 rounded-lg transition-colors cursor-pointer"
             >
               <Send className="size-3.5" /> Send Resume to careers@chatnexgen.online

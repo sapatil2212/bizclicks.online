@@ -59,7 +59,7 @@ export default function ContactUsPage() {
           </span>
         </h1>
         <p className="text-sm text-[var(--m-text-tertiary)] leading-relaxed">
-          ChatNexGen is operated by <strong className="text-[var(--m-text-secondary)] font-semibold">Brightwave Digital Products LLP</strong>. Connect with our product and engineering specialists to discuss enterprise plans, WhatsApp Cloud API setup, or custom integration parameters.
+          ChatNexGen is operated by <strong className="text-[var(--m-text-secondary)] font-semibold">SAP DigiTech Solutions</strong>. Connect with our product and engineering specialists to discuss enterprise plans, WhatsApp Cloud API setup, or custom integration parameters.
         </p>
 
         {/* Corporate contact cards */}
@@ -68,7 +68,7 @@ export default function ContactUsPage() {
             <Building className="size-4 text-emerald-400 shrink-0" />
             <div>
               <span className="block font-bold text-[var(--m-text-primary)]">Operating Entity</span>
-              <span>Brightwave Digital Products LLP (India)</span>
+              <span>SAP DigiTech Solutions (India)</span>
             </div>
           </div>
           <div className="flex items-center gap-3.5 text-xs text-[var(--m-text-tertiary)]">
@@ -116,7 +116,7 @@ export default function ContactUsPage() {
               </div>
               <h3 className="text-lg font-bold text-[var(--m-text-heading)]">Inquiry Received</h3>
               <p className="text-xs text-[var(--m-text-tertiary)] leading-relaxed max-w-sm mx-auto">
-                Thank you for contacting Brightwave Digital Products LLP! Our team has received your inquiry and will follow up with you within 1 business day.
+                Thank you for contacting SAP DigiTech Solutions! Our team has received your inquiry and will follow up with you within 1 business day.
               </p>
               <Button
                 variant="outline"

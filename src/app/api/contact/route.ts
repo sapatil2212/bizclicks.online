@@ -19,7 +19,7 @@ Name:    ${name}
 Email:   ${email}
 Phone:   ${phone || "Not provided"}
 Message: ${inquiryMessage || "No message body"}
-Target:  Brightwave Digital Products LLP (${superAdmin})
+Target:  SAP DigiTech Solutions (${superAdmin})
 ======================================
     `);
 
@@ -54,7 +54,7 @@ Target:  Brightwave Digital Products LLP (${superAdmin})
         from: smtpFrom,
         to: email,
         subject: "We received your message — ChatNexGen",
-        text: `Hi ${name},\n\nThank you for reaching out to ChatNexGen (operated by Brightwave Digital Products LLP). We have received your inquiry and our team will get back to you shortly.\n\nBest regards,\nBrightwave Digital Products LLP / ChatNexGen Support`,
+        text: `Hi ${name},\n\nThank you for reaching out to ChatNexGen (operated by SAP DigiTech Solutions). We have received your inquiry and our team will get back to you shortly.\n\nBest regards,\nSAP DigiTech Solutions / ChatNexGen Support`,
         html: emailLayout({
           title: "We received your inquiry",
           preview: "Thank you for contacting ChatNexGen",
@@ -62,11 +62,11 @@ Target:  Brightwave Digital Products LLP (${superAdmin})
           contentHtml:
             emailHeading("Message received") +
             emailSubtitle(`Hi ${name}, thank you for reaching out to ChatNexGen.`) +
-            emailText("Our business operations team at Brightwave Digital Products LLP has received your request and will follow up with you within 1 business day.") +
+            emailText("Our business operations team at SAP DigiTech Solutions has received your request and will follow up with you within 1 business day.") +
             emailDetails([
               { label: "Your Email", value: email },
               { label: "Phone", value: phone || "Not provided" },
-              { label: "Operating Entity", value: "Brightwave Digital Products LLP" },
+              { label: "Operating Entity", value: "SAP DigiTech Solutions" },
             ]),
         }),
       }).catch(err => console.error("[Contact User Ack Email Error]", err));

@@ -50,7 +50,7 @@ export default function HomePage() {
   const faqs: FAQItem[] = [
     {
       q: "What is ChatNexGen and how does it work?",
-      a: "ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by Brightwave Digital Products LLP. It enables businesses to connect their own WhatsApp Business Account via Meta Cloud API, manage conversations in a collaborative team inbox, build automated response flows, and organize deals in visual kanban pipelines.",
+      a: "ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. It enables businesses to connect their own WhatsApp Business Account via Meta Cloud API, manage conversations in a collaborative team inbox, build automated response flows, and organize deals in visual kanban pipelines.",
     },
     {
       q: "Is ChatNexGen compliant with WhatsApp policies?",

@@ -92,7 +92,7 @@ export function Footer() {
           <h6 className="text-[10px] uppercase font-bold tracking-wider text-[var(--m-text-tertiary)]">Contact Us</h6>
           <ul className="space-y-2.5 text-xs text-[var(--m-text-muted)]">
             <li className="font-semibold text-[var(--m-text-secondary)]">{branding.siteName || "ChatNexGen"}</li>
-            <li className="text-[11px] text-[var(--m-text-tertiary)]">{footer.companyName || "Brightwave Digital Products LLP"}</li>
+            <li className="text-[11px] text-[var(--m-text-tertiary)]">{footer.companyName || "SAP DigiTech Solutions"}</li>
             <li>
               <span className="block text-[11px] text-[var(--m-text-tertiary)] font-medium">Registered office:</span>
               {COMPANY_CONTACT.office}

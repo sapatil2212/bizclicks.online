@@ -61,7 +61,7 @@ export default function AboutUsPage() {
           About <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">ChatNexGen</span>
         </h1>
         <p className="text-sm text-[var(--m-text-tertiary)] max-w-xl mx-auto leading-relaxed mt-4">
-          ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by <strong className="text-[var(--m-text-secondary)] font-semibold">Brightwave Digital Products LLP</strong>. We empower modern businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.
+          ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by <strong className="text-[var(--m-text-secondary)] font-semibold">SAP DigiTech Solutions</strong>. We empower modern businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.
         </p>
       </div>
 
@@ -70,8 +70,8 @@ export default function AboutUsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
             <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-400">Legal Entity</span>
-            <h3 className="text-base font-bold text-[var(--m-text-secondary)] mt-1">Brightwave Digital Products LLP</h3>
-            <p className="text-xs text-[var(--m-text-tertiary)] mt-1">Incorporated &amp; registered in India. ChatNexGen is a proprietary SaaS product owned and operated by Brightwave Digital Products LLP.</p>
+            <h3 className="text-base font-bold text-[var(--m-text-secondary)] mt-1">SAP DigiTech Solutions</h3>
+            <p className="text-xs text-[var(--m-text-tertiary)] mt-1">Incorporated &amp; registered in India. ChatNexGen is a proprietary SaaS product owned and operated by SAP DigiTech Solutions.</p>
           </div>
           <div>
             <span className="text-[10px] uppercase font-bold tracking-wider text-teal-400">Architecture</span>

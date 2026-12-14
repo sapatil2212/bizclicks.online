@@ -21,8 +21,8 @@ const DEFAULT_BRANDING = {
 };
 
 const DEFAULT_FOOTER = {
-  companyName: "Brightwave Digital Products LLP",
-  attributionText: "A product of Brightwave Digital Products LLP.",
+  companyName: "SAP DigiTech Solutions",
+  attributionText: "A product of SAP DigiTech Solutions.",
   copyrightText: "© 2026 ChatNexGen Technologies. All rights reserved.",
   footerDescription:
     "ChatNexGen is a premium AI-powered WhatsApp CRM and customer support automation platform. Automate business communication, configure smart chatbots, organize leads, and sync calendar reminders using the official WhatsApp Business API.",

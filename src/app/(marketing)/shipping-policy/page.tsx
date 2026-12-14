@@ -84,7 +84,7 @@ export default function ShippingPolicyPage() {
       sections={SECTIONS}
       intro={
         <>
-          This policy explains how <strong className="font-semibold text-[var(--m-text-heading)]">Brightwave Digital Products LLP</strong>, the operator of ChatNexGen, delivers the subscriptions and services you pay for.
+          This policy explains how <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>, the operator of ChatNexGen, delivers the subscriptions and services you pay for.
         </>
       }
     />
