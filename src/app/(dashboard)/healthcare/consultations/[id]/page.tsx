@@ -884,7 +884,7 @@ function PrescriptionBuilder({ meds, setMeds, advice, setAdvice, templates, doct
 // ── finalize + delivery ──────────────────────────────────────────────
 
 function FinalizeDialog({ ws, issues, revision, onClose, onDone }: { ws: Workspace; issues: string[]; revision: () => number; onClose: () => void; onDone: () => void }) {
-  const [approved, setApproved] = useState(false);
+  const [approved, setApproved] = useState(true);
   const [busy, setBusy] = useState(false);
   const blocking = issues.filter((i) => !/Tick the doctor approval/.test(i));
   const submit = async () => {

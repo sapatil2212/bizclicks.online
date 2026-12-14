@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Activity, AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, Download, Eye, Loader2, Pencil, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { Activity, AlertTriangle, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Loader2, Mail, Pencil, Phone, RotateCcw, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useAccess, useAuth } from '@/hooks/use-auth';
 import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ExportMenu } from '@/components/export/export-menu';
 import { api } from '@/lib/campaigns/api';
+import { exportTable, fileDate, type ExportFormat } from '@/lib/export/table-export';
 
 interface Row {
   contactId: string;
@@ -18,12 +21,14 @@ interface Row {
   age: string | null;
   gender: string | null;
   phone: string | null;
+  email: string | null;
   bloodGroup: string | null;
   hasAllergies: boolean;
   lastConsultation: string | null;
   totalConsultations: number;
   doctor: string | null;
   status: 'active' | 'inactive';
+  statusManual: boolean;
   registeredAt: string;
 }
 interface Data {
@@ -44,7 +49,60 @@ const fmtPhone = (p?: string | null) => {
 };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const selectCls = 'h-8 rounded-lg border border-input bg-background px-2.5 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+const STATUS_LABEL: Record<Row['status'], string> = { active: 'Active', inactive: 'Inactive' };
+const EXPORT_COLUMNS = [
+  { header: 'Patient ID', width: 0.9 },
+  { header: 'Name', width: 1.4 },
+  { header: 'Age', width: 0.45 },
+  { header: 'Gender', width: 0.65 },
+  { header: 'Phone', width: 1.15 },
+  { header: 'Email', width: 1.6 },
+  { header: 'Blood group', width: 0.6 },
+  { header: 'Allergies', width: 0.65 },
+  { header: 'Last consultation', width: 0.95 },
+  { header: 'Doctor', width: 1.2 },
+  { header: 'Status', width: 0.75 },
+  { header: 'Registered', width: 0.9 },
+];
+
+/** Status pill; for clinical users a dropdown that saves the status by hand. */
+function PatientStatus({ row, canEdit, busy, onChange }: { row: Row; canEdit: boolean; busy: boolean; onChange: (row: Row, status: Row['status'] | null) => void }) {
+  const cls = row.status === 'active' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-muted text-muted-foreground';
+  const title = row.statusManual ? 'Set by hand' : 'Automatic: active when seen or booked in the last 6 months';
+  const pill = (
+    <>
+      {busy ? <Loader2 className="size-3 animate-spin" /> : <span className="size-1.5 rounded-full bg-current" />}
+      {STATUS_LABEL[row.status]}
+      {!row.statusManual && <span className="opacity-60">· auto</span>}
+    </>
+  );
+  if (!canEdit) return <span title={title} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${cls}`}>{pill}</span>;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<button type="button" disabled={busy} title={title} aria-label={`Change status of ${row.name}`} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium transition-opacity hover:opacity-80 disabled:opacity-60 ${cls}`} />}>
+        {pill}
+        <ChevronDown className="size-2.5 opacity-60" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-52">
+        {(['active', 'inactive'] as const).map((s) => {
+          const current = row.statusManual && row.status === s;
+          return (
+            <DropdownMenuItem key={s} disabled={current} onClick={() => !current && onChange(row, s)}>
+              <span className={`mr-1.5 inline-block size-1.5 rounded-full ${s === 'active' ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
+              {STATUS_LABEL[s]}
+              {current && <Check className="ml-auto size-3 opacity-50" />}
+            </DropdownMenuItem>
+          );
+        })}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={!row.statusManual} onClick={() => row.statusManual && onChange(row, null)}>
+          <RotateCcw className="size-3.5" /> Automatic (by last visit)
+          {!row.statusManual && <Check className="ml-auto size-3 opacity-50" />}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export default function PatientsPage() {
   const router = useRouter();
@@ -61,7 +119,7 @@ export default function PatientsPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
-  const [exporting, setExporting] = useState(false);
+  const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<Row[] | null>(null);
 
@@ -98,29 +156,52 @@ export default function PatientsPage() {
     void load();
   }, [load]);
 
-  /** CSV of every patient matching the filters (up to 2,000). */
-  const exportCsv = async () => {
-    setExporting(true);
+  /** Every patient matching the filters (up to 2,000) as Excel, PDF, Word or TXT. */
+  const runExport = async (format: ExportFormat) => {
+    const all: Row[] = [];
+    for (let p = 1; p <= 20; p++) {
+      const res = (await api<Data>(`/api/healthcare/patients?${query(p, 100)}`)).data;
+      all.push(...res.items);
+      if (p >= res.pagination.totalPages) break;
+    }
+    if (!all.length) throw new Error('Nothing to export for these filters.');
+    const rows = all.map((r) => [
+      r.code ?? '',
+      r.name,
+      r.age ?? '',
+      r.gender ? GENDER[r.gender] || '' : '',
+      fmtPhone(r.phone),
+      r.email ?? '',
+      r.bloodGroup ?? '',
+      r.hasAllergies ? 'Yes' : 'No',
+      r.lastConsultation ? fmt(r.lastConsultation) : '',
+      r.doctor ?? '',
+      `${STATUS_LABEL[r.status]}${r.statusManual ? '' : ' (auto)'}`,
+      fmt(r.registeredAt),
+    ]);
+    const subtitle = [
+      status ? STATUS_LABEL[status as Row['status']] : 'All patients',
+      blood && `Blood group ${blood}`,
+      allergies && 'With allergies',
+      (from || to) && `Registered ${from || '…'} to ${to || '…'}`,
+      debounced && `Search "${debounced}"`,
+      `${all.length} patient${all.length === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(' · ');
+    await exportTable({ title: 'Patients', subtitle, columns: EXPORT_COLUMNS, rows, fileName: `patients-${fileDate()}` }, format);
+    toast.success(`Exported ${all.length} patient${all.length === 1 ? '' : 's'}.`);
+  };
+
+  /** Saves a status set by hand (null = back to automatic). */
+  const changeStatus = async (row: Row, next: Row['status'] | null) => {
+    setStatusBusy(row.contactId);
     try {
-      const all: Row[] = [];
-      for (let p = 1; p <= 20; p++) {
-        const res = (await api<Data>(`/api/healthcare/patients?${query(p, 100)}`)).data;
-        all.push(...res.items);
-        if (p >= res.pagination.totalPages) break;
-      }
-      const header = ['Patient ID', 'Name', 'Age', 'Gender', 'Phone', 'Blood group', 'Allergies recorded', 'Visits', 'Last consultation', 'Doctor', 'Status', 'Registered'];
-      const lines = all.map((r) => [r.code, r.name, r.age, r.gender, r.phone ? `+${r.phone}` : '', r.bloodGroup, r.hasAllergies ? 'Yes' : 'No', r.totalConsultations, r.lastConsultation?.slice(0, 10), r.doctor, r.status, r.registeredAt.slice(0, 10)].map(csvCell).join(','));
-      const url = URL.createObjectURL(new Blob(['﻿' + [header.map(csvCell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `patients-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success(`Exported ${all.length} patient${all.length === 1 ? '' : 's'}.`);
+      await api(`/api/healthcare/patients/${row.contactId}`, { method: 'PATCH', json: { status: next } });
+      toast.success(next ? `${row.name} marked ${STATUS_LABEL[next].toLowerCase()}.` : `${row.name}'s status is automatic again.`);
+      await load();
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
-      setExporting(false);
+      setStatusBusy(null);
     }
   };
 
@@ -160,15 +241,13 @@ export default function PatientsPage() {
           <h1 className="text-2xl font-bold tracking-tight">Patients</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">Electronic health records: history, vitals, medications, prescriptions and documents.</p>
         </div>
-        <Button variant="outline" size="sm" className="gap-1.5" disabled={exporting || !data?.pagination.total} onClick={() => void exportCsv()}>
-          {exporting ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />} Export
-        </Button>
+        <ExportMenu onExport={runExport} disabled={!data?.pagination.total} />
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
         {[
           { label: 'Total patients', value: data?.stats.total, icon: Users, onClick: () => { setStatus(''); setAllergies(false); setPage(1); } },
-          { label: 'Active (6 months)', value: data?.stats.active, icon: Activity, onClick: () => { setStatus('active'); setPage(1); } },
+          { label: 'Active', value: data?.stats.active, icon: Activity, onClick: () => { setStatus('active'); setPage(1); } },
           { label: 'New this month', value: data?.stats.newThisMonth, icon: UserPlus },
           { label: 'With allergies', value: data?.stats.withAllergies, icon: AlertTriangle, onClick: () => { setAllergies(true); setPage(1); } },
           { label: "Today's appointments", value: data?.stats.todayAppointments, icon: CalendarClock, onClick: () => router.push('/healthcare/consultations') },
@@ -232,23 +311,23 @@ export default function PatientsPage() {
           <table className="w-full min-w-[1040px] table-fixed text-[13px]">
             <colgroup>
               <col className="w-10" />
-              <col className="w-[26%]" />
-              <col className="w-[11%]" />
-              <col className="w-[8%]" />
-              <col className="w-[12%]" />
-              <col className="w-[8%]" />
-              <col className="w-[15%]" />
+              <col className="w-[21%]" />
+              <col className="w-[20%]" />
               <col className="w-[10%]" />
+              <col className="w-[7%]" />
+              <col className="w-[10%]" />
+              <col className="w-[13%]" />
+              <col className="w-[12%]" />
               <col className="w-[112px]" />
             </colgroup>
             <thead className="border-b border-border bg-muted/50 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="py-2 pl-4"><input type="checkbox" className="size-4 rx-check" aria-label="Select all patients on this page" checked={allSelected} onChange={toggleAll} disabled={rows.length === 0} /></th>
                 <th className="px-4 py-2">Patient</th>
+                <th className="px-3 py-2">Contact</th>
                 <th className="px-3 py-2">Patient ID</th>
                 <th className="px-3 py-2">Blood</th>
                 <th className="px-3 py-2">Last visit</th>
-                <th className="px-3 py-2">Visits</th>
                 <th className="px-3 py-2">Doctor</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2 text-right">Actions</th>
@@ -280,22 +359,29 @@ export default function PatientsPage() {
                             {r.hasAllergies && <span title="Allergies recorded" className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-500/10 px-1.5 py-px text-[10px] font-medium text-rose-700 dark:text-rose-400"><AlertTriangle className="size-3" /> Allergies</span>}
                           </p>
                           <p className="truncate text-[11px] text-muted-foreground">
-                            {[r.age && `${r.age} yrs`, r.gender && GENDER[r.gender]].filter(Boolean).join(' · ')}
-                            {(r.age || (r.gender && GENDER[r.gender])) && r.phone ? ' · ' : ''}
-                            <span className="font-mono tabular-nums">{fmtPhone(r.phone)}</span>
+                            {[r.age && `${r.age} yrs`, r.gender && GENDER[r.gender]].filter(Boolean).join(' · ') || '—'}
                           </p>
                         </div>
                       </div>
                     </td>
+                    <td className="px-3 py-2">
+                      {r.phone ? (
+                        <a href={`tel:+${r.phone.replace(/\D/g, '')}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 truncate font-mono text-[12px] tabular-nums hover:text-primary"><Phone className="size-3 shrink-0 text-muted-foreground" />{fmtPhone(r.phone)}</a>
+                      ) : (
+                        <p className="text-[12px] text-muted-foreground">No phone</p>
+                      )}
+                      {r.email ? (
+                        <a href={`mailto:${r.email}`} onClick={(e) => e.stopPropagation()} title={r.email} className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary"><Mail className="size-3 shrink-0" /><span className="truncate">{r.email}</span></a>
+                      ) : (
+                        <p className="mt-0.5 text-[11px] text-muted-foreground/70">No email</p>
+                      )}
+                    </td>
                     <td className="px-3 py-2 font-mono text-[11px]">{r.code ?? <span className="text-muted-foreground">new</span>}</td>
                     <td className="px-3 py-2">{r.bloodGroup ? <span className="rounded bg-rose-500/10 px-1.5 py-px text-[11px] font-semibold text-rose-700 dark:text-rose-300">{r.bloodGroup}</span> : <span className="text-muted-foreground">—</span>}</td>
                     <td className="px-3 py-2 text-muted-foreground">{fmt(r.lastConsultation)}</td>
-                    <td className="px-3 py-2 tabular-nums">{r.totalConsultations}</td>
                     <td className="px-3 py-2"><p className="truncate">{r.doctor ?? '—'}</p></td>
-                    <td className="px-3 py-2">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${r.status === 'active' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-muted text-muted-foreground'}`}>
-                        <span className="size-1.5 rounded-full bg-current" />{r.status === 'active' ? 'Active' : 'Inactive'}
-                      </span>
+                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                      <PatientStatus row={r} canEdit={!isStaff} busy={statusBusy === r.contactId} onChange={(row, next) => void changeStatus(row, next)} />
                     </td>
                     <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-0.5">

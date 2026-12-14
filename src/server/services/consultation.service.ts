@@ -39,6 +39,7 @@ import { appointmentsChanged } from './appointment-board.service';
 import { todayIn } from './availability';
 import { bookingRef } from './booking-notify';
 import { listFollowUps } from './follow-up.service';
+import { formularyForPrompt, loadFormulary, matchFormulary } from './medicine-list.service';
 import { renderPrescriptionPdf, type RxImages, type RxSnapshot } from './prescription-pdf';
 
 // ── access control ───────────────────────────────────────────────────
@@ -741,7 +742,7 @@ export async function extractFromTranscript(db: TenantDb, ctx: AuthContext, cons
 }
 
 /** Prompt for drafting a prescription from the chief complaint alone (exported for tests). */
-export function buildComplaintPrompt(input: { complaint: string; symptoms?: string; duration?: string; severity?: string; age?: string | null; gender?: string | null; allergies?: string | null; conditions?: string | null; medications?: string | null }): string {
+export function buildComplaintPrompt(input: { complaint: string; symptoms?: string; duration?: string; severity?: string; age?: string | null; gender?: string | null; allergies?: string | null; conditions?: string | null; medications?: string | null; formulary: string }): string {
   return `You help a licensed doctor DRAFT a prescription from a chief complaint. The doctor reviews and edits every line; nothing is applied automatically.
 Patient: age ${input.age || 'unknown'}, sex ${input.gender || 'unknown'}.
 Known allergies: ${input.allergies?.trim() || 'NOT RECORDED'}.
@@ -749,7 +750,8 @@ Known conditions: ${input.conditions?.trim() || 'none recorded'}.
 Current medications: ${input.medications?.trim() || 'none recorded'}.
 RULES:
 - Use ONLY the complaint details given below. Never invent a symptom, fever, infection or any condition that the doctor did not state. If the text is not a real medical complaint (for example a test word, placeholder, random text or a single unclear word), return exactly {"insufficient": true} and nothing else.
-- Draft a conservative, first-line regimen commonly used for this complaint, suitable for the patient's age and sex. Use generic names with standard strengths, doses, frequency and duration.
+- MEDICINES COME ONLY FROM THE CLINIC'S MEDICINES LIST below. Each line is "ref: medicine | used for: conditions | usual: dose". First decide the provisional diagnosis, then pick only medicines whose "used for" conditions match that diagnosis or the complaint (same condition, a synonym, or a clearly matching symptom). Put the line's ref in "ref" and copy its name and strength exactly. NEVER suggest a medicine that is not in the list, and never invent a ref. If no medicine in the list matches, return "medicines": [] and say in treatmentPlan that no medicine in the clinic's medicines list matches this diagnosis.
+- Use the medicine's "usual" dose, frequency and duration when given; otherwise a standard dose for the patient's age and sex.
 - NEVER include a drug the patient is allergic to, or one that conflicts with their conditions or current medications. If allergies are not recorded, choose broadly safe options and mention in advice.precautions that allergies must be checked.
 - Prefer symptomatic care. Add an antibiotic only when the complaint clearly points to a bacterial infection. No controlled or sedative drugs.
 - 0 to 4 medicines. If the complaint is vague, or describes an emergency or red-flag symptoms (chest pain, breathlessness, severe bleeding, stroke signs, etc.), return NO medicines and explain in treatmentPlan that the patient needs examination or urgent care.
@@ -758,7 +760,7 @@ RULES:
 Return JSON:
 {"chiefComplaint":{"complaint":"","symptoms":"","duration":"","severity":""},
  "diagnoses":[{"text":"","code":""}],
- "medicines":[{"name":"","genericName":"","strength":"","dosage":"","route":"","frequency":"","timing":"","duration":"","quantity":"","instructions":""}],
+ "medicines":[{"ref":"","name":"","genericName":"","strength":"","dosage":"","route":"","frequency":"","timing":"","duration":"","quantity":"","instructions":""}],
  "investigations":[""],
  "advice":{"diet":"","lifestyle":"","precautions":"","followUp":"","general":""},
  "followUpInDays":null,
@@ -771,7 +773,9 @@ Chief complaint (doctor's words):
 """${input.complaint.slice(0, 1000)}"""
 Symptoms: ${input.symptoms?.trim() || 'not given'}
 Duration: ${input.duration?.trim() || 'not given'}
-Severity: ${input.severity?.trim() || 'not given'}`;
+Severity: ${input.severity?.trim() || 'not given'}
+Clinic's medicines list (the ONLY medicines you may suggest):
+${input.formulary.trim() || '(the list is empty: return no medicines)'}`;
 }
 
 /**
@@ -790,17 +794,31 @@ export async function suggestFromComplaint(db: TenantDb, ctx: AuthContext, consu
   const complaint = input.complaint.trim();
   if (complaint.length < 3) throw new ValidationError('Enter the chief complaint first.');
 
-  const profile = await db.patientProfile.findFirst({ where: { contactId: c.contactId } });
+  const profile = await db.patientProfile.findFirst({ where: { contactId: c.contactId }, select: { allergies: true, conditions: true, medications: true } });
+  // The clinic's medicines list: the draft may only suggest medicines from it.
+  const formulary = await loadFormulary(db);
   const res = await callLLM(
-    buildComplaintPrompt({ complaint, symptoms: input.symptoms, duration: input.duration, severity: input.severity, age: c.appointment?.patientAge ? String(c.appointment.patientAge) : null, gender: c.appointment?.detail?.patientGender ?? null, allergies: profile?.allergies, conditions: profile?.conditions, medications: profile?.medications }),
+    buildComplaintPrompt({ complaint, symptoms: input.symptoms, duration: input.duration, severity: input.severity, age: c.appointment?.patientAge ? String(c.appointment.patientAge) : null, gender: c.appointment?.detail?.patientGender ?? null, allergies: profile?.allergies, conditions: profile?.conditions, medications: profile?.medications, formulary: formularyForPrompt(formulary) }),
     { jsonMode: true, maxTokens: 2500, temperature: 0.2, taskCriticality: 'critical' },
   );
   if (!res.success) throw new ValidationError('The AI assistant is unavailable right now. You can still fill the prescription manually.');
-  const raw = parseJSONFromLLM<{ insufficient?: boolean }>(res.text);
+  const raw = parseJSONFromLLM<{ insufficient?: boolean; medicines?: unknown }>(res.text);
   if (raw?.insufficient) throw new ValidationError('That does not look like a medical complaint. Describe the symptoms (for example: fever and sore throat for 3 days) and try again.');
-  const suggestion = parseExtraction(res.text, complaint, { draft: true, allergies: profile?.allergies });
+  if (!raw || typeof raw !== 'object') throw new ValidationError('The AI could not draft a prescription for this complaint. Please add more detail and try again.');
+  // Anything not picked from the list (by ref) is dropped; names and strengths come from the list.
+  const fromList = matchFormulary(raw.medicines, formulary);
+  const suggestion = parseExtraction(JSON.stringify({ ...raw, medicines: fromList.medicines }), complaint, { draft: true, allergies: profile?.allergies });
   if (!suggestion) throw new ValidationError('The AI could not draft a prescription for this complaint. Please add more detail and try again.');
   if (!suggestion.chiefComplaint.complaint) (suggestion.chiefComplaint as Record<string, string>).complaint = complaint;
+  for (const line of suggestion.medicines) {
+    const hit = fromList.matched.find((m) => m.name.toLowerCase() === [line.name, line.strength].filter(Boolean).join(' ').toLowerCase());
+    if (hit) line.flags = [`From your medicines list (used for: ${hit.conditions.join(', ')}).`, ...line.flags].map((f) => fitText(f, L.medicineFlag)).slice(0, L.medicineFlags);
+  }
+  const notice = !formulary.length
+    ? 'Your medicines list has no medicines linked to a diagnosis yet, so no medicine was suggested. Add them under Medicines.'
+    : !suggestion.medicines.length
+      ? 'No medicine in your medicines list matches this diagnosis. Add one under Medicines, or prescribe manually.'
+      : null;
 
   const saved = await db.consultationTranscript.create({
     data: {
@@ -816,7 +834,7 @@ export async function suggestFromComplaint(db: TenantDb, ctx: AuthContext, consu
     } as never,
     select: { id: true },
   });
-  return { transcriptId: saved.id, suggestion };
+  return { transcriptId: saved.id, suggestion, formulary: { size: formulary.length, suggested: suggestion.medicines.length, dropped: fromList.dropped }, notice };
 }
 // ── PDF + finalize ───────────────────────────────────────────────────
 
@@ -998,7 +1016,7 @@ async function rememberMedicines(db: TenantDb, tenantId: string, medicines: Medi
     const name = m.name.trim();
     if (!name) continue;
     const exists = await db.medicineCatalog.findFirst({ where: { name, strength: m.strength || null }, select: { id: true } });
-    if (!exists) await db.medicineCatalog.create({ data: { tenantId, name, genericName: m.genericName || null, brandName: m.brandName || null, strength: m.strength || null } as never });
+    if (!exists) await db.medicineCatalog.create({ data: { tenantId, name, genericName: m.genericName || null, brandName: m.brandName || null, strength: m.strength || null, source: 'prescribed' } as never });
   }
 }
 
@@ -1013,16 +1031,6 @@ export async function searchMedicines(db: TenantDb, q: string) {
     select: { id: true, name: true, genericName: true, brandName: true, strength: true, form: true, units: true },
   });
 }
-
-export const catalogSchema = z.object({
-  name: z.string().trim().min(2).max(160),
-  genericName: z.string().trim().max(160).optional(),
-  brandName: z.string().trim().max(160).optional(),
-  strength: z.string().trim().max(60).optional(),
-  form: z.string().trim().max(40).optional(),
-  manufacturer: z.string().trim().max(160).optional(),
-  units: z.string().trim().max(60).optional(),
-});
 
 export const templateSchema = z.object({
   name: z.string().trim().min(2).max(120),

@@ -19,6 +19,7 @@ import {
   Workflow,
   ListOrdered,
   Settings,
+  Pill,
   X,
   Calendar,
   Shield,
@@ -82,6 +83,7 @@ const doctorPracticeItems: NavItem[] = [
   { href: "/healthcare/consultations", label: "Consultation", icon: Stethoscope },
   { href: "/healthcare/live-queue", label: "Live Queue", icon: MonitorPlay },
   { href: "/healthcare/patients", label: "Patients", icon: ClipboardList },
+  { href: "/healthcare/medicines", label: "Medicines", icon: Pill },
   { href: "/healthcare/prescription-settings", label: "Prescription Setup", icon: FileSignature },
 ];
 const doctorBottomItems = [{ href: "/settings", label: "Settings", icon: Settings }];
@@ -126,6 +128,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           { href: "/healthcare/consultations", label: "Consultation", icon: Stethoscope },
           { href: "/healthcare/live-queue", label: "Live Queue", icon: MonitorPlay },
           { href: "/healthcare/patients", label: "Patients", icon: ClipboardList },
+          { href: "/healthcare/medicines", label: "Medicines", icon: Pill },
           { href: "/healthcare/staff", label: "Staff & Doctors", icon: UserCog },
           { href: "/healthcare/prescription-settings", label: "Prescription Setup", icon: FileSignature },
         ]

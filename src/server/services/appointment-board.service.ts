@@ -29,6 +29,8 @@ import { bookAppointmentBodySchema, rescheduleAppointmentBodySchema } from '../v
 export const BOARD_TABS = ['upcoming', 'today', 'past', 'cancelled', 'all', 'follow_up'] as const;
 export type BoardTab = (typeof BOARD_TABS)[number];
 const STATUSES = ['scheduled', 'completed', 'cancelled', 'no_show'] as const;
+export const BOARD_SORTS = ['date_asc', 'date_desc', 'patient_asc', 'patient_desc', 'doctor_asc', 'status', 'booked_desc'] as const;
+export type BoardSort = (typeof BOARD_SORTS)[number];
 
 export const boardQuerySchema = z.object({
   tab: z.enum(BOARD_TABS).default('upcoming'),
@@ -37,6 +39,10 @@ export const boardQuerySchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   search: z.string().trim().max(100).optional(),
+  /** regular = everything except follow-up visits; omitted = both. */
+  appointmentType: z.enum(['regular', 'follow_up']).optional(),
+  /** Omitted = by date, soonest first for upcoming/today and latest first otherwise. */
+  sort: z.enum(BOARD_SORTS).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(5).max(100).default(25),
 });
@@ -197,6 +203,28 @@ async function requireClinic(db: TenantDb) {
   return clinic;
 }
 
+/** Sort order for the board; ties fall back to date and time. */
+export function boardOrderBy(q: Pick<BoardQuery, 'tab' | 'sort'>): Array<Record<string, unknown>> {
+  const sort = q.sort ?? (q.tab === 'upcoming' || q.tab === 'today' ? 'date_asc' : 'date_desc');
+  const byDate = (dir: 'asc' | 'desc') => [{ appointmentDate: dir }, { appointmentTime: dir }];
+  switch (sort) {
+    case 'date_asc':
+      return byDate('asc');
+    case 'date_desc':
+      return byDate('desc');
+    case 'patient_asc':
+      return [{ patientName: 'asc' }, ...byDate('asc')];
+    case 'patient_desc':
+      return [{ patientName: 'desc' }, ...byDate('asc')];
+    case 'doctor_asc':
+      return [{ doctor: { doctorName: 'asc' } }, ...byDate('asc')];
+    case 'status':
+      return [{ status: 'asc' }, ...byDate('asc')];
+    case 'booked_desc':
+      return [{ createdAt: 'desc' }];
+  }
+}
+
 export async function listBoard(db: TenantDb, q: BoardQuery) {
   const clinic = await requireClinic(db);
   const today = todayIn(CLINIC_TIME_ZONE);
@@ -209,6 +237,8 @@ export async function listBoard(db: TenantDb, q: BoardQuery) {
   if (q.tab === 'past') and.push({ OR: [{ appointmentDate: { lt: todayDate } }, { status: { in: ['completed', 'no_show'] } }], status: { not: 'cancelled' } });
   if (q.tab === 'cancelled') and.push({ status: 'cancelled' });
   if (q.tab === 'follow_up') and.push({ appointmentType: 'follow_up' });
+  if (q.appointmentType === 'follow_up') and.push({ appointmentType: 'follow_up' });
+  if (q.appointmentType === 'regular') and.push({ NOT: { appointmentType: 'follow_up' } });
   if (q.status) and.push({ status: q.status });
   if (q.doctorId) and.push({ doctorId: q.doctorId });
   if (q.from) and.push({ appointmentDate: { gte: new Date(`${q.from}T00:00:00Z`) } });
@@ -227,8 +257,7 @@ export async function listBoard(db: TenantDb, q: BoardQuery) {
   }
   if (and.length) where.AND = and;
 
-  const ascending = q.tab === 'upcoming' || q.tab === 'today';
-  const orderBy = [{ appointmentDate: ascending ? 'asc' : 'desc' }, { appointmentTime: ascending ? 'asc' : 'desc' }] as const;
+  const orderBy = boardOrderBy(q);
 
   const [total, rows, counts, todayCount, upcomingCount, doctors, followUpCount] = await Promise.all([
     db.appointment.count({ where: where as never }),

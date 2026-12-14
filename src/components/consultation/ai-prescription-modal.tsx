@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,7 +38,7 @@ export function AiPrescriptionModal({ consultationId, initial, onClose, onSugges
     setBusy(true);
     setError(null);
     try {
-      const res = await api<{ suggestion: Suggestion }>(`/api/healthcare/consultations/${consultationId}/suggest`, {
+      const res = await api<{ suggestion: Suggestion; notice?: string | null }>(`/api/healthcare/consultations/${consultationId}/suggest`, {
         method: 'POST',
         json: { complaint: main, symptoms: symptoms.trim() || undefined, duration: duration.trim() || undefined, severity: severity || undefined },
       });
@@ -49,6 +49,7 @@ export function AiPrescriptionModal({ consultationId, initial, onClose, onSugges
       const s = res.data.suggestion;
       onSuggestion({ ...s, chiefComplaint: { ...s.chiefComplaint, ...typed } });
       toast.success('Prescription drafted — review and confirm each line.');
+      if (res.data.notice) toast.warning(res.data.notice, { duration: 10000 });
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -59,7 +60,7 @@ export function AiPrescriptionModal({ consultationId, initial, onClose, onSugges
   const label = 'text-[11px] font-medium text-muted-foreground';
 
   return (
-    <AiModalShell title="AI Prescription" subtitle="Enter the chief complaint. AI drafts the rest of the prescription for your review." icon={<Sparkles className="size-4" />} busy={busy} onClose={onClose}>
+    <AiModalShell title="AI Prescription" subtitle="Enter the chief complaint. AI drafts the rest of the prescription for your review." busy={busy} onClose={onClose}>
       <div className="space-y-3">
         <label className="block space-y-1">
           <span className={label}>Main reason for visit *</span>
@@ -88,12 +89,12 @@ export function AiPrescriptionModal({ consultationId, initial, onClose, onSugges
 
       {error && <p className="mt-3 rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive" role="alert">{error}</p>}
       <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-        AI also uses the patient&apos;s age, sex, allergies, conditions and current medicines. The draft is a suggestion only: every diagnosis and medicine stays unconfirmed until you review it.
+        Medicines are suggested only from your clinic&apos;s <a href="/healthcare/medicines" target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">Medicines list</a>, matched to the diagnosis. AI also uses the patient&apos;s age, sex, allergies, conditions and current medicines. The draft is a suggestion only: every diagnosis and medicine stays unconfirmed until you review it.
       </p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" size="sm" className="h-8 text-xs" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={generate} disabled={busy || complaint.trim().length < 3}>
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} {busy ? 'Drafting…' : 'Generate prescription'}
+          {busy && <Loader2 className="size-3.5 animate-spin" />} {busy ? 'Drafting…' : 'Generate prescription'}
         </Button>
       </div>
     </AiModalShell>

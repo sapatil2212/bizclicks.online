@@ -8,7 +8,8 @@
 
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Loader2, MessageCircle } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Loader2 } from 'lucide-react';
+import { WhatsAppLogo } from '@/components/icons/whatsapp-logo';
 
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -110,7 +111,7 @@ export function MoveTokenDialog({ board, cell, onClose, onMoved }: { board: Queu
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/30 px-5 py-3">
           <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
             <Switch checked={notify} onCheckedChange={setNotify} aria-label="Tell the patients on WhatsApp" />
-            <MessageCircle className="size-3.5" /> Tell {other ? 'both patients' : 'the patient'} on WhatsApp
+            <WhatsAppLogo className="size-3.5" /> Tell {other ? 'both patients' : 'the patient'} on WhatsApp
           </label>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={onClose} disabled={busy}>Cancel</Button>

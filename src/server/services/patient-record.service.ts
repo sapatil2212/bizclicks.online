@@ -38,6 +38,8 @@ export const patientListSchema = z.object({
   pageSize: z.coerce.number().int().min(5).max(100).default(25),
 });
 
+const manualStatus = (s: string | null | undefined): 'active' | 'inactive' | null => (s === 'active' || s === 'inactive' ? s : null);
+
 export async function listPatients(db: TenantDb, q: z.infer<typeof patientListSchema>) {
   const clinic = await requireClinic(db);
   const apptFilter: Prisma.AppointmentWhereInput = {
@@ -54,8 +56,15 @@ export async function listPatients(db: TenantDb, q: z.infer<typeof patientListSc
   if (q.to) and.push({ createdAt: { lte: new Date(`${q.to}T23:59:59Z`) } });
   const activeSince = new Date(Date.now() - 180 * 864e5);
   const activeAppt: Prisma.AppointmentWhereInput = { clinicId: clinic.id, appointmentDate: { gte: activeSince } };
-  if (q.status === 'active') and.push({ appointments: { some: activeAppt } });
-  if (q.status === 'inactive') and.push({ appointments: { none: activeAppt } });
+  // A status set by hand (PatientProfile.status) wins over the automatic one.
+  const isActive: Prisma.ContactWhereInput = {
+    OR: [{ patientProfile: { is: { status: 'active' } } }, { AND: [{ NOT: { patientProfile: { is: { status: 'inactive' } } } }, { appointments: { some: activeAppt } }] }],
+  };
+  const isInactive: Prisma.ContactWhereInput = {
+    OR: [{ patientProfile: { is: { status: 'inactive' } } }, { AND: [{ NOT: { patientProfile: { is: { status: 'active' } } } }, { appointments: { none: activeAppt } }] }],
+  };
+  if (q.status === 'active') and.push(isActive);
+  if (q.status === 'inactive') and.push(isInactive);
   if (q.allergies === 'yes') and.push({ patientProfile: { is: { allergies: { not: null }, NOT: { allergies: '' } } } });
   if (q.bloodGroup) and.push({ patientProfile: { is: { bloodGroup: q.bloodGroup } } });
   const where: Prisma.ContactWhereInput = { AND: and };
@@ -70,16 +79,17 @@ export async function listPatients(db: TenantDb, q: z.infer<typeof patientListSc
         id: true,
         name: true,
         phone: true,
+        email: true,
         createdAt: true,
-        patientProfile: { select: { patientCode: true, gender: true, ageYears: true, bloodGroup: true, allergies: true } },
-        appointments: { where: { clinicId: clinic.id }, orderBy: [{ appointmentDate: 'desc' }], take: 1, select: { appointmentDate: true, patientAge: true, patientName: true, doctor: { select: { doctorName: true } }, detail: { select: { patientGender: true } } } },
+        patientProfile: { select: { patientCode: true, gender: true, ageYears: true, bloodGroup: true, allergies: true, status: true } },
+        appointments: { where: { clinicId: clinic.id }, orderBy: [{ appointmentDate: 'desc' }], take: 1, select: { appointmentDate: true, patientAge: true, patientName: true, doctor: { select: { doctorName: true } }, detail: { select: { patientGender: true, patientEmail: true } } } },
         consultations: { where: { status: 'completed' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
         _count: { select: { consultations: { where: { status: 'completed' } } } },
       },
     }),
     db.contact.count({ where: { appointments: { some: { clinicId: clinic.id } }, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } }),
     db.patientProfile.count({ where: { allergies: { not: null }, NOT: { allergies: '' } } }),
-    db.contact.count({ where: { appointments: { some: activeAppt } } }),
+    db.contact.count({ where: { AND: [{ appointments: { some: { clinicId: clinic.id } } }, isActive] } }),
     db.appointment.count({ where: { clinicId: clinic.id, status: 'scheduled', appointmentDate: new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z') } }),
   ]);
   const sixMonths = activeSince.getTime();
@@ -93,12 +103,15 @@ export async function listPatients(db: TenantDb, q: z.infer<typeof patientListSc
         age: last?.patientAge ?? (c.patientProfile?.ageYears != null ? String(c.patientProfile.ageYears) : null),
         gender: c.patientProfile?.gender ?? last?.detail?.patientGender ?? null,
         phone: c.phone || null,
+        email: c.email || last?.detail?.patientEmail || null,
         bloodGroup: c.patientProfile?.bloodGroup ?? null,
         hasAllergies: Boolean(c.patientProfile?.allergies?.trim()),
         lastConsultation: iso(c.consultations[0]?.completedAt),
         totalConsultations: c._count.consultations,
         doctor: last?.doctor?.doctorName ?? null,
-        status: last && last.appointmentDate.getTime() >= sixMonths ? 'active' : 'inactive',
+        status: manualStatus(c.patientProfile?.status) ?? (last && last.appointmentDate.getTime() >= sixMonths ? 'active' : 'inactive'),
+        /** True when the status was set by hand rather than from the last visit. */
+        statusManual: Boolean(manualStatus(c.patientProfile?.status)),
         registeredAt: c.createdAt.toISOString(),
       };
     }),
@@ -311,6 +324,8 @@ export const profileSchema = z.object({
   emergencyName: z.string().trim().max(120).nullable().optional(),
   emergencyPhone: z.string().trim().max(32).nullable().optional(),
   notes: z.string().trim().max(5000).nullable().optional(),
+  /** Manual patient status; null returns it to automatic (by last visit). */
+  status: z.enum(['active', 'inactive']).nullable().optional(),
 });
 
 export async function updatePatientProfile(db: TenantDb, ctx: AuthContext, contactId: string, body: z.infer<typeof profileSchema>) {

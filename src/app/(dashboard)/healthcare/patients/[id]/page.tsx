@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  Activity, AlertTriangle, ArrowLeft, CalendarClock, Download, Eye, FileText, HeartPulse, Loader2, Pill, Printer,
+  Activity, AlertTriangle, ArrowLeft, CalendarClock, Download, Eye, FileDown, FileText, HeartPulse, Loader2, Pill, Printer,
   Save, Send, ShieldAlert, Stethoscope, Trash2, Upload, Undo2,
 } from 'lucide-react';
 
@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { useAccess } from '@/hooks/use-auth';
 import { api } from '@/lib/campaigns/api';
+import { downloadReportPdf, fileDate, type ReportBlock } from '@/lib/export/table-export';
 
 type Tab = 'overview' | 'profile' | 'consultations' | 'vitals' | 'medications' | 'prescriptions' | 'appointments' | 'investigations' | 'documents' | 'timeline' | 'communications';
 interface Profile { patientCode: string; gender: string | null; dateOfBirth: string | null; ageYears: number | null; bloodGroup: string | null; allergies: string | null; conditions: string | null; medications: string | null; surgicalHistory: string | null; familyHistory: string | null; emergencyName: string | null; emergencyPhone: string | null; notes: string | null; updatedAt: string }
@@ -78,6 +79,7 @@ export default function PatientRecordPage() {
   const [form, setForm] = useState<Partial<Profile>>({});
   const [saving, setSaving] = useState(false);
   const [openConsult, setOpenConsult] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     // Deep link from the list ("Edit medical profile").
@@ -188,6 +190,117 @@ ${currentMeds.length ? `<h2>Last prescription (${esc(rec.prescriptions[0].number
     w.document.close();
   };
 
+  /** The complete patient record (every section of every tab) as one PDF. */
+  const exportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const p = rec.profile;
+      const day = (iso?: string | null) => (iso ? fmt(iso) : '');
+      const vitalsCells = (v: Vitals) => VITALS.map((x) => (v?.[x.key] ? `${v[x.key]}${x.unit ? ` ${x.unit}` : ''}` : ''));
+      const blocks: ReportBlock[] = [
+        { type: 'heading', text: 'Patient details' },
+        {
+          type: 'fields',
+          items: [
+            ['Name', rec.name],
+            ['Patient ID', p?.patientCode],
+            ['Age', age != null ? `${age} yrs` : null],
+            ['Gender', rec.gender?.replace(/_/g, ' ')],
+            ['Date of birth', p?.dateOfBirth ? fmtDay(p.dateOfBirth) : null],
+            ['Blood group', p?.bloodGroup],
+            ['Phone', rec.phone ? `+${rec.phone}` : null],
+            ['Email', rec.email],
+            ['WhatsApp updates', rec.whatsappConsent ? 'Agreed' : 'Not agreed'],
+            ['Registered', day(rec.registeredAt)],
+            ['Next appointment', rec.nextAppointment ? `${fmtDay(rec.nextAppointment.date)} ${fmtTime(rec.nextAppointment.time)}${rec.nextAppointment.doctor ? ` - ${rec.nextAppointment.doctor}` : ''}` : 'None booked'],
+            ['Emergency contact', [p?.emergencyName, p?.emergencyPhone].filter(Boolean).join(' - ')],
+          ],
+        },
+        { type: 'heading', text: 'Medical profile' },
+        {
+          type: 'fields',
+          items: [
+            ['Allergies', p?.allergies || 'None recorded'],
+            ['Conditions', p?.conditions],
+            ['Current medications', p?.medications],
+            ['Surgical history', p?.surgicalHistory],
+            ['Family history', p?.familyHistory],
+            ['Notes', p?.notes],
+          ],
+        },
+        { type: 'heading', text: 'Problem list' },
+        { type: 'table', columns: [{ header: 'Problem', width: 3 }, { header: 'Times', width: 0.7 }, { header: 'First seen', width: 1.2 }, { header: 'Last seen', width: 1.2 }], rows: rec.problems.map((x) => [x.label, String(x.count), day(x.first), day(x.last)]) },
+        { type: 'heading', text: `Vitals${latestVitals.at ? ` (latest ${day(latestVitals.at)})` : ''}` },
+        {
+          type: 'table',
+          columns: [{ header: 'Date', width: 1.3 }, ...VITALS.map((v) => ({ header: v.label === 'Temp' ? 'Temp' : v.label.replace('₂', '2') }))],
+          rows: rec.consultations.filter((c) => Object.values(c.vitals ?? {}).some(Boolean)).map((c) => [day(c.date), ...vitalsCells(c.vitals)]),
+        },
+        { type: 'heading', text: `Consultations (${rec.consultations.length})` },
+        {
+          type: 'table',
+          columns: [{ header: 'Date', width: 0.9 }, { header: 'Doctor', width: 1 }, { header: 'Status', width: 0.75 }, { header: 'Complaint', width: 1.4 }, { header: 'Diagnosis', width: 1.4 }, { header: 'Findings / plan', width: 1.8 }, { header: 'Follow-up', width: 0.85 }],
+          rows: rec.consultations.map((c) => [
+            day(c.date),
+            [c.doctor, c.department].filter(Boolean).join('\n'),
+            c.status.replace(/_/g, ' '),
+            c.complaint,
+            c.diagnoses.join('\n'),
+            [c.notes && `Findings: ${c.notes}`, c.treatmentPlan && `Plan: ${c.treatmentPlan}`, c.investigations.length ? `Tests: ${c.investigations.join(', ')}` : ''].filter(Boolean).join('\n'),
+            c.followUpDate ? fmtDay(c.followUpDate.slice(0, 10)) : '',
+          ]),
+        },
+        { type: 'heading', text: `Prescriptions (${rec.prescriptions.length})` },
+        {
+          type: 'table',
+          columns: [{ header: 'Prescription', width: 1.1 }, { header: 'Date', width: 0.9 }, { header: 'Doctor', width: 1.1 }, { header: 'Diagnosis', width: 1.6 }, { header: 'Medicines', width: 0.7 }, { header: 'WhatsApp', width: 0.9 }],
+          rows: rec.prescriptions.map((x) => [x.number, day(x.date), x.doctor ?? '', x.diagnoses.join('\n'), String(x.medicineCount), x.deliveryStatus.replace(/_/g, ' ')]),
+        },
+        { type: 'heading', text: 'Medicines prescribed' },
+        {
+          type: 'table',
+          columns: [{ header: 'Prescription', width: 1 }, { header: 'Medicine', width: 1.5 }, { header: 'Dose', width: 0.8 }, { header: 'Frequency', width: 0.9 }, { header: 'Timing', width: 0.8 }, { header: 'Duration', width: 0.7 }, { header: 'Instructions', width: 1.4 }],
+          rows: rec.prescriptions.flatMap((x) => x.medicines.map((m) => [`${x.number}\n${day(x.date)}`, [m.name, m.strength].filter(Boolean).join(' '), m.dosage ?? '', m.frequency ?? '', m.timing ?? '', m.duration ?? '', m.instructions ?? ''])),
+        },
+        { type: 'heading', text: `Appointments (${rec.appointments.length})` },
+        {
+          type: 'table',
+          columns: [{ header: 'Appointment ID', width: 1.2 }, { header: 'Date', width: 1 }, { header: 'Time', width: 0.7 }, { header: 'Doctor', width: 1.4 }, { header: 'Status', width: 0.8 }],
+          rows: rec.appointments.map((a) => [a.ref ?? '', fmtDay(a.date), fmtTime(a.time), a.doctor ?? '', a.status.replace(/_/g, ' ')]),
+        },
+        { type: 'heading', text: `Investigations (${rec.investigations.length})` },
+        { type: 'table', columns: [{ header: 'Test', width: 2.4 }, { header: 'Ordered', width: 1 }, { header: 'Doctor', width: 1.4 }], rows: rec.investigations.map((i) => [i.test, day(i.orderedAt), i.doctor ?? '']) },
+        { type: 'heading', text: `Documents (${rec.documents.length})` },
+        {
+          type: 'table',
+          columns: [{ header: 'Title', width: 1.8 }, { header: 'Type', width: 1.1 }, { header: 'File', width: 1.6 }, { header: 'Size', width: 0.6 }, { header: 'Uploaded', width: 0.9 }],
+          rows: rec.documents.map((d) => [d.title, DOC_KINDS[d.kind] ?? d.kind, d.fileName, `${Math.max(1, Math.round(d.size / 1024))} KB`, day(d.createdAt)]),
+        },
+        { type: 'heading', text: `Intake forms (${rec.intakes.length})` },
+        {
+          type: 'table',
+          columns: [{ header: 'Date', width: 0.9 }, { header: 'Urgency', width: 0.8 }, { header: 'Symptoms', width: 1.5 }, { header: 'Allergies', width: 1 }, { header: 'Medications', width: 1.1 }, { header: 'History', width: 1.2 }],
+          rows: rec.intakes.map((i) => [day(i.createdAt), i.urgencyLevel?.replace(/_/g, ' ') ?? '', i.symptoms ?? '', i.allergies ?? '', i.currentMedications ?? '', i.medicalHistory ?? '']),
+        },
+        { type: 'heading', text: `Communication (${rec.communications.length})` },
+        {
+          type: 'table',
+          columns: [{ header: 'Date', width: 1.1 }, { header: 'Message', width: 1.3 }, { header: 'Channel', width: 0.8 }, { header: 'Status', width: 0.8 }, { header: 'Template', width: 1.2 }, { header: 'Error', width: 1.3 }],
+          rows: rec.communications.map((c) => [fmt(c.createdAt, true), c.eventType.replace(/_/g, ' '), c.channel, c.status, c.templateName ?? '', c.errorMessage ?? '']),
+        },
+        { type: 'heading', text: 'Timeline' },
+        { type: 'table', columns: [{ header: 'When', width: 1.1 }, { header: 'Event', width: 0.9 }, { header: 'Details', width: 3.2 }], rows: rec.timeline.map((t) => [fmt(t.at, true), t.kind.replace(/_/g, ' '), t.text]) },
+      ];
+      const subtitle = [p?.patientCode, [age != null && `${age} yrs`, rec.gender?.replace(/_/g, ' ')].filter(Boolean).join(' / '), rec.phone && `+${rec.phone}`, p?.allergies && `ALLERGIES: ${p.allergies}`].filter(Boolean).join('  |  ');
+      await downloadReportPdf({ title: `Patient record: ${rec.name}`, subtitle, blocks }, `patient-record-${p?.patientCode ?? rec.name}-${fileDate()}`);
+      toast.success('Patient record exported as PDF.');
+    } catch (e) {
+      toast.error((e as Error).message || 'Could not create the PDF.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -208,7 +321,8 @@ ${currentMeds.length ? `<h2>Last prescription (${esc(rec.prescriptions[0].number
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!isStaff && <><Button variant="outline" size="sm" className="gap-1.5" onClick={printSummary}><Printer className="size-3.5" /> Print summary</Button>
+          {!isStaff && <><Button variant="outline" size="sm" className="gap-1.5" onClick={() => void exportPdf()} disabled={exportingPdf}>{exportingPdf ? <Loader2 className="size-3.5 animate-spin" /> : <FileDown className="size-3.5" />} Export PDF</Button>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={printSummary}><Printer className="size-3.5" /> Print summary</Button>
           <Button size="sm" className="gap-1.5" onClick={() => setTab('profile')}><HeartPulse className="size-3.5" /> Update record</Button>
           <Button variant="outline" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="Delete patient record" aria-label="Delete patient record" onClick={() => setConfirmDelete(true)}><Trash2 className="size-3.5" /></Button></>}
         </div>

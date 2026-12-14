@@ -11,7 +11,6 @@ import {
   assertClinical,
   autosaveConsultation,
   autosaveSchema,
-  catalogSchema,
   consultationQueue,
   consultationWorkspace,
   extractFromTranscript,
@@ -53,6 +52,7 @@ import {
   settingsSchema,
 } from '../services/prescription-settings.service';
 import { deliverPrescription } from '../services/prescription-delivery';
+import { createMedicine, medicineSchema } from '../services/medicine-list.service';
 import { queueStatusSchema, setQueueStatus } from '../services/appointment-board.service';
 import { requestOrigin } from '../site-origin';
 
@@ -215,12 +215,11 @@ export const consultationController = {
   addMedicine: createHandler({
     operation: 'medicines.create',
     auth: 'tenant',
-    body: catalogSchema,
+    body: medicineSchema,
     response: loose,
-    async handle({ ctx, db, body }) {
-      assertClinical(ctx as AuthContext);
-      return db.medicineCatalog.create({ data: { tenantId: (ctx as AuthContext).tenantId, ...body } as never, select: { id: true, name: true, strength: true } });
-    },
+    status: 201,
+    message: 'Medicine added to your list.',
+    handle: ({ ctx, db, body }) => createMedicine(db, ctx as AuthContext, body),
   }),
   templates: createHandler({ operation: 'rxTemplates.list', auth: 'tenant', response: loose, handle: ({ db }) => db.prescriptionTemplate.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, doctorId: true, medicines: true, advice: true } }) }),
   saveTemplate: createHandler({

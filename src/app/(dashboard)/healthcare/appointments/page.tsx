@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
   Ban, Bell, CalendarCheck, CalendarClock, CalendarDays, CalendarX, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, Globe,
@@ -17,6 +17,8 @@ import { BookingLinkCard } from '@/components/booking/booking-link-card';
 import { api } from '@/lib/campaigns/api';
 import { getSocket } from '@/lib/socket';
 import { useAccess, useAuth } from '@/hooks/use-auth';
+import { ExportMenu } from '@/components/export/export-menu';
+import { exportTable, fileDate, type ExportFormat } from '@/lib/export/table-export';
 
 // ── types ────────────────────────────────────────────────────────────
 
@@ -269,122 +271,146 @@ function SlotPicker({ doctors, doctorId, setDoctorId, date, setDate, time, setTi
   );
 }
 
-// ── page ─────────────────────────────────────────────────────────────
+// ── tables ───────────────────────────────────────────────────────────
 
-export default function AppointmentsPage() {
-  const { user, profile } = useAuth();
-  // Deleting appointments stays with the clinic admin (a doctor's login is refused by the API).
-  const { isStaff, can } = useAccess();
-  const canDelete = user?.role !== 'doctor' && !isStaff;
-  const canManage = can('appointments_manage');
-  const canInbox = can('inbox');
-  const tenantId = (profile as { tenant_id?: string; tenantId?: string } | null)?.tenant_id ?? (profile as { tenantId?: string } | null)?.tenantId;
+type Kind = 'regular' | 'follow_up';
+type Sort = '' | 'date_asc' | 'date_desc' | 'patient_asc' | 'patient_desc' | 'doctor_asc' | 'status' | 'booked_desc';
 
+const MAIN_TABS = TABS.filter((t) => t.id !== 'follow_up');
+const FOLLOW_UP_TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'today', label: 'Today' },
+  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'past', label: 'Past' },
+  { id: 'cancelled', label: 'Cancelled' },
+  { id: 'all', label: 'All' },
+];
+const SORTS: Array<{ id: Sort; label: string }> = [
+  { id: '', label: 'Sort: by date' },
+  { id: 'date_asc', label: 'Date: soonest first' },
+  { id: 'date_desc', label: 'Date: latest first' },
+  { id: 'patient_asc', label: 'Patient: A–Z' },
+  { id: 'patient_desc', label: 'Patient: Z–A' },
+  { id: 'doctor_asc', label: 'Doctor: A–Z' },
+  { id: 'status', label: 'Status' },
+  { id: 'booked_desc', label: 'Recently booked' },
+];
+const SOURCE_LABEL = (s: string) => SOURCE_META[s]?.label ?? s;
+
+const EXPORT_COLUMNS = [
+  { header: 'Appointment ID', width: 1.15 },
+  { header: 'Queue #', width: 0.55 },
+  { header: 'Patient', width: 1.4 },
+  { header: 'Age', width: 0.45 },
+  { header: 'Gender', width: 0.65 },
+  { header: 'Phone', width: 1.15 },
+  { header: 'Email', width: 1.5 },
+  { header: 'Doctor', width: 1.3 },
+  { header: 'Department', width: 1.05 },
+  { header: 'Date', width: 0.95 },
+  { header: 'Time', width: 0.7 },
+  { header: 'Complaint', width: 1.9 },
+  { header: 'Source', width: 0.8 },
+  { header: 'Status', width: 0.8 },
+];
+const exportRow = (r: Row) => [
+  r.ref,
+  r.token ?? '',
+  r.patient.name || 'Unnamed patient',
+  r.patient.age ?? '',
+  r.patient.gender ? GENDER[r.patient.gender] ?? r.patient.gender : '',
+  r.patient.phone ? fmtPhone(r.patient.phone) : '',
+  r.patient.email ?? '',
+  r.doctor ? drName(r.doctor.name) : '',
+  r.department ?? '',
+  fmtDate(r.date, { day: '2-digit', month: 'short', year: 'numeric' }),
+  fmtTime(r.time),
+  r.complaint ?? '',
+  SOURCE_LABEL(r.source),
+  STATUS_META[r.status]?.label ?? r.status,
+];
+
+interface TableProps {
+  kind: Kind;
+  anchorId: string;
+  title: string;
+  description: string;
+  tabs: Array<{ id: Tab; label: string }>;
+  defaultTab: Tab;
+  /** Changes whenever data may have changed (actions, live updates). */
+  reloadKey: number;
+  canManage: boolean;
+  canDelete: boolean;
+  busy: string | null;
+  doctors: Board['doctors'];
+  actionsFor: (r: Row) => React.ReactNode;
+  onOpen: (id: string) => void;
+  onConfirm: (row: Row, status: Status) => void;
+  onAct: (row: Row, body: Record<string, unknown>, success: string) => Promise<void>;
+  onDelete: (rows: Row[]) => void;
+  onCreate?: () => void;
+  onBoard?: (b: Board) => void;
+}
+
+/** One appointments table: its own tabs, filters, sort, paging, selection and export. */
+function AppointmentsTable({ kind, anchorId, title, description, tabs, defaultTab, reloadKey, canManage, canDelete, busy, doctors, actionsFor, onOpen, onConfirm, onAct, onDelete, onCreate, onBoard }: TableProps) {
   const [board, setBoard] = useState<Board | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<Tab>('upcoming');
+  const [tab, setTab] = useState<Tab>(defaultTab);
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [doctorId, setDoctorId] = useState('');
   const [onDate, setOnDate] = useState('');
+  const [sort, setSort] = useState<Sort>('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
-  const [showLink, setShowLink] = useState(false);
-
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<{ row: Row; status: Status } | null>(null);
-  const [resched, setResched] = useState<Row | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<Row | null>(null);
+  const [pageSize, setPageSize] = useState(kind === 'follow_up' ? 10 : 25);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [deleting, setDeleting] = useState<Row[] | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search.trim()), 300);
     return () => clearTimeout(t);
   }, [search]);
-  useEffect(() => setPage(1), [tab, debounced, doctorId, onDate, pageSize]);
+  useEffect(() => setPage(1), [tab, debounced, doctorId, onDate, sort, pageSize]);
   // A selection only makes sense for the rows currently on screen.
-  useEffect(() => setSelected(new Set()), [tab, debounced, doctorId, onDate, pageSize, page]);
+  useEffect(() => setSelected(new Set()), [tab, debounced, doctorId, onDate, sort, pageSize, page, reloadKey]);
 
-  const load = useCallback(async () => {
+  const params = useCallback(() => {
+    const q = new URLSearchParams({ tab, appointmentType: kind });
+    if (debounced) q.set('search', debounced);
+    if (doctorId) q.set('doctorId', doctorId);
+    if (sort) q.set('sort', sort);
+    if (onDate) {
+      q.set('from', onDate);
+      q.set('to', onDate);
+    }
+    return q;
+  }, [tab, kind, debounced, doctorId, sort, onDate]);
+
+  useEffect(() => {
+    let live = true;
     setLoading(true);
-    try {
-      const q = new URLSearchParams({ tab, page: String(page), pageSize: String(pageSize) });
-      if (debounced) q.set('search', debounced);
-      if (doctorId) q.set('doctorId', doctorId);
-      if (onDate) {
-        q.set('from', onDate);
-        q.set('to', onDate);
-      }
-      const res = await api<Board>(`/api/healthcare/appointments/board?${q}`);
-      setBoard(res.data);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [tab, page, pageSize, debounced, doctorId, onDate]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const loadDetail = useCallback(async (id: string) => {
-    try {
-      setDetail((await api<Detail>(`/api/healthcare/appointments/board/${id}`)).data);
-    } catch (e) {
-      toast.error((e as Error).message);
-      setDetailId(null);
-    }
-  }, []);
-  useEffect(() => {
-    setDetail(null);
-    if (detailId) void loadDetail(detailId);
-  }, [detailId, loadDetail]);
-
-  // Live updates: bookings, cancellations and reschedules from WhatsApp, the booking page or other staff.
-  useEffect(() => {
-    if (!tenantId) return;
-    const socket = getSocket();
-    const join = () => socket.emit('join-tenant', tenantId);
-    const refresh = () => {
-      void load();
-      if (detailId) void loadDetail(detailId);
-    };
-    const onNotification = (e: { type?: string }) => e?.type === 'booking' && refresh();
-    if (!socket.connected) socket.connect();
-    else join();
-    socket.on('connect', join);
-    socket.on('appointments:changed', refresh);
-    socket.on('notification', onNotification);
-    const poll = setInterval(refresh, 60_000);
+    const q = params();
+    q.set('page', String(page));
+    q.set('pageSize', String(pageSize));
+    api<Board>(`/api/healthcare/appointments/board?${q}`)
+      .then((res) => {
+        if (!live) return;
+        setBoard(res.data);
+        onBoard?.(res.data);
+      })
+      .catch((e: Error) => live && toast.error(e.message))
+      .finally(() => live && setLoading(false));
     return () => {
-      socket.off('connect', join);
-      socket.off('appointments:changed', refresh);
-      socket.off('notification', onNotification);
-      clearInterval(poll);
+      live = false;
     };
-  }, [tenantId, load, loadDetail, detailId]);
-
-  const act = async (row: Row, body: Record<string, unknown>, success: string) => {
-    setBusy(row.id);
-    try {
-      const res = await api<{ messaged: boolean }>(`/api/healthcare/appointments/board/${row.id}`, { method: 'PATCH', json: body });
-      toast.success(`${success}${res.data.messaged ? ' Patient notified on WhatsApp.' : ''}`);
-      await load();
-      if (detailId === row.id) await loadDetail(row.id);
-    } catch (e) {
-      toast.error((e as Error).message);
-      throw e;
-    } finally {
-      setBusy(null);
-    }
-  };
+    // onBoard is a stable state setter from the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, page, pageSize, reloadKey]);
 
   const rows = board?.items ?? [];
+  const today = board?.today ?? new Date().toISOString().slice(0, 10);
+  const total = board?.pagination.total ?? 0;
+  const totalPages = board?.pagination.totalPages ?? 1;
+  const filtersActive = Boolean(debounced || doctorId || onDate);
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)));
   const toggleOne = (id: string) =>
@@ -395,89 +421,55 @@ export default function AppointmentsPage() {
       return next;
     });
 
-  const deleteRows = async (list: Row[]) => {
-    const res = await api<{ deleted: string[]; blocked: Array<{ id: string; reason: string }> }>('/api/healthcare/appointments/board/bulk-delete', { method: 'POST', json: { ids: list.map((r) => r.id) } });
-    const { deleted, blocked } = res.data;
-    if (deleted.length) toast.success(`${deleted.length} appointment${deleted.length === 1 ? '' : 's'} deleted.`);
-    if (blocked.length) toast.error(`${blocked.length} could not be deleted: ${blocked[0].reason}`);
-    if (detailId && deleted.includes(detailId)) setDetailId(null);
-    setSelected(new Set());
-    await load();
+  const runExport = async (format: ExportFormat) => {
+    const all: Row[] = [];
+    for (let p = 1; p <= 50; p++) {
+      const q = params();
+      q.set('page', String(p));
+      q.set('pageSize', '100');
+      const res = await api<Board>(`/api/healthcare/appointments/board?${q}`);
+      all.push(...res.data.items);
+      if (p >= res.data.pagination.totalPages) break;
+    }
+    if (!all.length) throw new Error('Nothing to export for these filters.');
+    const tabLabel = tabs.find((t) => t.id === tab)?.label ?? tab;
+    const doctor = doctorId ? doctors.find((d) => d.id === doctorId) : null;
+    const subtitle = [
+      tabLabel,
+      doctor && drName(doctor.name),
+      onDate && fmtDate(onDate),
+      debounced && `Search "${debounced}"`,
+      `${all.length} appointment${all.length === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(' · ');
+    await exportTable({ title, subtitle, columns: EXPORT_COLUMNS, rows: all.map(exportRow), fileName: `${kind === 'follow_up' ? 'follow-up-appointments' : 'appointments'}-${tabLabel.toLowerCase()}-${fileDate()}` }, format);
+    toast.success(`Exported ${all.length} appointment${all.length === 1 ? '' : 's'}.`);
   };
-  const today = board?.today ?? new Date().toISOString().slice(0, 10);
-  const total = board?.pagination.total ?? 0;
-  const totalPages = board?.pagination.totalPages ?? 1;
-  const filtersActive = Boolean(debounced || doctorId || onDate);
 
-  const stats = useMemo(
-    () => [
-      { label: 'Today', value: board?.stats.today, icon: CalendarDays, onClick: () => setTab('today') },
-      { label: 'Upcoming', value: board?.stats.upcoming, icon: CalendarClock, onClick: () => setTab('upcoming') },
-      { label: 'Completed', value: board?.stats.completed, icon: CalendarCheck, onClick: () => setTab('past') },
-      { label: 'Cancelled', value: board?.stats.cancelled, icon: CalendarX, onClick: () => setTab('cancelled') },
-      { label: 'No-shows', value: board?.stats.noShow, icon: UserX, onClick: () => setTab('past') },
-      { label: 'Follow-ups', value: board?.stats.follow_up, icon: CalendarCheck, onClick: () => setTab('follow_up') },
-    ],
-    [board],
-  );
+  const emptyTitle = filtersActive
+    ? 'No appointments match these filters'
+    : kind === 'follow_up'
+      ? tab === 'today' ? 'No follow-up visits today' : 'No follow-up appointments here'
+      : tab === 'upcoming' ? 'No upcoming appointments' : 'Nothing here yet';
+  const emptyHint = filtersActive
+    ? 'Try a different search, doctor or date.'
+    : kind === 'follow_up'
+      ? tab === 'today' ? 'Switch to Upcoming or All to see other follow-ups.' : 'Follow-up visits booked after a consultation show here.'
+      : 'Share your booking link, or add an appointment for a walk-in patient.';
 
-  const actionsFor = (r: Row) => (
-    <div className="inline-flex items-center gap-0.5">
-      <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="View details" aria-label={`View ${r.patient.name || 'appointment'}`} onClick={() => setDetailId(r.id)}><Eye className="size-3.5" /></Button>
-      {canManage && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="Edit details" aria-label={`Edit ${r.patient.name || 'appointment'}`} onClick={() => setEditing(r)}><Pencil className="size-3.5" /></Button>}
-      {canManage && r.status === 'scheduled' ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="Status & reschedule" aria-label="Status and reschedule" disabled={busy === r.id} />}>
-            {busy === r.id ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarClock className="size-3.5" />}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onClick={() => setResched(r)}><CalendarClock className="size-4" /> Reschedule</DropdownMenuItem>
-            {r.canMessage && <DropdownMenuItem onClick={() => act(r, { action: 'remind' }, 'Reminder sent.').catch(() => {})}><Bell className="size-4" /> Send reminder</DropdownMenuItem>}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => act(r, { action: 'status', status: 'completed' }, 'Marked as completed.').catch(() => {})}><CheckCircle2 className="size-4" /> Mark completed</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setConfirm({ row: r, status: 'no_show' })}><UserX className="size-4" /> Mark no-show</DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ row: r, status: 'cancelled' })}><Ban className="size-4" /> Cancel appointment</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <span className="size-7" aria-hidden />
-      )}
-      {canDelete && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="Delete" aria-label={`Delete ${r.patient.name || 'appointment'}`} onClick={() => setDeleting([r])}><Trash2 className="size-3.5" /></Button>}
-    </div>
-  );  return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+  return (
+    <section id={anchorId} className="scroll-mt-4 space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Appointments</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Bookings from WhatsApp, your booking link and the front desk — updated live.</p>
+          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+          <p className="text-xs text-muted-foreground">{description}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setShowLink((v) => !v)} className="gap-1.5"><Link2 className="size-3.5" /> Booking link</Button>
-          <Button variant="outline" size="icon-sm" onClick={() => void load()} aria-label="Refresh" title="Refresh"><RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} /></Button>
-          {canManage && <Button size="sm" onClick={() => setCreating(true)} className="gap-1.5"><Plus className="size-3.5" /> New appointment</Button>}
-        </div>
-      </div>
-
-      {showLink && <BookingLinkCard />}
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-        {stats.map((s) => (
-          <button key={s.label} type="button" onClick={s.onClick} className="rounded-xl border border-border/70 bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40">
-            <div className="flex items-center justify-between">
-              <p className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{s.label}</p>
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><s.icon className="size-3.5" /></span>
-            </div>
-            <p className="mt-1 text-xl font-bold leading-tight tabular-nums">{s.value === undefined ? '—' : s.value.toLocaleString()}</p>
-          </button>
-        ))}
+        <ExportMenu onExport={runExport} disabled={loading && !board} />
       </div>
 
       {/* Tabs + toolbar */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl border border-border/70 bg-card p-1" role="tablist">
-          {TABS.map((t) => (
+        <div className="flex rounded-xl border border-border/70 bg-card p-1" role="tablist" aria-label={`${title} filter`}>
+          {tabs.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${tab === t.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}`}>
               {t.label}
             </button>
@@ -485,16 +477,19 @@ export default function AppointmentsPage() {
         </div>
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search patient, phone, ID…" className="h-8 pl-8 pr-8 text-[13px]" aria-label="Search appointments" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search patient, phone, ID…" className="h-8 pl-8 pr-8 text-[13px]" aria-label={`Search ${title.toLowerCase()}`} />
           {search && <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search"><X className="size-4" /></button>}
         </div>
         <select aria-label="Filter by doctor" className={selectCls} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
           <option value="">All doctors</option>
-          {board?.doctors.map((d) => <option key={d.id} value={d.id}>{drName(d.name)}</option>)}
+          {doctors.map((d) => <option key={d.id} value={d.id}>{drName(d.name)}</option>)}
         </select>
         <Input type="date" aria-label="Filter by date" value={onDate} onChange={(e) => setOnDate(e.target.value)} className="h-8 w-[150px] text-[13px]" />
+        <select aria-label="Sort" className={selectCls} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          {SORTS.map((s) => <option key={s.id || 'default'} value={s.id}>{s.label}</option>)}
+        </select>
         {filtersActive && <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setDoctorId(''); setOnDate(''); }} className="text-muted-foreground">Clear filters</Button>}
-        <p className="ml-auto text-[11px] text-muted-foreground">{total.toLocaleString()} {filtersActive ? 'matching' : 'appointments'}</p>
+        <p className="ml-auto text-[11px] text-muted-foreground">{total.toLocaleString()} {filtersActive ? 'matching' : kind === 'follow_up' ? 'follow-ups' : 'appointments'}</p>
       </div>
 
       {/* Bulk actions */}
@@ -503,7 +498,7 @@ export default function AppointmentsPage() {
           <span className="font-medium">{selected.size} selected</span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setSelected(new Set())}>Clear</Button>
-            {canDelete && <Button variant="destructive" size="sm" className="gap-1.5" onClick={() => setDeleting(rows.filter((r) => selected.has(r.id)))}><Trash2 className="size-3.5" /> Delete selected</Button>}
+            {canDelete && <Button variant="destructive" size="sm" className="gap-1.5" onClick={() => onDelete(rows.filter((r) => selected.has(r.id)))}><Trash2 className="size-3.5" /> Delete selected</Button>}
           </div>
         </div>
       )}
@@ -538,23 +533,24 @@ export default function AppointmentsPage() {
             </thead>
             <tbody className="divide-y divide-border/70">
               {loading && rows.length === 0 ? (
-                Array.from({ length: 6 }).map((_, i) => (
+                Array.from({ length: kind === 'follow_up' ? 3 : 6 }).map((_, i) => (
                   <tr key={i}><td colSpan={9} className="px-4 py-3"><div className="h-9 animate-pulse rounded-lg bg-muted/70" /></td></tr>
                 ))
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-16 text-center">
+                  <td colSpan={9} className={`px-4 text-center ${kind === 'follow_up' ? 'py-10' : 'py-16'}`}>
                     <CalendarDays className="mx-auto size-9 text-muted-foreground/60" />
-                    <p className="mt-3 text-sm font-medium">{filtersActive ? 'No appointments match these filters' : tab === 'upcoming' ? 'No upcoming appointments' : 'Nothing here yet'}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{filtersActive ? 'Try a different search, doctor or date.' : 'Share your booking link, or add an appointment for a walk-in patient.'}</p>
-                    {!filtersActive && canManage && <Button size="sm" className="mt-4 gap-1.5" onClick={() => setCreating(true)}><Plus className="size-3.5" /> New appointment</Button>}
+                    <p className="mt-3 text-sm font-medium">{emptyTitle}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{emptyHint}</p>
+                    {kind === 'follow_up' && tab === 'today' && !filtersActive && <Button size="sm" variant="outline" className="mt-4" onClick={() => setTab('all')}>Show all follow-ups</Button>}
+                    {!filtersActive && canManage && onCreate && <Button size="sm" className="mt-4 gap-1.5" onClick={onCreate}><Plus className="size-3.5" /> New appointment</Button>}
                   </td>
                 </tr>
               ) : (
                 rows.map((r) => {
                   const rel = relDay(r.date, today);
                   return (
-                    <tr key={r.id} onClick={() => setDetailId(r.id)} className={`group cursor-pointer transition-colors hover:bg-muted/50 ${selected.has(r.id) ? 'bg-primary/5' : ''} ${loading ? 'opacity-60' : ''}`}>
+                    <tr key={r.id} onClick={() => onOpen(r.id)} className={`group cursor-pointer transition-colors hover:bg-muted/50 ${selected.has(r.id) ? 'bg-primary/5' : ''} ${loading ? 'opacity-60' : ''}`}>
                       <td className="py-2 pl-4" onClick={(e) => e.stopPropagation()}>
                         <input type="checkbox" className="size-4 rx-check" aria-label={`Select ${r.patient.name || 'appointment'}`} checked={selected.has(r.id)} onChange={() => toggleOne(r.id)} />
                       </td>
@@ -589,7 +585,7 @@ export default function AppointmentsPage() {
                       <td className="px-3 py-2"><p className="line-clamp-2 text-[11px] text-foreground/80">{r.complaint || <span className="text-muted-foreground">—</span>}</p></td>
                       <td className="px-3 py-2"><SourceBadge source={r.source} consent={r.whatsappConsent} /></td>
                       <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
-                        {canManage ? <StatusDropdown row={r} busy={busy} onConfirm={(row, status) => setConfirm({ row, status })} onAct={act} /> : <StatusBadge status={r.status} />}
+                        {canManage ? <StatusDropdown row={r} busy={busy} onConfirm={onConfirm} onAct={onAct} /> : <StatusBadge status={r.status} />}
                       </td>
                       <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>{actionsFor(r)}</td>
                     </tr>
@@ -616,6 +612,197 @@ export default function AppointmentsPage() {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+// ── page ─────────────────────────────────────────────────────────────
+
+export default function AppointmentsPage() {
+  const { user, profile } = useAuth();
+  // Deleting appointments stays with the clinic admin (a doctor's login is refused by the API).
+  const { isStaff, can } = useAccess();
+  const canDelete = user?.role !== 'doctor' && !isStaff;
+  const canManage = can('appointments_manage');
+  const canInbox = can('inbox');
+  const tenantId = (profile as { tenant_id?: string; tenantId?: string } | null)?.tenant_id ?? (profile as { tenantId?: string } | null)?.tenantId;
+
+  // Stats, doctors and "today" come from the main table's response.
+  const [board, setBoard] = useState<Board | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const [showLink, setShowLink] = useState(false);
+
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ row: Row; status: Status } | null>(null);
+  const [resched, setResched] = useState<Row | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [deleting, setDeleting] = useState<Row[] | null>(null);
+
+  const loadDetail = useCallback(async (id: string) => {
+    try {
+      setDetail((await api<Detail>(`/api/healthcare/appointments/board/${id}`)).data);
+    } catch (e) {
+      toast.error((e as Error).message);
+      setDetailId(null);
+    }
+  }, []);
+  useEffect(() => {
+    setDetail(null);
+    if (detailId) void loadDetail(detailId);
+  }, [detailId, loadDetail]);
+
+  // Live updates: bookings, cancellations and reschedules from WhatsApp, the booking page or other staff.
+  useEffect(() => {
+    if (!tenantId) return;
+    const socket = getSocket();
+    const join = () => socket.emit('join-tenant', tenantId);
+    const refresh = () => {
+      reload();
+      if (detailId) void loadDetail(detailId);
+    };
+    const onNotification = (e: { type?: string }) => e?.type === 'booking' && refresh();
+    if (!socket.connected) socket.connect();
+    else join();
+    socket.on('connect', join);
+    socket.on('appointments:changed', refresh);
+    socket.on('notification', onNotification);
+    const poll = setInterval(refresh, 60_000);
+    return () => {
+      socket.off('connect', join);
+      socket.off('appointments:changed', refresh);
+      socket.off('notification', onNotification);
+      clearInterval(poll);
+    };
+  }, [tenantId, reload, loadDetail, detailId]);
+
+  const act = async (row: Row, body: Record<string, unknown>, success: string) => {
+    setBusy(row.id);
+    try {
+      const res = await api<{ messaged: boolean }>(`/api/healthcare/appointments/board/${row.id}`, { method: 'PATCH', json: body });
+      toast.success(`${success}${res.data.messaged ? ' Patient notified on WhatsApp.' : ''}`);
+      reload();
+      if (detailId === row.id) await loadDetail(row.id);
+    } catch (e) {
+      toast.error((e as Error).message);
+      throw e;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const deleteRows = async (list: Row[]) => {
+    const res = await api<{ deleted: string[]; blocked: Array<{ id: string; reason: string }> }>('/api/healthcare/appointments/board/bulk-delete', { method: 'POST', json: { ids: list.map((r) => r.id) } });
+    const { deleted, blocked } = res.data;
+    if (deleted.length) toast.success(`${deleted.length} appointment${deleted.length === 1 ? '' : 's'} deleted.`);
+    if (blocked.length) toast.error(`${blocked.length} could not be deleted: ${blocked[0].reason}`);
+    if (detailId && deleted.includes(detailId)) setDetailId(null);
+    reload();
+  };
+  const today = board?.today ?? new Date().toISOString().slice(0, 10);
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const stats = [
+    { label: 'Today', value: board?.stats.today, icon: CalendarDays, target: 'appointments-table' },
+    { label: 'Upcoming', value: board?.stats.upcoming, icon: CalendarClock, target: 'appointments-table' },
+    { label: 'Completed', value: board?.stats.completed, icon: CalendarCheck, target: 'appointments-table' },
+    { label: 'Cancelled', value: board?.stats.cancelled, icon: CalendarX, target: 'appointments-table' },
+    { label: 'No-shows', value: board?.stats.noShow, icon: UserX, target: 'appointments-table' },
+    { label: 'Follow-ups', value: board?.stats.follow_up, icon: CalendarCheck, target: 'follow-ups-table' },
+  ];
+
+  const actionsFor = (r: Row) => (
+    <div className="inline-flex items-center gap-0.5">
+      <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="View details" aria-label={`View ${r.patient.name || 'appointment'}`} onClick={() => setDetailId(r.id)}><Eye className="size-3.5" /></Button>
+      {canManage && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="Edit details" aria-label={`Edit ${r.patient.name || 'appointment'}`} onClick={() => setEditing(r)}><Pencil className="size-3.5" /></Button>}
+      {canManage && r.status === 'scheduled' ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary" title="Status & reschedule" aria-label="Status and reschedule" disabled={busy === r.id} />}>
+            {busy === r.id ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarClock className="size-3.5" />}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onClick={() => setResched(r)}><CalendarClock className="size-4" /> Reschedule</DropdownMenuItem>
+            {r.canMessage && <DropdownMenuItem onClick={() => act(r, { action: 'remind' }, 'Reminder sent.').catch(() => {})}><Bell className="size-4" /> Send reminder</DropdownMenuItem>}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => act(r, { action: 'status', status: 'completed' }, 'Marked as completed.').catch(() => {})}><CheckCircle2 className="size-4" /> Mark completed</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setConfirm({ row: r, status: 'no_show' })}><UserX className="size-4" /> Mark no-show</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ row: r, status: 'cancelled' })}><Ban className="size-4" /> Cancel appointment</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <span className="size-7" aria-hidden />
+      )}
+      {canDelete && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="Delete" aria-label={`Delete ${r.patient.name || 'appointment'}`} onClick={() => setDeleting([r])}><Trash2 className="size-3.5" /></Button>}
+    </div>
+  );
+
+  const shared = {
+    reloadKey,
+    canManage,
+    canDelete,
+    busy,
+    doctors: board?.doctors ?? [],
+    actionsFor,
+    onOpen: setDetailId,
+    onConfirm: (row: Row, status: Status) => setConfirm({ row, status }),
+    onAct: act,
+    onDelete: (list: Row[]) => setDeleting(list),
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Appointments</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">Bookings from WhatsApp, your booking link and the front desk — updated live.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowLink((v) => !v)} className="gap-1.5"><Link2 className="size-3.5" /> Booking link</Button>
+          <Button variant="outline" size="icon-sm" onClick={reload} aria-label="Refresh" title="Refresh"><RefreshCw className="size-3.5" /></Button>
+          {canManage && <Button size="sm" onClick={() => setCreating(true)} className="gap-1.5"><Plus className="size-3.5" /> New appointment</Button>}
+        </div>
+      </div>
+
+      {showLink && <BookingLinkCard />}
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        {stats.map((s) => (
+          <button key={s.label} type="button" onClick={() => scrollTo(s.target)} className="rounded-xl border border-border/70 bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40">
+            <div className="flex items-center justify-between">
+              <p className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{s.label}</p>
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><s.icon className="size-3.5" /></span>
+            </div>
+            <p className="mt-1 text-xl font-bold leading-tight tabular-nums">{s.value === undefined ? '—' : s.value.toLocaleString()}</p>
+          </button>
+        ))}
+      </div>
+
+      <AppointmentsTable
+        {...shared}
+        kind="regular"
+        anchorId="appointments-table"
+        title="Appointments"
+        description="Regular visits. Follow-up visits are listed separately below."
+        tabs={MAIN_TABS}
+        defaultTab="upcoming"
+        onCreate={canManage ? () => setCreating(true) : undefined}
+        onBoard={setBoard}
+      />
+
+      <AppointmentsTable
+        {...shared}
+        kind="follow_up"
+        anchorId="follow-ups-table"
+        title="Follow-up appointments"
+        description="Return visits booked after a consultation. Shows today's follow-ups by default; switch to All to see every one."
+        tabs={FOLLOW_UP_TABS}
+        defaultTab="today"
+      />
 
       {/* Detail panel */}
       {detailId && (
@@ -800,9 +987,9 @@ export default function AppointmentsPage() {
           setDeleting(null);
         }}
       />
-      {editing && <EditAppointmentModal row={editing} onClose={() => setEditing(null)} onDone={async () => { const id = editing.id; setEditing(null); await load(); if (detailId === id) await loadDetail(id); }} />}
-      {resched && board && <RescheduleModal row={resched} doctors={board.doctors} today={today} onClose={() => setResched(null)} onDone={async () => { setResched(null); await load(); if (detailId) await loadDetail(detailId); }} />}
-      {creating && board && <NewAppointmentModal doctors={board.doctors} today={today} onClose={() => setCreating(false)} onDone={async (id) => { setCreating(false); await load(); setDetailId(id); }} />}
+      {editing && <EditAppointmentModal row={editing} onClose={() => setEditing(null)} onDone={async () => { const id = editing.id; setEditing(null); reload(); if (detailId === id) await loadDetail(id); }} />}
+      {resched && board && <RescheduleModal row={resched} doctors={board.doctors} today={today} onClose={() => setResched(null)} onDone={async () => { setResched(null); reload(); if (detailId) await loadDetail(detailId); }} />}
+      {creating && board && <NewAppointmentModal doctors={board.doctors} today={today} onClose={() => setCreating(false)} onDone={async (id) => { setCreating(false); reload(); setDetailId(id); }} />}
     </div>
   );
 }

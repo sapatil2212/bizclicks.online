@@ -27,6 +27,7 @@ export const DOCTOR_PAGES = [
   '/healthcare/consultations',
   '/healthcare/live-queue',
   '/healthcare/patients',
+  '/healthcare/medicines',
   '/healthcare/prescription-settings',
   '/settings',
 ] as const;
@@ -102,6 +103,10 @@ export const DOCTOR_API_RULES: readonly ApiRule[] = [
   api(`healthcare/prescriptions/${ID}/pdf`, 'GET'),
   api(`healthcare/prescriptions/${ID}/send`, 'POST'),
   api('healthcare/medicines', 'GET', 'POST'),
+  // The clinic's medicines list (the AI prescription draft suggests only from it).
+  api('healthcare/medicines/library', 'GET'),
+  api(`healthcare/medicines/${ID}`, 'PATCH', 'DELETE'),
+  api('healthcare/medicines/bulk-delete', 'POST'),
   api('healthcare/prescription-templates', 'GET', 'POST'),
   api(`healthcare/prescription-templates/${ID}`, 'DELETE'),
 

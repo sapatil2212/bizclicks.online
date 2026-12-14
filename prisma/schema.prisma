@@ -1509,6 +1509,9 @@ model PatientProfile {
   emergencyName   String?   @db.VarChar(120)
   emergencyPhone  String?   @db.VarChar(32)
   notes           String?   @db.Text
+  /// Status set by hand on the patients list: active | inactive.
+  /// Null = automatic (active when seen or booked in the last 6 months).
+  status          String?   @db.VarChar(20)
   phoneVerified   Boolean   @default(false)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -1681,19 +1684,34 @@ model PrescriptionSettings {
   updatedAt      DateTime @updatedAt
 }
 
+/// The clinic's medicines list. Doctors and admins add the medicines they
+/// stock (often from fixed vendors) and link each to the diagnoses or
+/// conditions it is used for; the AI prescription draft suggests only
+/// medicines from this list whose conditions match. Rows with source
+/// "prescribed" are remembered automatically from finalized prescriptions.
 model MedicineCatalog {
-  id           String   @id @default(uuid())
-  tenantId     String
-  name         String   @db.VarChar(160)
-  genericName  String?  @db.VarChar(160)
-  brandName    String?  @db.VarChar(160)
-  strength     String?  @db.VarChar(60)
-  form         String?  @db.VarChar(40)
-  manufacturer String?  @db.VarChar(160)
-  units        String?  @db.VarChar(60)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id               String   @id @default(uuid())
+  tenantId         String
+  name             String   @db.VarChar(160)
+  genericName      String?  @db.VarChar(160)
+  brandName        String?  @db.VarChar(160)
+  strength         String?  @db.VarChar(60)
+  form             String?  @db.VarChar(40)
+  manufacturer     String?  @db.VarChar(160)
+  vendor           String?  @db.VarChar(160)
+  units            String?  @db.VarChar(60)
+  /// Diagnoses / conditions this medicine is used for: string[].
+  conditions       Json?
+  /// Usual dose, frequency and duration the doctor wants suggested.
+  defaultDosage    String?  @db.VarChar(60)
+  defaultFrequency String?  @db.VarChar(60)
+  defaultDuration  String?  @db.VarChar(60)
+  notes            String?  @db.Text
+  source           String   @default("manual") @db.VarChar(20) // manual | prescribed
+  createdBy        String?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@index([tenantId, name])
 }

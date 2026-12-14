@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   ArrowRight, ArrowUpDown, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Copy, ExternalLink, HelpCircle, Keyboard, Link2,
-  Loader2, Megaphone, MessageCircle, MonitorPlay, MoreHorizontal, RefreshCw, RotateCcw, Search, Stethoscope, Timer, UserX, Users, Wifi, WifiOff, X,
+  Loader2, Megaphone, MonitorPlay, MoreHorizontal, RefreshCw, RotateCcw, Search, Stethoscope, Timer, UserX, Users, Wifi, WifiOff, X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,7 @@ import { useAccess, useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { useCallInGuard } from '@/components/live-queue/call-in-guard';
 import { MoveTokenDialog } from '@/components/live-queue/move-token-dialog';
+import { WhatsAppLogo } from '@/components/icons/whatsapp-logo';
 
 interface LiveQueueData {
   clinic: { name: string };
@@ -426,7 +427,7 @@ export default function LiveQueuePage() {
             title="Send the patient a WhatsApp message when they are called in, marked done or missed (only patients who agreed to messages)"
           >
             <Switch checked={notify} onCheckedChange={setNotify} aria-label="Message patients on WhatsApp" />
-            <MessageCircle className={cn('size-3.5', notify ? 'text-emerald-600' : 'text-muted-foreground')} />
+            <WhatsAppLogo className={cn('size-3.5', !notify && 'text-muted-foreground opacity-70')} mono={!notify} />
             {notify ? 'WhatsApp updates on' : 'WhatsApp updates off'}
           </label>
           <div className="flex">
@@ -497,14 +498,14 @@ export default function LiveQueuePage() {
                     onClick={() => chooseDoctor(d.id)}
                     className={cn(
                       'relative flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors',
-                      on ? 'text-primary-foreground' : 'hover:bg-muted',
+                      on ? 'text-[#fff]' : 'hover:bg-muted',
                     )}
                   >
                     {on && <motion.span layoutId="lq-doctor" className="absolute inset-0 rounded-xl bg-primary" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                    <span className={cn('relative flex size-7 items-center justify-center rounded-full text-[11px] font-bold', on ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground')}>{initials(d.name) || 'D'}</span>
+                    <span className={cn('relative flex size-7 items-center justify-center rounded-full text-[11px] font-bold', on ? 'bg-[#fff]/20 text-[#fff]' : 'bg-muted text-muted-foreground')}>{initials(d.name) || 'D'}</span>
                     <span className="relative min-w-0">
-                      <span className="block max-w-44 truncate text-sm font-medium leading-tight">{d.name}</span>
-                      {d.specialization && <span className={cn('block max-w-44 truncate text-[10px] leading-tight', on ? 'text-primary-foreground/75' : 'text-muted-foreground')}>{d.specialization}</span>}
+                      <span className={cn('block max-w-44 truncate text-sm font-medium leading-tight', on && 'text-[#fff]')}>{d.name}</span>
+                      {d.specialization && <span className={cn('block max-w-44 truncate text-[10px] leading-tight', on ? 'text-[#fff]' : 'text-muted-foreground')}>{d.specialization}</span>}
                     </span>
                   </button>
                 );
@@ -927,7 +928,7 @@ export default function LiveQueuePage() {
                                 main ? 'border-primary/40 bg-primary/5 hover:bg-primary/10' : a === 'no_show' ? 'border-border hover:border-amber-500/50 hover:bg-amber-500/5' : 'border-border hover:bg-muted/60',
                               )}
                             >
-                              <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', main ? 'bg-primary text-primary-foreground' : a === 'no_show' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400' : 'bg-muted')}>
+                              <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', main ? 'bg-primary text-[#fff]' : a === 'no_show' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400' : 'bg-muted')}>
                                 {busy === selected.appointment!.id ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />}
                               </span>
                               <span className="min-w-0">
@@ -943,7 +944,7 @@ export default function LiveQueuePage() {
                     )}
                     {!isToday && state === 'waiting' && <p className="mt-2 text-xs text-muted-foreground">Calling in works on the day of the appointment.</p>}
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <MessageCircle className="size-3.5" />
+                      <WhatsAppLogo className="size-3.5 shrink-0" />
                       {notify ? 'The patient gets a WhatsApp message for each change (if they agreed to messages).' : 'WhatsApp updates are off. The patient won’t be messaged.'}
                     </p>
                   </div>
