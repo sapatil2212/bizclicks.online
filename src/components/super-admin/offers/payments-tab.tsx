@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { AlertTriangle, CheckCircle2, CreditCard, Download, Eye, IndianRupee, Percent, Plug, Search, X } from "lucide-react";
+import { CreditCard, Download, Eye, IndianRupee, Percent, Search, X } from "lucide-react";
 
 import { ExportMenu } from "@/components/export/export-menu";
 import { Input } from "@/components/ui/input";
@@ -88,7 +87,6 @@ export function PaymentsTab() {
     return q;
   }, [filters, page]);
   const { data, error, loading } = useAdminApi<Payments>(`/api/super-admin/payments?${query}`);
-  const rz = data?.razorpay;
 
   const onExport = async (format: ExportFormat) => {
     const rows = await fetchAll(filters);
@@ -134,31 +132,6 @@ export function PaymentsTab() {
 
   return (
     <div className="space-y-4">
-      {/* Razorpay setup (keys and webhook are managed in Integrations) */}
-      {rz && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${rz.configured && rz.webhookSecretSet ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5"}`}>
-          <div className="flex items-start gap-2.5">
-            {rz.configured && rz.webhookSecretSet ? <CheckCircle2 className="mt-0.5 size-4 text-emerald-600 dark:text-emerald-400" /> : <AlertTriangle className="mt-0.5 size-4 text-amber-600 dark:text-amber-400" />}
-            <div>
-              <p className="text-sm font-semibold">
-                Razorpay {rz.configured ? `connected · ${rz.mode === "live" ? "Live" : "Test mode"} · keys from ${rz.source === "dashboard" ? "dashboard" : ".env"}` : "not connected"}
-                {rz.configured && !rz.webhookSecretSet && " · webhook secret missing"}
-              </p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
-                {!rz.configured
-                  ? "Signups and renewals cannot be paid until Razorpay keys are added."
-                  : !rz.webhookSecretSet
-                    ? "Payments work, but add a webhook secret so payments are confirmed even if the customer closes the page."
-                    : `Signups and renewals pay online and activate automatically. Last webhook: ${rz.lastWebhook ? fmtDateTime(rz.lastWebhook.at) : "none yet"}.`}
-              </p>
-            </div>
-          </div>
-          <Link href="/super-admin/integrations" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/70 bg-card px-3 text-[12px] font-medium hover:bg-accent">
-            <Plug className="size-3.5" /> {rz.configured && rz.webhookSecretSet ? "Manage keys & webhook" : "Set up Razorpay"}
-          </Link>
-        </div>
-      )}
-
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
         <StatCard label="Successful payments" value={data?.totals.paid ?? "—"} icon={CreditCard} />
         <StatCard label="Revenue collected" value={data ? formatPaise(data.totals.revenuePaise) : "—"} icon={IndianRupee} />

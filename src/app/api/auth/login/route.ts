@@ -56,6 +56,13 @@ export async function POST(req: NextRequest) {
         )
       }
 
+      // Signed up and verified the email, but the first payment was never completed.
+      if (user.isEmailVerified && !user.subscriptionExpiresAt) {
+        return NextResponse.json(
+          { error: 'payment_pending', message: 'Complete your payment to activate your account.', plan: user.selectedPlan ?? null, name: user.profile?.fullName ?? null },
+          { status: 402 }
+        )
+      }
       if (!user.isEmailVerified) {
         return NextResponse.json(
           { error: 'email_unverified', message: 'Please verify your email address first.' },

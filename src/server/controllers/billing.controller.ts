@@ -6,6 +6,7 @@
  *   POST /api/billing/checkout                start payment for a new account
  *   POST /api/billing/renewal                 renew while signed in (Subscription page)
  *   POST /api/billing/renewal/login           renew an expired account (email + password)
+ *   POST /api/billing/checkout/login          first payment for a signup that left before paying (email + password)
  *   POST /api/billing/razorpay/verify         Razorpay Checkout success callback
  *   GET  /api/billing/razorpay/status         poll an order while the webhook catches up
  *   POST /api/billing/razorpay/webhook        Razorpay → server (signature checked)
@@ -43,6 +44,7 @@ import {
   renewalSchema,
   startCheckout,
   startRenewal,
+  startFirstPaymentWithLogin,
   startRenewalWithLogin,
   verifySchema,
 } from '../services/billing.service';
@@ -101,6 +103,15 @@ export const billingController = {
       // Another account's payment id answers 404, same as an unknown one.
       return pdfResponse(request, await paymentReceiptPdf(id, { ownerUserId: ctx!.userId }));
     },
+  }),
+  firstPaymentLogin: createHandler({
+    operation: 'billing.checkout.login',
+    auth: 'public',
+    body: renewalLoginSchema,
+    response: loose,
+    // Checks a password, so limit per IP like the login route.
+    rateLimit: { limit: 8, windowMs: 60_000, key: ({ request }) => `checkout-login:${request.headers.get('x-forwarded-for') ?? 'anon'}` },
+    handle: ({ body }) => startFirstPaymentWithLogin(body),
   }),
   verify: createHandler({ operation: 'billing.razorpay.verify', auth: 'public', body: verifySchema, response: loose, rateLimit: { limit: 20, windowMs: 60_000 }, handle: ({ body }) => confirmFromCheckout(body) }),
   status: createHandler({

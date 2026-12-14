@@ -20,6 +20,7 @@ export async function GET() {
 
   try {
     const users = await prisma.user.findMany({
+      where: { role: 'tenant_admin' },
       include: {
         profile: true,
         whatsappConfigs: { select: { status: true, phoneNumberId: true } },

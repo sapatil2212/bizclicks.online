@@ -269,6 +269,25 @@ export async function startRenewalWithLogin(body: z.infer<typeof renewalLoginSch
   return renew(user, body);
 }
 
+// ── 2c. first payment from the login page ────────────────────────────
+
+/**
+ * A signup that verified its email but never completed the first payment
+ * (closed the payment window, left the page). Its account cannot sign in, so
+ * the order is created with the email + password typed on the login form.
+ */
+export function needsFirstPayment(user: Pick<RenewUser, 'isVerified' | 'isEmailVerified' | 'subscriptionExpiresAt'>): boolean {
+  return user.isEmailVerified && !user.isVerified && !user.subscriptionExpiresAt;
+}
+
+export async function startFirstPaymentWithLogin(body: z.infer<typeof renewalLoginSchema>) {
+  const user = await systemDb.user.findUnique({ where: { email: body.email }, select: RENEW_SELECT });
+  if (!user || !(await verifyPassword(body.password, user.passwordHash))) throw new UnauthenticatedError('Incorrect email or password.');
+  if (!needsFirstPayment(user)) throw new ForbiddenError('This account has no pending payment. Log in, or contact support.');
+  const plan = body.plan || (planById(user.selectedPlan)?.selfServe ? user.selectedPlan! : '');
+  return createOrder(user, { plan: planById(plan)?.id ?? 'starter', promoCode: body.promoCode || undefined, kind: 'signup' });
+}
+
 // ── 3. confirmation ──────────────────────────────────────────────────
 
 /** Marks the payment paid once, redeems its promo and activates the account. */
@@ -292,7 +311,7 @@ export async function confirmPayment(input: { orderId: string; paymentId: string
     await systemDb.promoRedemption.update({ where: { id: redemption.id }, data: { status: 'redeemed', redeemedAt: new Date() } });
     await systemDb.promoCode.update({ where: { id: redemption.promoCodeId }, data: { timesRedeemed: { increment: 1 } } });
   }
-  if (payment.userId) await activateAccount(payment.userId, { plan: payment.plan, reason: 'payment' });
+  if (payment.userId) await activateAccount(payment.userId, { plan: payment.plan, reason: 'payment', paymentId: payment.id });
   log.info('payment confirmed', { orderId: input.orderId, via: input.via, amount: payment.amountPaise });
   return { activated: true, alreadyPaid: false, payment };
 }

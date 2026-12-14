@@ -1,12 +1,9 @@
 /**
- * Payment invoices: one PDF per BillingPayment, issued by SAP DigiTech
- * Solutions (the company that owns and operates ChatNexGen). Super admin can
- * open any of them; a tenant only their own (`ownerUserId`).
+ * Payment invoices: one PDF per BillingPayment. Super admin can open any of
+ * them; a tenant only their own (`ownerUserId`).
  *
- * Company contact details come from Super Admin → CMS settings
- * (footer_details.companyName, contact_info.*), with the same defaults the
- * CMS uses. The receipt number is derived from the payment, so the same
- * payment always gets the same number and no extra column is needed.
+ * The receipt number is derived from the payment, so the same payment always
+ * gets the same number and no extra column is needed.
  */
 
 import { readFile } from 'node:fs/promises';
@@ -19,9 +16,9 @@ import { renderPaymentReceiptPdf, type ReceiptSnapshot } from './payment-receipt
 
 const log = getLogger('payment-receipt');
 
-export const ISSUER_NAME = 'SAP DigiTech Solutions';
+export const ISSUER_NAME = 'ChatNexGen';
 export const PRODUCT_NAME = 'ChatNexGen';
-const DEFAULT_CONTACT = { supportEmail: 'chatnexgen@gmail.com', phone: '', address: 'Pune, Maharashtra, India' };
+const DEFAULT_CONTACT = { supportEmail: 'chatnexgen@gmail.com', phone: '+91 7745868073', address: '' };
 
 /** CNX-20261214-1A2B3C4D: IST date of payment (or start) + first 8 of the payment id. */
 export function receiptNumber(p: { id: string; paidAt: Date | null; createdAt: Date }): string {
@@ -33,20 +30,17 @@ export function receiptNumber(p: { id: string; paidAt: Date | null; createdAt: D
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 async function issuer(): Promise<ReceiptSnapshot['issuer']> {
-  const rows = await systemDb.cmsSetting.findMany({ where: { key: { in: ['footer_details', 'contact_info'] } } }).catch((e: unknown) => {
+  const rows = await systemDb.cmsSetting.findMany({ where: { key: { in: ['contact_info'] } } }).catch((e: unknown) => {
     log.warn('could not read company settings, using defaults', { err: e });
     return [];
   });
-  const footer = (rows.find((r) => r.key === 'footer_details')?.value ?? {}) as Record<string, unknown>;
   const contact = (rows.find((r) => r.key === 'contact_info')?.value ?? {}) as Record<string, unknown>;
-  const companyName = str(footer.companyName);
   return {
-    // The receipt always names SAP DigiTech Solutions as the issuer.
-    name: companyName && /sap\s*digitech/i.test(companyName) ? companyName : ISSUER_NAME,
+    name: PRODUCT_NAME,
     product: PRODUCT_NAME,
-    address: str(contact.address) ?? DEFAULT_CONTACT.address,
+    address: null,
     email: str(contact.supportEmail) ?? DEFAULT_CONTACT.supportEmail,
-    phone: str(contact.phone),
+    phone: str(contact.phone) ?? DEFAULT_CONTACT.phone,
     website: (publicSiteUrl() || 'https://chatnexgen.online').replace(/^https?:\/\//, ''),
   };
 }

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
-import { verifyAccessToken, rotateRefreshToken } from '@/lib/auth'
+import { clearAuthCookies, verifyAccessToken, rotateRefreshToken } from '@/lib/auth'
+import { accountAccessOf } from '@/lib/auth/account-access'
 import { isStaffRole, normalizeFeatures } from '@/lib/auth/staff-access'
 
 export async function GET(req: NextRequest) {
@@ -33,6 +34,12 @@ export async function GET(req: NextRequest) {
     })
 
     if (!user) {
+      return NextResponse.json({ user: null, profile: null })
+    }
+
+    // Unpaid, suspended or expired accounts are not signed in, whatever cookie they hold.
+    if (accountAccessOf(user) !== 'ok') {
+      await clearAuthCookies()
       return NextResponse.json({ user: null, profile: null })
     }
 

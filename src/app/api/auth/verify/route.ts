@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { sendSystemEmail } from '@/lib/email/smtp'
-import { emailLayout, emailHeading, emailSubtitle, emailDetails, emailButton, emailText } from '@/lib/email/template'
 import { sendPlatformWelcome } from '@/server/services/platform-whatsapp.service'
 
 export async function POST(req: NextRequest) {
@@ -56,45 +54,6 @@ export async function POST(req: NextRequest) {
 
     // Welcome message from ChatNexGen's own WhatsApp number (Super Admin → Integrations), when set to "on registration".
     void sendPlatformWelcome(user.id, 'registered')
-
-    // Notify Super Admin via Email
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
-    const superAdminEmail = process.env.SUPER_ADMIN_USERNAME || 'test@gmail.com'
-    const approveUrl = `${siteUrl}/api/super-admin/approve?userId=${user.id}`
-
-    const htmlContent = emailLayout({
-      title: "New user awaiting approval",
-      preview: `${user.profile?.fullName || user.email} is awaiting approval`,
-      center: false,
-      contentHtml:
-        emailHeading("New user awaiting approval") +
-        emailSubtitle("A new tenant registered, completed OTP verification, and needs a payment review.") +
-        emailDetails([
-          { label: "Name", value: user.profile?.fullName || "N/A" },
-          { label: "Email", value: user.email },
-          { label: "Phone", value: (user.profile as any)?.phoneNumber || "N/A" },
-          { label: "Selected plan", value: (user.selectedPlan || "starter").toUpperCase(), highlight: true },
-          { label: "Business", value: user.profile?.businessName || "N/A" },
-        ]) +
-        emailButton(approveUrl, "Approve access & activate") +
-        emailText(
-          'You can also approve this user from the "New Users" menu in the Super Admin dashboard.',
-          { size: 11 }
-        ),
-    });
-
-    sendSystemEmail({
-      to: superAdminEmail,
-      subject: `🔔 New User Awaiting Approval: ${user.profile?.fullName || user.email}`,
-      text: `A new user has registered and is awaiting approval: ${user.email}. Selected plan: ${user.selectedPlan || 'starter'}. Approve here: ${approveUrl}`,
-      html: htmlContent,
-    })
-      .then(() => {
-        console.log(`[SMTP] Registration approval notification sent to admin for ${email}`);
-      })
-      .catch((mailErr: any) => {
-        console.error('[verify] Error sending notification email to admin:', mailErr.message || mailErr);
-      });
 
     return NextResponse.json({
       success: true,

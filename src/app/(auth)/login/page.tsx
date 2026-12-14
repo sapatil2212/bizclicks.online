@@ -91,9 +91,10 @@ function LoginPageInner() {
       if (!isJson) throw new Error(res.status === 404 ? "Sign-in is unavailable right now. Refresh the page and try again." : `Sign-in failed (${res.status}). Please try again.`);
 
       if (!res.ok) {
-        if (data.error === "subscription_expired") {
-          setExpired({ email: email.trim(), name: data.name ?? null, plan: data.plan ?? null });
-          setError("Your subscription has ended. Renew to continue using ChatNexGen.");
+        if (data.error === "subscription_expired" || data.error === "payment_pending") {
+          const first = data.error === "payment_pending";
+          setExpired({ email: email.trim(), name: data.name ?? null, plan: data.plan ?? null, kind: first ? "first" : "renewal" });
+          setError(first ? "Your account is not active yet. Complete your payment to open your workspace." : "Your subscription has ended. Renew to continue using ChatNexGen.");
         } else {
           const text = ERROR_TEXT[data.error as string] || data.message || data.error || "Incorrect email or password.";
           const field = (data.field as "email" | "password" | undefined) ?? FIELD_OF[data.error as string];
@@ -130,16 +131,26 @@ function LoginPageInner() {
 
         <form onSubmit={handleLogin} className="flex flex-col gap-3.5" noValidate>
           {isVerified && <AuthNotice tone="success">Email verified. You can log in once your account is approved.</AuthNotice>}
-          {renewed && <AuthNotice tone="success">Payment received. Your subscription is active again{loading ? ", signing you in…" : ". Log in to continue."}</AuthNotice>}
+          {renewed && <AuthNotice tone="success">Payment received. Your account is active{loading ? ", signing you in…" : ". Log in to continue."}</AuthNotice>}
           {errorParam && (
-            <AuthNotice tone="error">{errorParam === "invalid-verification-token" ? "This verification link is invalid or has expired." : "Email verification failed."}</AuthNotice>
+            <AuthNotice tone="error">
+              {errorParam === "payment_required"
+                ? "Your account is not active yet. The dashboard opens only after your payment is completed. Log in to complete your payment."
+                : errorParam === "subscription_expired"
+                  ? "Your subscription has ended. Log in to renew it."
+                  : errorParam === "signed_out"
+                    ? "You were signed out. Please log in again."
+                    : errorParam === "invalid-verification-token"
+                      ? "This verification link is invalid or has expired."
+                      : "Email verification failed."}
+            </AuthNotice>
           )}
           {error && (
             <AuthNotice tone="error">
               {error}
               {expired && (
                 <button type="button" onClick={() => setShowRenewal(true)} className="mt-2 flex h-8 w-full items-center justify-center gap-1.5 rounded-md bg-emerald-600 text-[12px] font-semibold !text-white hover:bg-emerald-700">
-                  <CreditCard className="size-3.5" /> Renew subscription
+                  <CreditCard className="size-3.5" /> {expired.kind === "first" ? "Complete payment" : "Renew subscription"}
                 </button>
               )}
             </AuthNotice>

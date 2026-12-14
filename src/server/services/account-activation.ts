@@ -1,7 +1,7 @@
 /**
  * Turns on a paid account: marks the user verified, starts or extends the
  * subscription by one month, activates the tenant on its plan, marks any
- * promo use as redeemed and sends the welcome email.
+ * promo use as redeemed and sends the welcome email with invoice PDF attached.
  *
  * Shared by manual approval (super admin), Razorpay checkout and the Razorpay
  * webhook. Safe to call twice for the same payment: callers only activate once
@@ -12,10 +12,14 @@ import { sendSystemEmail } from '@/lib/email/smtp';
 import { emailButton, emailDivider, emailHeading, emailLayout, emailSubtitle, emailText, emailTokens } from '@/lib/email/template';
 import { getLogger, systemDb } from '../kernel';
 import { sendPlatformWelcome } from './platform-whatsapp.service';
+import { paymentReceiptPdf } from './payment-receipt.service';
 
 const log = getLogger('account-activation');
 
-export async function activateAccount(userId: string, opts: { plan?: string | null; reason: 'manual' | 'payment' | 'free' }) {
+export async function activateAccount(
+  userId: string,
+  opts: { plan?: string | null; reason: 'manual' | 'payment' | 'free'; paymentId?: string | null },
+) {
   const user = await systemDb.user.findUnique({ where: { id: userId }, include: { profile: true, tenantsOwned: { select: { id: true } } } });
   if (!user) throw new Error('User not found.');
 
@@ -37,8 +41,9 @@ export async function activateAccount(userId: string, opts: { plan?: string | nu
     if (done.count) await systemDb.promoCode.update({ where: { id: r.promoCodeId }, data: { timesRedeemed: { increment: 1 } } });
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const dashboardUrl = `${siteUrl}/dashboard`;
+  const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://chatnexgen.online';
+  const siteUrl = rawSiteUrl.replace(/\/$/, ''); // strip trailing slash
+  const loginUrl = `${siteUrl}/login`;
   const fullName = user.profile?.fullName || 'Valued Partner';
   const until = subscriptionExpiresAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const intro =
@@ -50,10 +55,29 @@ export async function activateAccount(userId: string, opts: { plan?: string | nu
           ? 'We received your payment and your 1-month subscription has started.'
           : 'We received your payment and your subscription has been extended by one month.';
 
+  // Try to generate invoice PDF to attach to the email.
+  let pdfAttachment: { filename: string; content: Buffer; contentType: string } | undefined;
+  const billingPaymentId = opts.paymentId ?? (
+    // Fall back to the most recent paid payment for this user if no ID was passed.
+    (await systemDb.billingPayment.findFirst({
+      where: { userId, status: 'paid' },
+      orderBy: { paidAt: 'desc' },
+      select: { id: true },
+    }))?.id ?? null
+  );
+  if (billingPaymentId) {
+    try {
+      const { bytes, fileName } = await paymentReceiptPdf(billingPaymentId);
+      pdfAttachment = { filename: fileName, content: Buffer.from(bytes), contentType: 'application/pdf' };
+    } catch (e) {
+      log.warn('could not generate invoice PDF for activation email', { userId, paymentId: billingPaymentId, err: e });
+    }
+  }
+
   sendSystemEmail({
     to: user.email,
     subject: firstActivation ? '🎉 Your ChatNexGen workspace is active' : '✅ ChatNexGen subscription renewed',
-    text: `Hi ${fullName}, ${intro} Active until ${until}. Log in: ${dashboardUrl}`,
+    text: `Hi ${fullName}, ${intro} Active until ${until}. Log in: ${loginUrl}`,
     html: emailLayout({
       title: firstActivation ? 'Your ChatNexGen account is active' : 'Your ChatNexGen subscription is renewed',
       preview: `Active until ${until}.`,
@@ -63,8 +87,10 @@ export async function activateAccount(userId: string, opts: { plan?: string | nu
         emailDivider() +
         emailText(`${intro} Your workspace is ready to use.`) +
         emailText(`Subscription active until <strong>${until}</strong>.`, { size: 12, color: emailTokens.muted }) +
-        emailButton(dashboardUrl, 'Log in to dashboard'),
+        (pdfAttachment ? emailText('Your invoice is attached to this email.', { size: 12, color: emailTokens.muted }) : '') +
+        emailButton(loginUrl, 'Log in to dashboard'),
     }),
+    attachments: pdfAttachment ? [pdfAttachment] : undefined,
   }).catch((e: unknown) => log.warn('activation email failed', { userId, err: e }));
 
   // Welcome message from ChatNexGen's own WhatsApp number, when set to "on activation".

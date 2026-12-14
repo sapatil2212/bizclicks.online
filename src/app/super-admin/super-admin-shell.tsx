@@ -3,14 +3,13 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { BarChart2, CreditCard, FileText, Gift, Loader2, LogOut, Menu, Plug, Settings, ShieldCheck, Stethoscope, UserPlus, Users, X } from "lucide-react";
+import { BarChart2, CreditCard, FileText, Gift, Loader2, LogOut, Menu, Plug, Settings, ShieldCheck, Stethoscope, Users, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const NAV = [
   { href: "/super-admin", label: "Overview", icon: BarChart2, title: "Overview" },
-  { href: "/super-admin/new-users", label: "New users", icon: UserPlus, title: "New users" },
   { href: "/super-admin/users", label: "Users & tenants", icon: Users, title: "Users & tenants" },
   { href: "/super-admin/doctors", label: "Doctors", icon: Stethoscope, title: "Doctors" },
   { href: "/super-admin/payments", label: "Payments", icon: CreditCard, title: "Payments" },
@@ -21,32 +20,7 @@ const NAV = [
 ];
 const isActive = (href: string, pathname: string) => (href === "/super-admin" ? pathname === href : pathname.startsWith(href));
 
-/** Approval queue size for the sidebar badge (email verified, not yet approved). */
-function usePendingCount() {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/super-admin/users", { cache: "no-store" });
-        if (!res.ok || !live) return;
-        const data = (await res.json()) as { users?: Array<{ isEmailVerified?: boolean; isVerified?: boolean }> };
-        setCount((data.users ?? []).filter((u) => u.isEmailVerified && !u.isVerified).length);
-      } catch {
-        /* badge is best-effort */
-      }
-    };
-    void load();
-    const t = setInterval(load, 30_000);
-    return () => {
-      live = false;
-      clearInterval(t);
-    };
-  }, []);
-  return count;
-}
-
-function Sidebar({ open, onClose, pending, onSignOut }: { open: boolean; onClose: () => void; pending: number; onSignOut: () => void }) {
+function Sidebar({ open, onClose, onSignOut }: { open: boolean; onClose: () => void; onSignOut: () => void }) {
   const pathname = usePathname();
   return (
     <>
@@ -83,7 +57,6 @@ function Sidebar({ open, onClose, pending, onSignOut }: { open: boolean; onClose
           <ul className="flex flex-col gap-0.5">
             {NAV.map((item) => {
               const active = isActive(item.href, pathname);
-              const badge = item.href === "/super-admin/new-users" && pending > 0 ? pending : 0;
               return (
                 <li key={item.href}>
                   <Link
@@ -97,7 +70,6 @@ function Sidebar({ open, onClose, pending, onSignOut }: { open: boolean; onClose
                   >
                     <item.icon className="size-4 shrink-0" />
                     <span className="flex-1 truncate">{item.label}</span>
-                    {badge > 0 && <span className="min-w-[18px] rounded-full bg-destructive px-1.5 text-center text-[10px] font-semibold leading-[18px] text-white" aria-label={`${badge} waiting for approval`}>{badge}</span>}
                   </Link>
                 </li>
               );
@@ -178,7 +150,6 @@ function ShellFrame({ children, admin, sidebarOpen, setSidebarOpen, onSignOut, p
   pathname: string;
   router: ReturnType<typeof useRouter>;
 }) {
-  const pending = usePendingCount();
   const title = NAV.find((n) => isActive(n.href, pathname))?.title ?? "Admin";
   const initial = admin?.charAt(0).toUpperCase() ?? "A";
 
@@ -189,7 +160,7 @@ function ShellFrame({ children, admin, sidebarOpen, setSidebarOpen, onSignOut, p
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} pending={pending} onSignOut={onSignOut} />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onSignOut={onSignOut} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-2">

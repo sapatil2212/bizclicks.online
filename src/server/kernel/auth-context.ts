@@ -15,7 +15,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 
 import { rotateRefreshToken, verifyAccessToken, verifySuperAdminToken } from '@/lib/auth';
-import { getSessionState, isSessionUsable, touchSession } from '@/lib/auth-sessions';
+import { getSessionState, isSessionUsable, revokeAllSessionsForUser, touchSession } from '@/lib/auth-sessions';
+import { accountAccess } from '@/lib/auth/account-access';
 import { isDoctorRole } from '@/lib/auth/doctor-access';
 import { isStaffRole, normalizeFeatures, type StaffFeature } from '@/lib/auth/staff-access';
 
@@ -105,6 +106,18 @@ export async function resolvePrincipal(): Promise<PrincipalContext | null> {
   if (!payload && refreshToken) {
     const rotation = await rotateRefreshToken(refreshToken);
     payload = rotation?.user ?? null;
+  }
+
+  // A valid cookie is not enough: the account itself must still be allowed
+  // in (paid and activated, not suspended, subscription not ended), the same
+  // rule as login. Otherwise every sign-in of that account is ended.
+  if (payload) {
+    const access = await accountAccess(payload.userId);
+    if (access !== 'ok') {
+      log.warn('session refused: account cannot use the app', { access });
+      if (access !== 'missing') await revokeAllSessionsForUser(payload.userId).catch(() => undefined);
+      payload = null;
+    }
   }
 
   const principal: PrincipalContext | null = payload

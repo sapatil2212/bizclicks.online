@@ -98,6 +98,7 @@ export async function sendSystemEmail(options: {
   html?: string;
   text?: string;
   customConfig?: Partial<SmtpConfig>;
+  attachments?: Array<{ filename: string; content: Buffer; contentType: string }>;
 }) {
   const { transporter, config } = await createMailTransporter(options.customConfig);
 
@@ -107,6 +108,11 @@ export async function sendSystemEmail(options: {
     subject: options.subject,
     text: options.text,
     html: options.html,
+    attachments: options.attachments?.map((a) => ({
+      filename: a.filename,
+      content: a.content,
+      contentType: a.contentType,
+    })),
   };
 
   if (config.bccEmail) {

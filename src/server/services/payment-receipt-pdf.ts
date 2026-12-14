@@ -1,12 +1,9 @@
 /**
  * Payment invoice PDF for ChatNexGen subscription payments (A4, one page,
- * selectable text). Issued by SAP DigiTech Solutions, which owns and operates
- * ChatNexGen. Used by Super Admin → Payments and the tenant's /subscription.
+ * selectable text). Used by Super Admin → Payments and the tenant's /subscription.
  *
  * A successful payment renders as an "Invoice" marked PAID. Failed and
- * in-process ones render as a "Transaction Record" with an UNPAID watermark,
- * so every transaction can be documented without looking like money was
- * received.
+ * in-process ones render as a "Transaction Record" with an UNPAID watermark.
  */
 
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
@@ -33,14 +30,13 @@ export interface ReceiptSnapshot {
 }
 
 const A4: [number, number] = [595.28, 841.89];
-const M = 44;
+const M = 48;
 const W = A4[0] - M * 2;
 
 const ACCENT = rgb(0, 0.6, 0.36);
 const INK = rgb(0.11, 0.12, 0.14);
 const MUTED = rgb(0.42, 0.45, 0.5);
 const LINE = rgb(0.86, 0.88, 0.9);
-const SOFT = rgb(0.965, 0.973, 0.98);
 
 /** Rs. 1,999.00 (standard PDF fonts have no rupee sign). */
 export function receiptMoney(paise: number, currency = 'INR'): string {
@@ -59,9 +55,22 @@ export function receiptDate(iso: string | null | undefined, withTime = true): st
   return `${date}, ${time} IST`;
 }
 
-const METHOD: Record<string, string> = { card: 'Card', upi: 'UPI', netbanking: 'Net banking', wallet: 'Wallet', emi: 'EMI', paylater: 'Pay later', bank_transfer: 'Bank transfer' };
-export const methodLabel = (p: ReceiptSnapshot['payment']) =>
-  p.provider === 'free' ? 'Promo code (no payment due)' : p.provider === 'manual' ? 'Manual (UPI / bank transfer)' : p.method ? METHOD[p.method] ?? p.method : '-';
+const METHOD: Record<string, string> = {
+  card: 'Card',
+  upi: 'UPI',
+  netbanking: 'Net banking',
+  wallet: 'Wallet',
+  emi: 'EMI',
+  paylater: 'Pay later',
+  bank_transfer: 'Bank transfer',
+};
+
+export const methodLabel = (p: ReceiptSnapshot['payment']): string => {
+  if (p.provider === 'free') return 'Promo code (no payment due)';
+  if (p.provider === 'manual') return 'Manual (UPI / bank transfer)';
+  if (p.method) return METHOD[p.method] ?? p.method;
+  return 'Online payment';
+};
 
 const STATUS = {
   paid: { label: 'PAID', color: ACCENT },
@@ -73,10 +82,10 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
   const paid = snap.status === 'paid';
   const doc = await PDFDocument.create();
   doc.setTitle(`${paid ? 'Invoice' : 'Transaction Record'} ${snap.receiptNo}`);
-  doc.setAuthor(pdfSafe(snap.issuer.name));
+  doc.setAuthor(pdfSafe(snap.issuer.product));
   doc.setSubject(`${snap.issuer.product} subscription - ${pdfSafe(snap.customer.email)}`);
-  doc.setCreator(`${snap.issuer.product} by ${snap.issuer.name}`);
-  doc.setProducer(snap.issuer.name);
+  doc.setCreator(snap.issuer.product);
+  doc.setProducer(snap.issuer.product);
   doc.setCreationDate(new Date(snap.generatedAt));
 
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -85,154 +94,156 @@ export async function renderPaymentReceiptPdf(snap: ReceiptSnapshot, logo?: Uint
   if (logo?.length) logoImg = await doc.embedPng(logo).catch(() => null);
 
   const page: PDFPage = doc.addPage(A4);
-  const text = (s: string, x: number, y: number, size = 9, f: PDFFont = font, color = INK) => page.drawText(pdfSafe(s), { x, y, size, font: f, color });
-  const right = (s: string, xRight: number, y: number, size = 9, f: PDFFont = font, color = INK) => text(s, xRight - f.widthOfTextAtSize(pdfSafe(s), size), y, size, f, color);
+  const text = (s: string, x: number, y: number, size = 9, f: PDFFont = font, color = INK) =>
+    page.drawText(pdfSafe(s), { x, y, size, font: f, color });
+  const right = (s: string, xRight: number, y: number, size = 9, f: PDFFont = font, color = INK) =>
+    text(s, xRight - f.widthOfTextAtSize(pdfSafe(s), size), y, size, f, color);
 
-  // Watermark first, so everything else draws over it.
+  // Watermark (unpaid).
   if (!paid) {
-    const mark = 'UNPAID';
-    const size = 110;
-    page.drawText(mark, { x: A4[0] / 2 - 190, y: A4[1] / 2 - 140, size, font: bold, color: STATUS[snap.status].color, opacity: 0.07, rotate: degrees(35) });
+    page.drawText(snap.status === 'failed' ? 'FAILED' : 'UNPAID', {
+      x: A4[0] / 2 - 190, y: A4[1] / 2 - 140,
+      size: 110, font: bold, color: STATUS[snap.status].color, opacity: 0.07, rotate: degrees(35),
+    });
   }
+
+  // ── Accent bar ────────────────────────────────────────────────────
+  page.drawRectangle({ x: 0, y: A4[1] - 5, width: A4[0], height: 5, color: ACCENT });
 
   // ── Header ────────────────────────────────────────────────────────
   let y = A4[1] - M;
-  page.drawRectangle({ x: 0, y: A4[1] - 6, width: A4[0], height: 6, color: ACCENT });
+
+  // Logo / product name on the left
   if (logoImg) {
-    const s = Math.min(150 / logoImg.width, 26 / logoImg.height);
+    const s = Math.min(150 / logoImg.width, 28 / logoImg.height);
     page.drawImage(logoImg, { x: M, y: y - logoImg.height * s, width: logoImg.width * s, height: logoImg.height * s });
   } else {
-    text(snap.issuer.product, M, y - 18, 18, bold, ACCENT);
+    text(snap.issuer.product, M, y - 20, 20, bold, ACCENT);
   }
 
-  right(paid ? 'INVOICE' : 'TRANSACTION RECORD', M + W, y - 14, 15, bold);
-  right(`${paid ? 'Invoice No.' : 'Ref No.'} ${snap.receiptNo}`, M + W, y - 30, 9, bold, MUTED);
-  right(`Date: ${receiptDate(snap.payment.paidAt ?? snap.payment.createdAt, false)}`, M + W, y - 43, 9, font, MUTED);
+  // Invoice / Transaction Record label on the right
+  right(paid ? 'INVOICE' : 'TRANSACTION RECORD', M + W, y - 14, 14, bold);
+  right(`${paid ? 'Invoice No.' : 'Ref No.'} ${snap.receiptNo}`, M + W, y - 30, 8.5, bold, MUTED);
+  right(`Date: ${receiptDate(snap.payment.paidAt ?? snap.payment.createdAt, false)}`, M + W, y - 42, 8.5, font, MUTED);
+
   // Status pill
   const st = STATUS[snap.status];
   const pillW = bold.widthOfTextAtSize(st.label, 8) + 16;
-  page.drawRectangle({ x: M + W - pillW, y: y - 64, width: pillW, height: 15, color: st.color, opacity: 0.12, borderColor: st.color, borderWidth: 0.8 });
-  text(st.label, M + W - pillW + 8, y - 59.5, 8, bold, st.color);
+  page.drawRectangle({ x: M + W - pillW, y: y - 62, width: pillW, height: 15, color: st.color, opacity: 0.12, borderColor: st.color, borderWidth: 0.8 });
+  text(st.label, M + W - pillW + 8, y - 57, 8, bold, st.color);
 
-  // Issuer block
+  // Issuer contact block (email, phone, website only — no company name)
   let iy = y - 44;
-  text(snap.issuer.name, M, iy, 12, bold);
-  iy -= 12;
-  text(`${snap.issuer.product} is a product of ${snap.issuer.name}`, M, iy, 8, font, MUTED);
-  iy -= 11;
-  for (const l of [snap.issuer.address, [snap.issuer.email, snap.issuer.phone].filter(Boolean).join('  |  '), snap.issuer.website]) {
-    if (!l) continue;
-    for (const w of wrap(l, font, 8, W * 0.55)) {
-      text(w, M, iy, 8, font, MUTED);
-      iy -= 10;
-    }
-  }
-  y = Math.min(iy, y - 72) - 8;
-  page.drawRectangle({ x: M, y, width: W, height: 1.4, color: ACCENT });
-  y -= 22;
+  const contactParts = [snap.issuer.email, snap.issuer.phone].filter(Boolean).join('  |  ');
+  if (contactParts) { text(contactParts, M, iy, 8.5, font, MUTED); iy -= 11; }
+  if (snap.issuer.website) { text(snap.issuer.website, M, iy, 8.5, font, MUTED); iy -= 11; }
 
-  // ── Billed to / payment details ───────────────────────────────────
-  const colW = (W - 16) / 2;
-  const block = (title: string, x: number, rows: Array<[string, string | null | undefined]>) => {
-    let by = y;
-    text(title.toUpperCase(), x, by, 7.5, bold, ACCENT);
-    by -= 14;
-    for (const [k, v] of rows) {
-      if (!v) continue;
-      if (k) {
-        text(k, x, by, 8, font, MUTED);
-        const lines = wrap(v, bold, 8.5, colW - 78);
-        lines.forEach((l, i) => text(l, x + 78, by - i * 10.5, 8.5, bold));
-        by -= Math.max(1, lines.length) * 10.5 + 3;
-      } else {
-        for (const l of wrap(v, bold, 9.5, colW)) {
-          text(l, x, by, 9.5, bold);
-          by -= 12;
-        }
-      }
-    }
-    return by;
-  };
-  const leftEnd = block('Billed to', M, [
-    ['', snap.customer.business || snap.customer.name || snap.customer.email],
-    ['Name', snap.customer.business ? snap.customer.name : null],
-    ['Email', snap.customer.email],
-    ['Phone', snap.customer.phone],
-  ]);
-  const rightEnd = block('Payment details', M + colW + 16, [
+  y = Math.min(iy, y - 70) - 6;
+  page.drawLine({ start: { x: M, y }, end: { x: M + W, y }, thickness: 1, color: LINE });
+  y -= 24;
+
+  // ── Billed to / Payment details ───────────────────────────────────
+  const colW = (W - 20) / 2;
+
+  // Left: Billed to
+  let leftY = y;
+  text('BILLED TO', M, leftY, 7.5, bold, MUTED);
+  leftY -= 14;
+  const customerTitle = snap.customer.business || snap.customer.name || snap.customer.email;
+  for (const l of wrap(customerTitle, bold, 10, colW - 10)) {
+    text(l, M, leftY, 10, bold); leftY -= 13;
+  }
+  if (snap.customer.business && snap.customer.name) { text(snap.customer.name, M, leftY, 8.5, font, MUTED); leftY -= 11; }
+  text(snap.customer.email, M, leftY, 8.5, font, MUTED); leftY -= 11;
+  if (snap.customer.phone) { text(snap.customer.phone, M, leftY, 8.5, font, MUTED); leftY -= 11; }
+
+  // Right: Payment details
+  const rx = M + colW + 20;
+  let rightY = y;
+  text('PAYMENT DETAILS', rx, rightY, 7.5, bold, MUTED);
+  rightY -= 14;
+
+  const payRows: Array<[string, string]> = [
     ['Method', methodLabel(snap.payment)],
-    ['Gateway', snap.payment.provider === 'razorpay' ? 'Razorpay' : null],
-    ['Payment ID', snap.payment.paymentId],
-    ['Order ID', snap.payment.orderId],
+    ...(snap.payment.paymentId ? [['Payment ID', snap.payment.paymentId] as [string, string]] : []),
+    ...(snap.payment.orderId ? [['Order ID', snap.payment.orderId] as [string, string]] : []),
     [paid ? 'Paid on' : 'Started on', receiptDate(paid ? snap.payment.paidAt ?? snap.payment.createdAt : snap.payment.createdAt)],
-    ['Status', paid ? 'Success - payment received' : snap.status === 'failed' ? 'Failed' : 'In process - payment not completed yet'],
-  ]);
-  y = Math.min(leftEnd, rightEnd) - 14;
-
-  // ── Items table ───────────────────────────────────────────────────
-  const cols = [
-    { title: 'Description', x: M + 10 },
-    { title: 'Period', x: M + W * 0.6 },
   ];
-  page.drawRectangle({ x: M, y: y - 20, width: W, height: 20, color: SOFT, borderColor: LINE, borderWidth: 0.6 });
-  cols.forEach((c) => text(c.title.toUpperCase(), c.x, y - 13, 7.5, bold, MUTED));
-  right('AMOUNT', M + W - 10, y - 13, 7.5, bold, MUTED);
-  y -= 20;
 
-  const descLines = wrap(snap.item.description, font, 9, W * 0.55 - 12);
-  // Title baseline at -14, description lines from -26; leave room below the last one.
-  const rowH = Math.max(30, 26 + (descLines.length - 1) * 11 + 12);
-  text(`${snap.item.planName} plan`, M + 10, y - 14, 9.5, bold);
-  descLines.forEach((l, i) => text(l, M + 10, y - 26 - i * 11, 8.5, font, MUTED));
-  text('1 month', cols[1].x, y - 14, 9);
-  right(receiptMoney(snap.item.originalPaise, snap.item.currency), M + W - 10, y - 14, 9.5);
-  y -= rowH;
-  page.drawLine({ start: { x: M, y }, end: { x: M + W, y }, thickness: 0.6, color: LINE });
-
-  // Totals
-  y -= 16;
-  const totals: Array<[string, string, boolean]> = [['Subtotal', receiptMoney(snap.item.originalPaise, snap.item.currency), false]];
-  if (snap.item.discountPaise > 0) totals.push([`Discount${snap.item.promoCode ? ` (${snap.item.promoCode})` : ''}`, `- ${receiptMoney(snap.item.discountPaise, snap.item.currency)}`, false]);
-  for (const [k, v] of totals) {
-    text(k, M + W * 0.6, y, 9, font, MUTED);
-    right(v, M + W - 10, y, 9);
-    y -= 15;
+  for (const [label, value] of payRows) {
+    text(label, rx, rightY, 8, font, MUTED);
+    text(value, rx + 76, rightY, 8.5, bold);
+    rightY -= 12;
   }
-  y -= 4;
-  page.drawRectangle({ x: M + W * 0.55, y: y - 12, width: W * 0.45, height: 28, color: paid ? rgb(0.92, 0.97, 0.94) : SOFT, borderColor: paid ? ACCENT : LINE, borderWidth: 0.8 });
-  text(paid ? 'Total paid' : 'Amount due', M + W * 0.6, y - 2, 10.5, bold);
-  right(receiptMoney(snap.item.amountPaise, snap.item.currency), M + W - 10, y - 2, 12, bold, paid ? ACCENT : INK);
-  y -= 40;
 
-  // Notice for unpaid transactions
+  y = Math.min(leftY, rightY) - 20;
+  page.drawLine({ start: { x: M, y }, end: { x: M + W, y }, thickness: 0.6, color: LINE });
+  y -= 16;
+
+  // ── Line items ────────────────────────────────────────────────────
+  // Table header
+  text('DESCRIPTION', M, y, 7.5, bold, MUTED);
+  text('PERIOD', M + W * 0.62, y, 7.5, bold, MUTED);
+  right('AMOUNT', M + W, y, 7.5, bold, MUTED);
+  y -= 10;
+  page.drawLine({ start: { x: M, y }, end: { x: M + W, y }, thickness: 0.6, color: LINE });
+  y -= 16;
+
+  // Single item row
+  text(`${snap.item.planName} plan`, M, y, 10, bold);
+  const descLines = wrap(snap.item.description, font, 8.5, W * 0.57);
+  descLines.forEach((l, i) => text(l, M, y - 13 - i * 11, 8.5, font, MUTED));
+  text('1 month', M + W * 0.62, y, 9);
+  right(receiptMoney(snap.item.originalPaise, snap.item.currency), M + W, y, 10);
+  y -= 13 + (descLines.length - 1) * 11 + 18;
+
+  page.drawLine({ start: { x: M, y }, end: { x: M + W, y }, thickness: 0.6, color: LINE });
+  y -= 14;
+
+  // Totals block (right-aligned)
+  const totX = M + W * 0.58;
+  if (snap.item.discountPaise > 0) {
+    text('Subtotal', totX, y, 9, font, MUTED);
+    right(receiptMoney(snap.item.originalPaise, snap.item.currency), M + W, y, 9, font, MUTED);
+    y -= 13;
+    const discLabel = snap.item.promoCode ? `Discount (${snap.item.promoCode})` : 'Discount';
+    text(discLabel, totX, y, 9, font, MUTED);
+    right(`- ${receiptMoney(snap.item.discountPaise, snap.item.currency)}`, M + W, y, 9, font, ACCENT);
+    y -= 16;
+    page.drawLine({ start: { x: totX, y }, end: { x: M + W, y }, thickness: 0.5, color: LINE });
+    y -= 10;
+  }
+
+  text(paid ? 'Total paid' : 'Amount due', totX, y, 11, bold);
+  right(receiptMoney(snap.item.amountPaise, snap.item.currency), M + W, y, 13, bold, paid ? ACCENT : INK);
+  y -= 32;
+
+  // Notice for unpaid
   if (!paid) {
     const msg =
       snap.status === 'failed'
-        ? `This payment did not go through, so no money was received for it.${snap.payment.failureReason ? ` Reason: ${snap.payment.failureReason}` : ''}`
-        : 'This payment is in process: checkout was started but the payment has not been completed, so no money has been received for it yet.';
-    const lines = wrap(msg, font, 8.5, W - 24);
-    const h = 14 + lines.length * 11;
-    page.drawRectangle({ x: M, y: y - h, width: W, height: h, color: rgb(1, 0.97, 0.93), borderColor: st.color, borderWidth: 0.6, opacity: 1 });
-    lines.forEach((l, i) => text(l, M + 12, y - 15 - i * 11, 8.5, font, INK));
+        ? `Payment did not go through — no money was received.${snap.payment.failureReason ? ` Reason: ${snap.payment.failureReason}` : ''}`
+        : 'Payment is in process. Checkout was started but not completed, so no money has been received yet.';
+    const lines = wrap(msg, font, 8.5, W - 20);
+    const h = 10 + lines.length * 11 + 10;
+    page.drawRectangle({ x: M, y: y - h, width: W, height: h, color: rgb(1, 0.97, 0.93), borderColor: st.color, borderWidth: 0.5 });
+    lines.forEach((l, i) => text(l, M + 10, y - 12 - i * 11, 8.5, font, INK));
     y -= h + 14;
   } else {
-    const thanks = wrap(
-      `Thank you for choosing ${snap.issuer.product}. This invoice confirms that ${snap.issuer.name} received the payment above in full for your ${snap.issuer.product} subscription.`,
-      font,
-      9,
-      W,
+    text(
+      `Thank you for choosing ${snap.issuer.product}. This invoice confirms payment was received in full.`,
+      M, y, 9, font, MUTED,
     );
-    thanks.forEach((l, i) => text(l, M, y - i * 12, 9, font, INK));
-    y -= thanks.length * 12 + 10;
+    y -= 20;
   }
 
   // ── Footer ────────────────────────────────────────────────────────
-  const fy = M + 30;
-  page.drawLine({ start: { x: M, y: fy + 14 }, end: { x: M + W, y: fy + 14 }, thickness: 0.6, color: LINE });
-  text(`This is a computer-generated ${paid ? 'invoice' : 'record'} and does not need a signature.`, M, fy, 7.5, font, MUTED);
-  text(`${snap.issuer.product} is owned and operated by ${snap.issuer.name}.${snap.issuer.email ? ` Billing questions: ${snap.issuer.email}` : ''}`, M, fy - 11, 7.5, font, MUTED);
-  right(`Generated ${receiptDate(snap.generatedAt)}`, M + W, fy - 22, 7, font, MUTED);
-  text(`${snap.issuer.name} | ${snap.receiptNo}`, M, fy - 22, 7, bold, MUTED);
+  const fy = M + 22;
+  page.drawLine({ start: { x: M, y: fy + 14 }, end: { x: M + W, y: fy + 14 }, thickness: 0.5, color: LINE });
+  text(`Computer-generated ${paid ? 'invoice' : 'record'} — no signature required.`, M, fy, 7.5, font, MUTED);
+  if (snap.issuer.email) text(`Billing questions: ${snap.issuer.email}`, M, fy - 10, 7.5, font, MUTED);
+  right(`Generated ${receiptDate(snap.generatedAt)}`, M + W, fy, 7, font, MUTED);
+  right(snap.receiptNo, M + W, fy - 10, 7, bold, MUTED);
 
   return doc.save();
 }
