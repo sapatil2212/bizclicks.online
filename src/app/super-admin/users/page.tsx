@@ -368,10 +368,11 @@ function SubscriptionModal({
   };
 
   const [form, setForm] = useState({
-    plan:                 user.plan ?? "free",
+    plan:                  user.plan ?? "free",
     subscriptionExpiresAt: toDateInput(user.subscriptionExpiresAt),
-    isVerified:           user.isVerified,
-    manualPaymentNote:    "",
+    isVerified:            user.isVerified,
+    manualPaymentNote:     "",
+    manualPaymentAmount:   "",
   });
 
   const set = (k: string, v: string | boolean) => setForm((p) => ({ ...p, [k]: v }));
@@ -405,6 +406,8 @@ function SubscriptionModal({
       };
       if (form.manualPaymentNote.trim()) {
         payload.manualPaymentNote = form.manualPaymentNote.trim();
+        const amt = parseFloat(form.manualPaymentAmount);
+        if (!isNaN(amt) && amt > 0) payload.manualPaymentAmount = amt;
       }
       const res = await fetch("/api/super-admin/users", {
         method: "PATCH",
@@ -524,6 +527,20 @@ function SubscriptionModal({
               placeholder="Reason for manual update (e.g. bank transfer received)"
               className={cn(inputCls, "resize-none")}
             />
+            {form.manualPaymentNote.trim() && (
+              <div className="mt-2">
+                <label className={labelCls}>Amount Collected (₹) <span className="normal-case font-normal text-slate-400">(optional)</span></label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.manualPaymentAmount}
+                  onChange={(e) => set("manualPaymentAmount", e.target.value)}
+                  placeholder="e.g. 999"
+                  className={inputCls}
+                />
+              </div>
+            )}
           </div>
 
           {error && (

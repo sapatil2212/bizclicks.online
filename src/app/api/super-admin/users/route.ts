@@ -4,8 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, verifySuperAdminToken } from "@/lib/auth";
 import { revokeAllSessionsForUser } from "@/lib/auth-sessions";
 import { deleteMemberAccount } from "@/server/services/user-handover";
-import nodemailer from "nodemailer";
-import { emailLayout, emailHeading, emailSubtitle, emailText, emailButton, emailDivider, emailTokens } from "@/lib/email/template";
 import { activateAccount } from "@/server/services/account-activation";
 
 async function isAuthed(): Promise<boolean> {
@@ -190,73 +188,77 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const { id, isVerified, plan, role, fullName, businessName, businessType, phoneNumber, betaFeatures, tenantActive, subscriptionExpiresAt, manualPaymentNote } = await req.json();
+    const { id, isVerified, plan, role, fullName, businessName, businessType, phoneNumber, betaFeatures, tenantActive, subscriptionExpiresAt, manualPaymentNote, manualPaymentAmount } = await req.json();
     if (!id) return NextResponse.json({ error: "Missing user id" }, { status: 400 });
 
-    // Update user fields
-    const userUpdateData: Record<string, any> = {};
-    let shouldSendWelcomeEmail = false;
-    let computedExpiry: Date | null = null;
-    let wasVerifiedBefore = false;
-
-    if (isVerified !== undefined) {
-      // Fetch current user verification status before updating
-      const currUser = await prisma.user.findUnique({
-        where: { id },
-        include: { profile: true }
-      });
-      wasVerifiedBefore = currUser?.isVerified ?? false;
-      userUpdateData.isVerified = isVerified;
-      if (isVerified === true) {
-        if (currUser && !currUser.isVerified) {
-          shouldSendWelcomeEmail = true;
-          computedExpiry = new Date();
-          computedExpiry.setMonth(computedExpiry.getMonth() + 1); // 1 month
-          userUpdateData.subscriptionExpiresAt = computedExpiry;
-        }
-      }
+    // Determine whether this is a fresh activation (isVerified flipping false → true).
+    let isFreshActivation = false;
+    if (isVerified === true) {
+      const currUser = await prisma.user.findUnique({ where: { id }, select: { isVerified: true } });
+      isFreshActivation = currUser !== null && !currUser.isVerified;
     }
+
+    // Update role on the user record if provided.
+    const userUpdateData: Record<string, any> = {};
     if (role !== undefined) userUpdateData.role = role;
 
-    // Handle manual subscription expiry update (from SubscriptionModal)
-    if (subscriptionExpiresAt !== undefined && subscriptionExpiresAt !== null) {
-      userUpdateData.subscriptionExpiresAt = new Date(subscriptionExpiresAt);
-    } else if (subscriptionExpiresAt === null) {
-      userUpdateData.subscriptionExpiresAt = null;
+    // Apply an explicit subscription expiry from the admin form (SubscriptionModal).
+    // For fresh activations this is an override applied AFTER activateAccount() runs,
+    // so activateAccount's computed expiry is replaced by the admin's chosen date.
+    const adminChosenExpiry: Date | null | undefined =
+      subscriptionExpiresAt !== undefined && subscriptionExpiresAt !== null
+        ? new Date(subscriptionExpiresAt as string)
+        : subscriptionExpiresAt === null
+          ? null
+          : undefined;
+
+    // For non-activation updates, write the expiry directly.
+    if (!isFreshActivation) {
+      if (adminChosenExpiry !== undefined) userUpdateData.subscriptionExpiresAt = adminChosenExpiry;
     }
 
     if (Object.keys(userUpdateData).length > 0) {
       await prisma.user.update({ where: { id }, data: userUpdateData });
     }
 
-    // If isVerified is being set to true and was false before, call activateAccount
-    // (only when coming from SubscriptionModal path, i.e. not the legacy inline approval flow)
-    if (isVerified === true && !wasVerifiedBefore && !shouldSendWelcomeEmail) {
+    // Fresh activation: delegate to activateAccount() which sets isVerified, plan,
+    // subscriptionExpiresAt (+1 month), activates the tenant, redeems promos, and
+    // sends the welcome email with invoice PDF attached.
+    if (isFreshActivation) {
       try {
         await activateAccount(id, { plan: plan ?? null, reason: "manual" });
+        // If the admin chose a specific expiry date, overwrite the auto-computed one.
+        if (adminChosenExpiry !== undefined) {
+          await prisma.user.update({ where: { id }, data: { subscriptionExpiresAt: adminChosenExpiry } });
+        }
       } catch (activateErr: any) {
         console.error("[SuperAdmin PATCH activateAccount]", activateErr);
       }
-    } else if (isVerified === true && !wasVerifiedBefore && shouldSendWelcomeEmail) {
-      // Legacy path: handled below via nodemailer
+    } else if (isVerified !== undefined) {
+      // Non-fresh verification change (re-granting or setting verified on an already-verified account).
+      await prisma.user.update({ where: { id }, data: { isVerified } });
     }
 
-    // Handle manual payment note — log and persist as a BillingPayment row
+    // Handle manual payment note — log and persist as a BillingPayment row.
+    // Store the amount the admin recorded so revenue aggregations are accurate.
     if (manualPaymentNote && typeof manualPaymentNote === "string" && manualPaymentNote.trim()) {
       console.log(`[SuperAdmin Manual Payment] user=${id} note="${manualPaymentNote.trim()}"`);
       try {
-        const user = await prisma.user.findUnique({ where: { id }, select: { email: true } });
-        if (user) {
+        const paymentUser = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+        if (paymentUser) {
+          // Convert rupees to paise; default to 0 only if the admin did not provide an amount.
+          const rupees = typeof manualPaymentAmount === "number" && manualPaymentAmount > 0 ? manualPaymentAmount : 0;
+          const amountPaise = Math.round(rupees * 100);
           await prisma.billingPayment.create({
             data: {
               userId: id,
-              email: user.email,
+              email: paymentUser.email,
               plan: plan ?? "starter",
               provider: "manual",
               status: "paid",
               method: "manual",
-              amountPaise: 0,
-              originalPaise: 0,
+              amountPaise,
+              originalPaise: amountPaise,
               confirmedVia: "manual",
               paidAt: new Date(),
             },
@@ -267,73 +269,7 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    // Send welcome activation email if newly verified
-    if (shouldSendWelcomeEmail && computedExpiry) {
-      const user = await prisma.user.findUnique({
-        where: { id },
-        include: { profile: true }
-      });
-      if (user) {
-        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-        const dashboardUrl = `${siteUrl}/dashboard`;
-        const fullName = user.profile?.fullName || "Valued Partner";
-
-        const cleanEnv = (val: string | undefined): string => {
-          if (!val) return "";
-          return val.replace(/^["']|["']$/g, "");
-        };
-
-        const smtpHost = cleanEnv(process.env.SMTP_HOST || process.env.EMAIL_HOST);
-        const rawPort = process.env.SMTP_PORT || process.env.EMAIL_PORT;
-        const smtpPort = rawPort ? parseInt(cleanEnv(rawPort)) : 587;
-        const smtpUser = cleanEnv(process.env.SMTP_USER || process.env.EMAIL_USERNAME);
-        const smtpPass = cleanEnv(process.env.SMTP_PASS || process.env.EMAIL_PASSWORD);
-
-        if (smtpHost && smtpUser && smtpPass) {
-          try {
-            const transporter = nodemailer.createTransport({
-              host: smtpHost,
-              port: smtpPort,
-              secure: smtpPort === 465,
-              auth: {
-                user: smtpUser,
-                pass: smtpPass,
-              },
-            });
-
-            const htmlContent = emailLayout({
-              title: "Your ChatNexGen account is activated",
-              preview: "Your workspace is active and ready to use.",
-              contentHtml:
-                emailHeading("Account activated 🎉") +
-                emailSubtitle(`Hi ${fullName}, welcome to ChatNexGen!`) +
-                emailDivider() +
-                emailText(
-                  "Your payment has been verified and your 1-month subscription is now active. Your workspace is ready to use."
-                ) +
-                emailText(`Subscription active until <strong>${computedExpiry.toLocaleDateString()}</strong>.`, {
-                  size: 12,
-                  color: emailTokens.muted,
-                }) +
-                emailButton(dashboardUrl, "Log in to dashboard"),
-            });
-
-            await transporter.sendMail({
-              from: `"ChatNexGen Support" <${smtpUser}>`,
-              to: user.email,
-              subject: "🎉 Account Activated! Your ChatNexGen Workspace is Ready",
-              text: `Welcome, ${fullName}! Your account has been activated. Subscription valid until ${computedExpiry.toLocaleDateString()}. Login here: ${dashboardUrl}`,
-              html: htmlContent
-            });
-            console.log(`[SMTP PATCH] Welcome and activation email sent to ${user.email}`);
-          } catch (mailErr: any) {
-            console.error("[SuperAdmin PATCH Approve Email] Error:", mailErr);
-          }
-        }
-      }
-    }
-
-    // If access is being revoked, immediately kill all active sessions
+    // If access is being revoked, immediately kill all active sessions.
     if (isVerified === false) {
       await revokeAllSessionsForUser(id);
     }

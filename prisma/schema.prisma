@@ -144,6 +144,15 @@ model Tenant {
   clinicStaff                 ClinicStaff[]
   doctorLeaves                DoctorLeave[]
   doctorLeaveAppointments     DoctorLeaveAppointment[]
+  restaurantSettings          RestaurantSettings?
+  restaurantTables            RestaurantTable[]
+  restaurantMenuCategories    RestaurantMenuCategory[]
+  restaurantMenuItems         RestaurantMenuItem[]
+  restaurantOrders            RestaurantOrder[]
+  restaurantStaffRequests     RestaurantStaffRequest[]
+  restaurantPayments          RestaurantPayment[]
+  restaurantFeedback          RestaurantFeedback[]
+  restaurantNotificationLogs  RestaurantNotificationLog[]
 
   @@index([ownerUserId])
 }
@@ -2287,4 +2296,232 @@ model BillingWebhookEvent {
   id         String   @id @db.VarChar(64)
   event      String   @db.VarChar(60)
   receivedAt DateTime @default(now())
+}
+
+// ==========================================
+// RESTAURANT (QR ordering & management)
+// Used only by tenants whose business type maps to the "restaurant"
+// segment. Every table carries tenantId (direct tenant scope).
+// ==========================================
+
+/// One row per restaurant tenant: ordering, tax, payment and notification settings.
+model RestaurantSettings {
+  id                     String   @id @default(uuid())
+  tenantId               String   @unique
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  currency               String   @default("INR") @db.VarChar(8)
+  taxPercent             Decimal  @default(0) @db.Decimal(5, 2)
+  serviceChargePercent   Decimal  @default(0) @db.Decimal(5, 2)
+  orderingEnabled        Boolean  @default(true)
+  requireCustomerPhone   Boolean  @default(false)
+  autoAcceptOrders       Boolean  @default(false)
+  /// Methods guests may pay with, e.g. ["cash","upi","card"].
+  paymentMethods         Json?
+  upiId                  String?  @db.VarChar(120)
+  upiPayeeName           String?  @db.VarChar(120)
+  googleReviewUrl        String?  @db.VarChar(500)
+  welcomeMessage         String?  @db.Text
+  feedbackEnabled        Boolean  @default(true)
+  notifyCustomerWhatsapp Boolean  @default(true)
+  notifyStaffWhatsapp    Boolean  @default(false)
+  /// Staff WhatsApp numbers for new-order and request alerts.
+  staffNotifyNumbers     Json?
+  /// Per-event switches and message texts, keyed by event.
+  notificationTemplates  Json?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+/// A dining table; its qrToken is the public key printed in the table's QR code.
+model RestaurantTable {
+  id        String                   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String                   @db.VarChar(60)
+  area      String?                  @db.VarChar(60)
+  seats     Int                      @default(4)
+  qrToken   String                   @unique @db.VarChar(40)
+  status    String                   @default("available") @db.VarChar(20) // available | occupied | reserved | cleaning
+  isActive  Boolean                  @default(true)
+  sortOrder Int                      @default(0)
+  createdAt DateTime                 @default(now())
+  updatedAt DateTime                 @updatedAt
+  orders    RestaurantOrder[]
+  requests  RestaurantStaffRequest[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive])
+}
+
+model RestaurantMenuCategory {
+  id          String               @id @default(uuid())
+  tenantId    String
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String               @db.VarChar(80)
+  description String?              @db.VarChar(300)
+  sortOrder   Int                  @default(0)
+  isActive    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  items       RestaurantMenuItem[]
+
+  @@index([tenantId, sortOrder])
+}
+
+model RestaurantMenuItem {
+  id          String                  @id @default(uuid())
+  tenantId    String
+  tenant      Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    RestaurantMenuCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name        String                  @db.VarChar(120)
+  description String?                 @db.Text
+  price       Decimal                 @db.Decimal(10, 2)
+  imageUrl    String?                 @db.VarChar(500)
+  dietType    String                  @default("veg") @db.VarChar(12) // veg | nonveg | egg | vegan
+  isAvailable Boolean                 @default(true)
+  isFeatured  Boolean                 @default(false)
+  prepMinutes Int?
+  sortOrder   Int                     @default(0)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  orderItems  RestaurantOrderItem[]
+
+  @@index([tenantId, isAvailable])
+  @@index([categoryId])
+}
+
+model RestaurantOrder {
+  id            String                @id @default(uuid())
+  tenantId      String
+  tenant        Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderNumber   Int
+  tableId       String?
+  table         RestaurantTable?      @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  /// Snapshot, so renaming or deleting a table keeps history readable.
+  tableName     String?               @db.VarChar(60)
+  source        String                @default("qr") @db.VarChar(20) // qr | staff
+  orderType     String                @default("dine_in") @db.VarChar(20) // dine_in | takeaway
+  customerName  String?               @db.VarChar(120)
+  customerPhone String?               @db.VarChar(32)
+  contactId     String?               @db.VarChar(191)
+  status        String                @default("placed") @db.VarChar(20) // placed | accepted | preparing | ready | served | completed | cancelled
+  paymentStatus String                @default("unpaid") @db.VarChar(20) // unpaid | partial | paid | refunded
+  subtotal      Decimal               @db.Decimal(10, 2)
+  taxAmount     Decimal               @default(0) @db.Decimal(10, 2)
+  serviceCharge Decimal               @default(0) @db.Decimal(10, 2)
+  discount      Decimal               @default(0) @db.Decimal(10, 2)
+  total         Decimal               @db.Decimal(10, 2)
+  amountPaid    Decimal               @default(0) @db.Decimal(10, 2)
+  notes         String?               @db.Text
+  cancelReason  String?               @db.VarChar(300)
+  /// Public key for the guest's order-tracking page.
+  trackingToken String                @unique @db.VarChar(40)
+  acceptedAt    DateTime?
+  readyAt       DateTime?
+  servedAt      DateTime?
+  completedAt   DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  items         RestaurantOrderItem[]
+  payments      RestaurantPayment[]
+
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@index([tableId])
+}
+
+model RestaurantOrderItem {
+  id         String              @id @default(uuid())
+  tenantId   String
+  orderId    String
+  order      RestaurantOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String?
+  menuItem   RestaurantMenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  /// Snapshots, so menu edits keep the order as it was placed.
+  name       String              @db.VarChar(120)
+  dietType   String?             @db.VarChar(12)
+  unitPrice  Decimal             @db.Decimal(10, 2)
+  quantity   Int
+  lineTotal  Decimal             @db.Decimal(10, 2)
+  notes      String?             @db.VarChar(300)
+  createdAt  DateTime            @default(now())
+
+  @@index([tenantId])
+  @@index([orderId])
+  @@index([menuItemId])
+}
+
+/// A guest's call from the table: waiter, bill, water, cleaning.
+model RestaurantStaffRequest {
+  id             String           @id @default(uuid())
+  tenantId       String
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tableId        String?
+  table          RestaurantTable? @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  tableName      String?          @db.VarChar(60)
+  orderId        String?          @db.VarChar(191)
+  type           String           @db.VarChar(20) // waiter | bill | water | cleaning | other
+  note           String?          @db.VarChar(300)
+  status         String           @default("open") @db.VarChar(20) // open | acknowledged | resolved
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+}
+
+model RestaurantPayment {
+  id         String          @id @default(uuid())
+  tenantId   String
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderId    String
+  order      RestaurantOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount     Decimal         @db.Decimal(10, 2)
+  method     String          @db.VarChar(20) // cash | upi | card | online | other
+  reference  String?         @db.VarChar(120)
+  status     String          @default("completed") @db.VarChar(20) // completed | refunded
+  notes      String?         @db.VarChar(300)
+  receivedBy String?         @db.VarChar(191)
+  createdAt  DateTime        @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([orderId])
+}
+
+model RestaurantFeedback {
+  id            String   @id @default(uuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderId       String?  @unique @db.VarChar(191)
+  tableName     String?  @db.VarChar(60)
+  rating        Int
+  foodRating    Int?
+  serviceRating Int?
+  comment       String?  @db.Text
+  customerName  String?  @db.VarChar(120)
+  customerPhone String?  @db.VarChar(32)
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+/// One row per restaurant WhatsApp notification attempt.
+model RestaurantNotificationLog {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderId   String?  @db.VarChar(191)
+  event     String   @db.VarChar(40)
+  recipient String   @db.VarChar(32)
+  audience  String   @default("customer") @db.VarChar(20) // customer | staff
+  status    String   @db.VarChar(20) // sent | failed | skipped
+  error     String?  @db.VarChar(300)
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
