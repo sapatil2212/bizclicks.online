@@ -52,10 +52,10 @@ export function Footer() {
             />
           </Link>
           <p className="text-xs text-[var(--m-text-tertiary)] leading-relaxed max-w-sm">
-            {footer.footerDescription}
+            ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. We enable businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.
           </p>
-          <p className="text-xs font-medium text-[var(--m-text-secondary)]">
-            {footer.attributionText}
+          <p className="text-[11px] text-[var(--m-text-muted)]">
+            ChatNexGen is a product operated by SAP DigiTech Solutions.
           </p>
         </div>
 
@@ -91,11 +91,11 @@ export function Footer() {
         <div className="col-span-1 md:col-span-2 space-y-4">
           <h6 className="text-[10px] uppercase font-bold tracking-wider text-[var(--m-text-tertiary)]">Contact Us</h6>
           <ul className="space-y-2.5 text-xs text-[var(--m-text-muted)]">
-            <li className="font-semibold text-[var(--m-text-secondary)]">{branding.siteName || "ChatNexGen"}</li>
-            <li className="text-[11px] text-[var(--m-text-tertiary)]">{footer.companyName || "SAP DigiTech Solutions"}</li>
+            <li className="font-semibold text-[var(--m-text-secondary)]">ChatNexGen</li>
+            <li className="text-[11px] text-[var(--m-text-tertiary)]">SAP DigiTech Solutions</li>
             <li>
               <span className="block text-[11px] text-[var(--m-text-tertiary)] font-medium">Registered office:</span>
-              {COMPANY_CONTACT.office}
+              Pune, Maharashtra, India
             </li>
             <li>
               <span className="block text-[11px] text-[var(--m-text-tertiary)] font-medium">Phone / WhatsApp:</span>
@@ -115,16 +115,8 @@ export function Footer() {
 
       {/* Meta API disclaimer & Copyright footer */}
       <div className="max-w-[1360px] mx-auto mt-12 pt-8 border-t border-[var(--m-border-primary)]/50 space-y-4 relative z-10 text-center">
-        {footer.disclaimerText && (
-          <p className="text-[10px] leading-relaxed text-[var(--m-text-muted)] max-w-3xl mx-auto">
-            &quot;{footer.disclaimerText}&quot;
-          </p>
-        )}
         <div className="text-[10px] text-[var(--m-text-muted)] pt-2 space-y-1">
           <p>{footer.copyrightText}</p>
-          <p className="text-xs font-medium text-[var(--m-text-secondary)]">
-            {footer.attributionText}
-          </p>
         </div>
       </div>
     </footer>

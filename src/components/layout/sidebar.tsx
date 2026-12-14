@@ -274,7 +274,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           <div className="my-3 border-t border-sidebar-border/60" />
 
           <div className="px-2.5 mb-1.5 text-[10px] font-semibold text-sidebar-foreground/50 uppercase tracking-wider">
-            {isDoctor ? "My practice" : isHealthcare ? "Clinic" : "Business"}
+            {isDoctor ? "My practice" : isHealthcare ? "Clinic" : segment === "restaurant" ? "Restaurant" : "Business"}
           </div>
 
           <ul className="flex flex-col gap-0.5 mb-2">

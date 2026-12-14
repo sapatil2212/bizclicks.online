@@ -303,65 +303,103 @@ export default function HomePage() {
       <ScrollReveal>
       <section className="box-content px-4 py-16 sm:px-6 sm:py-20 lg:px-8 max-w-[1360px] mx-auto">
         {/* dark gradient card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-8 py-16 text-center sm:px-16 sm:py-20">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a0f1a] via-[#0d1521] to-[#0a1118]">
 
           {/* grid texture */}
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.07]"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
             style={{
               backgroundImage:
-                "repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 1px,transparent 48px),repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 1px,transparent 48px)",
+                "repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 1px,transparent 56px),repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 1px,transparent 56px)",
             }}
           />
 
           {/* emerald glow blobs */}
-          <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-emerald-500/20 blur-[100px]" />
-          <div className="pointer-events-none absolute -bottom-24 -right-24 size-96 rounded-full bg-emerald-600/15 blur-[100px]" />
-          <div className="pointer-events-none absolute left-1/2 top-1/2 size-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
+          <div className="pointer-events-none absolute -left-32 -top-32 size-[480px] rounded-full bg-emerald-500/15 blur-[120px]" />
+          <div className="pointer-events-none absolute -bottom-32 -right-32 size-[480px] rounded-full bg-emerald-500/10 blur-[120px]" />
+          <div className="pointer-events-none absolute right-1/4 top-0 size-[300px] rounded-full bg-teal-500/8 blur-[90px]" />
+
+          {/* top accent line */}
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
 
           {/* content */}
-          <div className="relative z-10 mx-auto max-w-2xl space-y-6">
-            {/* eyebrow */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
-              </span>
-              Get started today
+          <div className="relative z-10 grid items-center gap-10 px-8 py-14 sm:px-14 sm:py-18 lg:grid-cols-[1fr_auto] lg:gap-16 lg:px-16 lg:py-20">
+
+            {/* left: copy */}
+            <div className="max-w-2xl">
+              {/* eyebrow */}
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                <span className="relative flex size-1.5">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
+                </span>
+                Get started today
+              </div>
+
+              <h2 className="mb-4 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
+                Ready to Automate{" "}
+                <span className="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
+                  your WhatsApp?
+                </span>
+              </h2>
+
+              <p className="mb-7 max-w-lg text-sm leading-relaxed text-slate-400">
+                Get started in minutes. Connect your Meta Business account, set up your AI customer support workspace, and watch your business scale.
+              </p>
+
+              {/* CTAs */}
+              <div className="flex flex-wrap items-center gap-3">
+                <MagneticButton>
+                  <Link
+                    href="/signup"
+                    className="group inline-flex items-center gap-2 rounded-xl bg-[#00C975] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(0,201,117,0.35)] transition-all duration-300 hover:-translate-y-px hover:bg-[#00B368] hover:shadow-[0_0_40px_rgba(0,201,117,0.5)]"
+                  >
+                    Start Free Trial
+                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                  </Link>
+                </MagneticButton>
+
+                <BookDemoTrigger className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/6 px-6 py-3 text-sm font-semibold text-white/80 backdrop-blur-sm transition-all duration-300 hover:border-white/30 hover:bg-white/10 hover:text-white">
+                  Contact Enterprise
+                </BookDemoTrigger>
+              </div>
+
+              {/* trust micro-line */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+                {[
+                  { icon: "🔒", text: "No credit card required" },
+                  { icon: "✅", text: "Official Meta Cloud API" },
+                  { icon: "⚡", text: "Setup in 30 min" },
+                ].map(({ icon, text }) => (
+                  <span key={text} className="flex items-center gap-1.5">
+                    <span>{icon}</span>
+                    {text}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            <h2 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
-              Ready to Automate{" "}
-              <span className="bg-gradient-to-r from-emerald-400 to-emerald-300 bg-clip-text text-transparent">
-                your WhatsApp?
-              </span>
-            </h2>
-
-            <p className="mx-auto max-w-lg text-sm leading-relaxed text-slate-400">
-              Get started in minutes. Connect your Meta Business account, set up your AI customer support workspace, and watch your business scale.
-            </p>
-
-            <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
-              <MagneticButton>
-                <Link
-                  href="/login"
-                  className="group inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_0_32px_rgba(16,185,129,0.4)] transition-all duration-300 hover:-translate-y-px hover:bg-emerald-400 hover:shadow-[0_0_48px_rgba(16,185,129,0.5)]"
+            {/* right: stat cards */}
+            <div className="grid grid-cols-2 gap-3 lg:w-56 lg:grid-cols-1">
+              {[
+                { value: "10x", label: "Faster response time" },
+                { value: "98%", label: "Message delivery rate" },
+                { value: "30 min", label: "Average setup time" },
+                { value: "24/7", label: "AI handles queries" },
+              ].map(({ value, label }) => (
+                <div
+                  key={label}
+                  className="rounded-2xl border border-white/8 bg-white/5 px-4 py-4 backdrop-blur-sm"
                 >
-                  Start Free Trial
-                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                </Link>
-              </MagneticButton>
-
-              <BookDemoTrigger className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-6 py-3 text-sm font-semibold text-white/80 backdrop-blur-sm transition-all duration-300 hover:border-white/30 hover:bg-white/12 hover:text-white">
-                Contact Enterprise
-              </BookDemoTrigger>
+                  <p className="text-2xl font-bold text-white lg:text-3xl">{value}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{label}</p>
+                </div>
+              ))}
             </div>
-
-            {/* trust micro-line */}
-            <p className="pt-2 text-[11px] text-slate-500">
-              No credit card required · Official Meta Cloud API · Setup in 30 min
-            </p>
           </div>
+
+          {/* bottom accent line */}
+          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
         </div>
       </section>
       </ScrollReveal>

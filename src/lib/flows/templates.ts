@@ -492,6 +492,69 @@ const ROOM_RESERVATION: FlowTemplate = {
 };
 
 // ============================================================
+// 6b. Table reservation — restaurants
+// ============================================================
+const TABLE_RESERVATION: FlowTemplate = {
+  slug: "table_reservation",
+  name: "Table reservation",
+  description:
+    "Take table bookings on WhatsApp — date and time, number of guests, and any special request — then hand off to confirm the table.",
+  icon: "CalendarClock",
+  segments: ["restaurant"],
+  trigger_type: "keyword",
+  trigger_config: {
+    keywords: ["table", "reserve", "reservation", "book", "booking"],
+    match_type: "contains",
+  },
+  entry_node_id: "start",
+  nodes: [
+    { node_key: "start", node_type: "start", config: { next_node_key: "intro" } },
+    {
+      node_key: "intro",
+      node_type: "send_message",
+      config: {
+        text: "Hello! 🍽️ Happy to reserve a table for you. Just a few quick details.",
+        next_node_key: "ask_when",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "ask_when",
+      node_type: "collect_input",
+      config: {
+        prompt_text: "Which date and time would you like the table for?",
+        var_key: "when",
+        next_node_key: "ask_guests",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "ask_guests",
+      node_type: "collect_input",
+      config: {
+        prompt_text: "How many guests will be dining?",
+        var_key: "guests",
+        next_node_key: "ask_request",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "ask_request",
+      node_type: "collect_input",
+      config: {
+        prompt_text: "Any special request? (e.g. birthday, outdoor seating, high chair). Reply \"no\" if none.",
+        var_key: "request",
+        next_node_key: "handoff",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "handoff",
+      node_type: "handoff",
+      config: {
+        note: "Table reservation — when={{vars.when}}, guests={{vars.guests}}, request={{vars.request}}. Confirm the table with the guest.",
+      } as HandoffNodeConfig,
+    },
+  ],
+};
+
+// ============================================================
 // 7. Course enquiry — education
 // ============================================================
 const COURSE_ENQUIRY: FlowTemplate = {
@@ -556,6 +619,7 @@ const TEMPLATES: Record<string, FlowTemplate> = {
   appointment_booking: APPOINTMENT_BOOKING,
   quote_request: QUOTE_REQUEST,
   room_reservation: ROOM_RESERVATION,
+  table_reservation: TABLE_RESERVATION,
   course_enquiry: COURSE_ENQUIRY,
 };
 

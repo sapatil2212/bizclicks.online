@@ -38,6 +38,9 @@ const pageTitles: Record<string, string> = {
   "/healthcare/staff": "Staff & Doctors",
   "/healthcare/faqs": "AI Knowledge Base",
   "/healthcare/logs": "AI Chat Logs",
+  "/restaurant/appointments": "Table Reservations",
+  "/restaurant/setup": "Restaurant Setup",
+  "/restaurant/faqs": "AI Knowledge Base",
 };
 
 const SEGMENT_PAGE_TITLES: Array<[RegExp, string]> = [

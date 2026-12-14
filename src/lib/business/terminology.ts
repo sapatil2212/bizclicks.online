@@ -120,6 +120,21 @@ export const SEGMENTS: Record<string, BusinessTerminology> = {
     clientPluralLabel: "Guests",
     specializationLabel: "Role (e.g. Front Desk, Concierge)",
   },
+  restaurant: {
+    segment: "restaurant",
+    businessNameLabel: "Restaurant / Cafe Name",
+    businessSetupLabel: "Restaurant Setup",
+    staffLabel: "Staff Member",
+    staffPluralLabel: "Chefs & Staff",
+    serviceLabel: "Menu Item",
+    servicePluralLabel: "Menu Items",
+    bookingLabel: "Table Reservation",
+    bookingPluralLabel: "Table Reservations",
+    dashboardTitle: "Restaurant Reservations & Automation Dashboard",
+    clientLabel: "Guest",
+    clientPluralLabel: "Guests",
+    specializationLabel: "Role (e.g. Chef, Manager, Server)",
+  },
   pet: {
     segment: "pet",
     businessNameLabel: "Pet Center Name",
@@ -191,6 +206,9 @@ export function getBusinessSegment(businessType: string | null | undefined): str
   if (type.includes("automotive")) return "automotive";
   if (type.includes("medical") || type.includes("allied health")) return "healthcare";
   if (type.includes("education") || type.includes("training")) return "education";
+  // Restaurants, cafés, cloud kitchens and bakeries. Checked before
+  // "hospitality", whose older signup hint also listed restaurants.
+  if (/restaurant|caf[eé]|cloud kitchen|bakery/.test(type)) return "restaurant";
   if (type.includes("hospitality")) return "hospitality";
   if (type.includes("pet")) return "pet";
   return "business";

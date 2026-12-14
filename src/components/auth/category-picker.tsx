@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Briefcase, Car, Check, ChevronDown, Dumbbell, GraduationCap, Hotel, PawPrint, Scissors, Search, Stethoscope, Store, Wrench, X } from "lucide-react";
+import { Briefcase, Car, Check, ChevronDown, Dumbbell, GraduationCap, Hotel, PawPrint, Scissors, Search, Stethoscope, Store, UtensilsCrossed, Wrench, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,8 @@ export const BUSINESS_CATEGORY_GROUPS = [
     group: "Education & hospitality",
     items: [
       { label: "Education & Training", hint: "Schools, coaching classes, courses", icon: GraduationCap },
-      { label: "Hospitality", hint: "Hotels, restaurants, travel, events", icon: Hotel },
+      { label: "Restaurant", hint: "Restaurants, cafes, cloud kitchens, bakeries", icon: UtensilsCrossed },
+      { label: "Hospitality", hint: "Hotels, resorts, travel, events", icon: Hotel },
     ],
   },
   {

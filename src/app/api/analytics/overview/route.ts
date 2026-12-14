@@ -48,6 +48,7 @@ export const GET = createHandler({
       contactsTotal, contactsNew, contactsPrev, openConversations, unread,
       messages, msgTotals, contactsSeries, campaignAgg,
       appts, apptsPrev, upcoming, upcomingCount, enquiries, enquiriesPrev, aiLogsBiz, aiLogsClinic, recentConversations,
+      todayCount, pendingCount, catalog,
     ] = await Promise.all([
       systemDb.contact.count({ where: { tenantId } }),
       systemDb.contact.count({ where: { tenantId, createdAt: { gte: since } } }),
@@ -93,6 +94,15 @@ export const GET = createHandler({
         take: 6,
         select: { id: true, lastMessageText: true, lastMessageAt: true, unreadCount: true, contact: { select: { name: true, phone: true } } },
       }),
+      // Bookings for today (still on) and upcoming ones awaiting confirmation.
+      clinic
+        ? systemDb.appointment.count({ where: { clinicId: clinic.id, status: 'scheduled', appointmentDate: today } })
+        : business
+          ? systemDb.businessEnquiry.count({ where: { businessId: business.id, status: { in: ['pending', 'confirmed'] }, preferredDate: today } })
+          : 0,
+      business && !clinic ? systemDb.businessEnquiry.count({ where: { businessId: business.id, status: 'pending', preferredDate: { gte: today } } }) : 0,
+      // Services offered (a restaurant's menu items), by category.
+      business && !clinic ? systemDb.businessService.findMany({ where: { businessId: business.id, isActive: true }, select: { category: true }, take: 5000 }) : [],
     ]);
 
     // ── daily series ───────────────────────────────────────────────
@@ -150,13 +160,14 @@ export const GET = createHandler({
         contacts: { total: contactsTotal, new: contactsNew, trend: trend(contactsNew, contactsPrev) },
         conversations: { open: openConversations, unread: unread._sum.unreadCount ?? 0 },
         messages: { inbound: inboundTotal, outbound: outboundTotal },
-        bookings: { total: bookingsTotal, trend: trend(bookingsTotal, bookingsPrev), upcoming: upcomingCount },
+        bookings: { total: bookingsTotal, trend: trend(bookingsTotal, bookingsPrev), upcoming: upcomingCount, today: todayCount, pending: pendingCount },
         campaigns: { sent: camp.recipients, deliveryRate: pct(camp.delivered, camp.recipients), readRate: pct(camp.read, camp.recipients), replyRate: pct(camp.replied, camp.recipients) },
         aiReplies: aiLogsBiz.length + (aiLogsClinic as unknown[]).length,
       },
       series: { days, inbound, outbound, newContacts, bookings },
       bookingsByStatus: countBy(bookingRows, (b) => b.status),
       bookingsByGroup: countBy(bookingRows, (b) => b.group).slice(0, 6),
+      catalog: { items: catalog.length, categories: countBy(catalog, (s) => s.category?.trim() || 'Uncategorised').slice(0, 6) },
       intents,
       upcoming: (upcoming as Array<Record<string, unknown>>).map((u) => ({
         id: u.id as string,
