@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { detectVertical, libraryFor } from '@/lib/whatsapp/appointment-template-library';
-import { getBusinessSegment, isOtherBusinessType, otherBusinessCategory, otherBusinessType } from './terminology';
+import { getBusinessSegment, getTerminology, isOtherBusinessType, otherBusinessCategory, otherBusinessType } from './terminology';
 
 describe('"Other" business category', () => {
   it('saves the typed category after "Other:"', () => {
@@ -36,5 +36,25 @@ describe('"Other" business category', () => {
     for (const clinicOnly of ['token_confirmation', 'prescription', 'queue_status'] as const) expect(events).not.toContain(clinicOnly);
     // An Other business that set up a clinic anyway keeps the clinic wording.
     expect(detectVertical({ hasClinic: true, clinicType: 'Dental clinic', businessType: 'Other' })).toBe('dental');
+  });
+});
+
+describe('Restaurant business category', () => {
+  it('opens the restaurant dashboard with restaurant wording', () => {
+    expect(getBusinessSegment('Restaurant')).toBe('restaurant');
+    expect(getBusinessSegment('Cafe & Bakery')).toBe('restaurant');
+    expect(getBusinessSegment('Cloud Kitchen')).toBe('restaurant');
+    const term = getTerminology('restaurant');
+    expect(term.bookingPluralLabel).toBe('Table Reservations');
+    expect(term.clientLabel).toBe('Guest');
+    expect(term.servicePluralLabel).toBe('Menu Items');
+  });
+
+  it('leaves the other categories where they were', () => {
+    expect(getBusinessSegment('Hospitality')).toBe('hospitality');
+    expect(getBusinessSegment('Other: Restaurant')).toBe('business');
+    expect(getBusinessSegment('Gym & Fitness')).toBe('wellness');
+    expect(getBusinessSegment('Beauty & Personal Care')).toBe('beauty');
+    expect(detectVertical({ hasClinic: false, businessType: 'Restaurant' })).toBe('other');
   });
 });

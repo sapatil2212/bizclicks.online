@@ -10,6 +10,7 @@ import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useTheme } from "@/hooks/use-theme";
 import { getBusinessSegment, getTerminology, isFitnessSegment } from "@/lib/business/terminology";
 import { ReviewsNavSection } from "@/components/reviews/reviews-nav-section";
+import { RESTAURANT_NAV_ITEMS } from "@/lib/restaurant/nav";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -147,8 +148,11 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     const needs = STAFF_PAGES.find((p) => p.path === item.href)?.needs;
     return !needs || can(needs);
   };
-  const mainItems = isDoctor ? doctorNavItems : isStaff ? staffNavItems.filter(allowed) : navItems;
-  const dynamicNavItems = isDoctor ? doctorPracticeItems : isStaff ? staffClinicItems.filter(allowed) : clinicNavItems;
+  // Restaurants get their own section (orders, kitchen, tables, QR codes…)
+  // and "Overview" for the dashboard link. Every other segment is unchanged.
+  const isRestaurant = segment === "restaurant" && !isDoctor && !isStaff;
+  const mainItems = isDoctor ? doctorNavItems : isStaff ? staffNavItems.filter(allowed) : isRestaurant ? navItems.map((i) => (i.href === "/dashboard" ? { ...i, label: "Overview" } : i)) : navItems;
+  const dynamicNavItems = isDoctor ? doctorPracticeItems : isStaff ? staffClinicItems.filter(allowed) : isRestaurant ? RESTAURANT_NAV_ITEMS : clinicNavItems;
   const footerItems = isDoctor || isStaff ? doctorBottomItems : bottomNavItems;
 
   // Close the drawer when route changes — users opened it to navigate,

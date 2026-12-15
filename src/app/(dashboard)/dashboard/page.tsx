@@ -11,10 +11,12 @@ import { Button } from '@/components/ui/button';
 import { AreaChart, BarList, Donut } from '@/components/dashboard/charts';
 import { BookingLinkCard } from '@/components/booking/booking-link-card';
 import { DoctorDashboard } from '@/components/doctor/doctor-dashboard';
+import { RestaurantDashboard } from '@/components/restaurant/restaurant-dashboard';
 import { StaffDashboard } from '@/components/staff/staff-dashboard';
 import { useAuth } from '@/hooks/use-auth';
 import { useTenantEvents } from '@/hooks/use-tenant-events';
 import { isStaffRole } from '@/lib/auth/staff-access';
+import { getBusinessSegment } from '@/lib/business/terminology';
 
 interface Overview {
   segment: 'healthcare' | 'business';
@@ -88,11 +90,18 @@ function Skeleton() {
   );
 }
 
-/** Doctors get their practice dashboard, clinic staff the front-desk one, everyone else the workspace one. */
+/**
+ * Doctors get their practice dashboard, clinic staff the front-desk one,
+ * restaurants their own, everyone else the workspace one.
+ */
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   if (user?.role === 'doctor') return <DoctorDashboard />;
-  return isStaffRole(user?.role) ? <StaffDashboard /> : <WorkspaceDashboard />;
+  if (isStaffRole(user?.role)) return <StaffDashboard />;
+  // Wait for profile before branching on business type to avoid a flash of WorkspaceDashboard.
+  if (!profile) return <Skeleton />;
+  if (getBusinessSegment(profile?.business_type) === 'restaurant') return <RestaurantDashboard />;
+  return <WorkspaceDashboard />;
 }
 
 function WorkspaceDashboard() {

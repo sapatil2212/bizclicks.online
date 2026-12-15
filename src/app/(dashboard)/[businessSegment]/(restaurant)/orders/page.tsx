@@ -53,6 +53,9 @@ export default function LiveOrdersPage() {
     try {
       replace(await moveOrder(o, next));
       toast.success(`#${o.orderNumber}: ${ORDER_STATUS_LABEL[next]}`);
+      // For non-active scopes the optimistic update doesn't remove completed /
+      // cancelled orders from the list; a fresh fetch ensures the tab is consistent.
+      if (scope !== "active") void reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed");
     } finally {

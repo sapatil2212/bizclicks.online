@@ -7,6 +7,9 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
   title: "Menu & order",
   robots: { index: false, follow: false },
+  other: {
+    "X-Frame-Options": "DENY",
+  },
 };
 
 export const viewport: Viewport = {

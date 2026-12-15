@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  BellRing, BookOpenText, CalendarClock, ChefHat, Clock, CreditCard, IndianRupee, LayoutGrid, Megaphone, MessageSquare,
+  BellRing, BookOpenText, ChefHat, Clock, CreditCard, IndianRupee, LayoutGrid, Megaphone, MessageSquare,
   QrCode, Receipt, RefreshCw, Star, UtensilsCrossed,
 } from 'lucide-react';
 
@@ -122,7 +122,6 @@ export function RestaurantDashboard() {
                   <div className="flex justify-between"><dt className="text-muted-foreground">Menu items in stock</dt><dd className="font-semibold">{data.menu.available}/{data.menu.items}</dd></div>
                 </dl>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" render={<Link href="/restaurant/appointments" />} className="gap-1.5"><CalendarClock className="size-3.5" /> Reservations</Button>
                   <Button size="sm" variant="outline" render={<Link href="/restaurant/tables" />} className="gap-1.5"><LayoutGrid className="size-3.5" /> Tables</Button>
                 </div>
               </Panel>

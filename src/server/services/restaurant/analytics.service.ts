@@ -7,15 +7,17 @@ import { z } from 'zod';
 
 import { ACTIVE_ORDER_STATUSES } from '@/lib/restaurant/constants';
 import { type TenantDb } from '../../kernel';
-import { CLINIC_TIME_ZONE } from '../appointment.service';
 import { num } from './common';
+
+/** Timezone used for bucketing restaurant daily totals and hourly heatmaps. */
+const RESTAURANT_TIME_ZONE = process.env.APP_TIMEZONE || 'Asia/Kolkata';
 
 const DAY = 86_400_000;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function parts(d: Date) {
   return Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', { timeZone: CLINIC_TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit' })
+    new Intl.DateTimeFormat('en-US', { timeZone: RESTAURANT_TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit' })
       .formatToParts(d)
       .map((x) => [x.type, x.value]),
   ) as Record<string, string>;
@@ -29,7 +31,7 @@ const hourOf = (d: Date) => Number(parts(d).hour) % 24;
 /** UTC offset of the app time zone at an instant, in ms. */
 function tzOffsetMs(d: Date) {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', { timeZone: CLINIC_TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    new Intl.DateTimeFormat('en-US', { timeZone: RESTAURANT_TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
       .formatToParts(d)
       .map((x) => [x.type, x.value]),
   ) as Record<string, string>;
