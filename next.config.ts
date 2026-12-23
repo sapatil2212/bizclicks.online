@@ -61,6 +61,10 @@ const nextConfig: NextConfig = {
   // worker failed: Cannot find module './pdf.worker.mjs'"), so load it with
   // plain Node `require` from node_modules instead.
   serverExternalPackages: ["pdf-parse"],
+  // Next.js 16 typechecks again after Turbopack compile. On a VPS that step
+  // stays on "Running TypeScript" until the process is killed. Skip it here.
+  // Run `npm run typecheck` when you want the real TypeScript check.
+  typescript: { ignoreBuildErrors: true },
   // The auth pages' dashboard preview uses quality 70; the default only allows 75.
   images: { qualities: [70, 75] },
   experimental: {
