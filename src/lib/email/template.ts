@@ -4,21 +4,13 @@
  * All transactional emails (OTP verification, password reset, account
  * activation, admin notifications, demo bookings) are built from these
  * helpers so they share one consistent, modern look:
- *  - centered ChatNexGen logo (light-mode navbar logo)
+ *  - the product name as text
  *  - faint gray border card on a soft gray background
  *  - compact typography and OTP digits
  *
  * Styles are inlined on every element for maximum email-client compatibility.
  */
 
-// The logo is a ChatNexGen brand asset and must load from a publicly reachable
-// URL in every recipient's inbox. It intentionally uses the canonical brand
-// domain (matching the OG image host in app/layout.tsx) rather than a
-// per-deployment NEXT_PUBLIC_SITE_URL, which may be a private/placeholder host.
-// Override with EMAIL_LOGO_URL if the logo is hosted elsewhere.
-const LOGO_URL =
-  process.env.EMAIL_LOGO_URL ||
-  "https://chatnexgen.online/images/logo/chatnexgen-logo-light.png";
 const SUPPORT_EMAIL = "chatnexgen@gmail.com";
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
@@ -139,8 +131,9 @@ export function emailLayout(opts: {
           <tr>
             <td style="padding:36px 36px 32px 36px;text-align:${align};">
               <!-- Logo -->
-              <div style="text-align:center;margin-bottom:26px;">
-                <img src="${LOGO_URL}" alt="ChatNexGen" height="30" style="height:30px;width:auto;display:inline-block;border:0;outline:none;text-decoration:none;">
+              <div style="text-align:center;margin-bottom:22px;font-family:${FONT};">
+                <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;color:${C.heading};line-height:1;">bizclicks</div>
+                <div style="margin-top:6px;font-size:11px;color:${C.muted};">A product of SAP DigiTech Solutions.</div>
               </div>
               ${opts.contentHtml}
             </td>
@@ -150,7 +143,7 @@ export function emailLayout(opts: {
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="480" style="width:480px;max-width:100%;">
           <tr>
             <td style="padding:18px 36px 0 36px;text-align:center;font-family:${FONT};font-size:11px;line-height:1.6;color:${C.muted};">
-              This is an automated email from ChatNexGen.<br>
+              This is an automated email from bizclicks, a product of SAP DigiTech Solutions.<br>
               Need help? Reach us at <a href="mailto:${SUPPORT_EMAIL}" style="color:${C.brand};text-decoration:none;">${SUPPORT_EMAIL}</a>.
             </td>
           </tr>

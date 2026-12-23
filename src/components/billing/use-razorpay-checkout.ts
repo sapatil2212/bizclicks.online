@@ -78,7 +78,7 @@ export function useRazorpayCheckout({ onActivated, initialBusy = null }: { onAct
         order_id: o.orderId,
         amount: o.finalPaise,
         currency: o.currency,
-        name: "ChatNexGen",
+        name: "bizclicks",
         description: o.description,
         image: "/favicon.png",
         prefill: o.prefill,

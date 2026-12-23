@@ -67,13 +67,13 @@ const errField = (e: unknown) => {
 };
 
 const SETUP_STEPS: React.ReactNode[] = [
-  <>In <a href="https://business.facebook.com" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Meta Business Suite</a>, use the ChatNexGen business and its WhatsApp Business Account.</>,
+  <>In <a href="https://business.facebook.com" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Meta Business Suite</a>, use the bizclicks business and its WhatsApp Business Account.</>,
   <>On <span className="text-primary">developers.facebook.com</span> open the app, then <b>WhatsApp → API Setup</b>. Copy the <b>Phone Number ID</b> and the <b>WhatsApp Business Account ID</b>.</>,
   <>Under <b>Business Settings → System Users</b> create a <b>permanent token</b> with <code className="font-mono">whatsapp_business_messaging</code> and <code className="font-mono">whatsapp_business_management</code>.</>,
   <>Optional but recommended: copy the <b>App secret</b> from <b>App settings → Basic</b>, so webhooks for this number are signature-checked.</>,
   <>Paste the values here and click <b>Save and connect</b>. The token is checked with Meta; the token and secret are stored encrypted.</>,
   <>In <b>WhatsApp → Configuration → Webhook</b>, paste the <b>Callback URL</b> and <b>Verify token</b> from this page, then subscribe to <b>messages</b>.</>,
-  <>Under <b>Message templates</b> below, click <b>Create &amp; send to Meta</b> for the ChatNexGen welcome template (or create your own). Meta reviews it, usually within minutes.</>,
+  <>Under <b>Message templates</b> below, click <b>Create &amp; send to Meta</b> for the bizclicks welcome template (or create your own). Meta reviews it, usually within minutes.</>,
   <>The welcome template is linked to the welcome message straight away and goes out to new tenants once Meta approves it. Send a test to your own number after approval.</>,
 ];
 
@@ -162,14 +162,14 @@ function ConnectionSection({ status, onChange }: { status: Status; onChange: () 
             {connected ? <CheckCircle2 className="mt-0.5 size-4 text-emerald-600 dark:text-emerald-400" /> : c ? <AlertTriangle className="mt-0.5 size-4 text-amber-600 dark:text-amber-400" /> : <XCircle className="mt-0.5 size-4 text-muted-foreground" />}
             <div>
               <p className="text-sm font-semibold">
-                {connected ? `ChatNexGen WhatsApp connected${c?.verifiedName ? ` · ${c.verifiedName}` : ""}` : c ? "ChatNexGen WhatsApp needs attention" : "ChatNexGen WhatsApp not connected"}
+                {connected ? `bizclicks WhatsApp connected${c?.verifiedName ? ` · ${c.verifiedName}` : ""}` : c ? "bizclicks WhatsApp needs attention" : "bizclicks WhatsApp not connected"}
               </p>
               <p className="mt-0.5 text-[12px] text-muted-foreground">
                 {connected
                   ? [c?.displayPhone, status.welcome.enabled ? `Welcome message on (${status.welcome.trigger === "registered" ? "on registration" : "on first activation"})` : "Welcome message off"].filter(Boolean).join(" · ")
                   : c
                     ? status.health?.message
-                    : "Connect the official ChatNexGen number to send a welcome message to every new tenant."}
+                    : "Connect the official bizclicks number to send a welcome message to every new tenant."}
               </p>
             </div>
           </div>
@@ -293,7 +293,7 @@ function ConnectionSection({ status, onChange }: { status: Status; onChange: () 
       <ConfirmationDialog
         isOpen={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title="Disconnect the ChatNexGen WhatsApp number?"
+        title="Disconnect the bizclicks WhatsApp number?"
         description="The saved Phone Number ID, WABA ID and token are removed from this dashboard."
         notes={["New tenants stop getting the WhatsApp welcome message until a number is connected again.", "Tenants' own WhatsApp connections are not affected."]}
         confirmText="Disconnect"
@@ -388,7 +388,7 @@ function WelcomeSection({ status, onChange }: { status: Status; onChange: () => 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Send className="size-3.5 text-primary" /> Welcome message to new tenants</h3>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">Sent from the ChatNexGen number to the mobile number given at signup. WhatsApp only allows an approved template for the first message.</p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Sent from the bizclicks number to the mobile number given at signup. WhatsApp only allows an approved template for the first message.</p>
         </div>
         <label className="flex items-center gap-2 text-[12px] font-medium">
           <Switch checked={enabled} onCheckedChange={(v: boolean) => setEnabled(v)} disabled={!connected} aria-label="Send the welcome message" />
@@ -536,7 +536,7 @@ function RecentSends({ status }: { status: Status }) {
   return (
     <section className="rounded-2xl border border-border/70 bg-card p-4">
       <h3 className="text-sm font-semibold">Recent messages</h3>
-      <p className="mt-0.5 text-[12px] text-muted-foreground">The last {status.recent.length} welcome and test messages from the ChatNexGen number.</p>
+      <p className="mt-0.5 text-[12px] text-muted-foreground">The last {status.recent.length} welcome and test messages from the bizclicks number.</p>
       <div className="mt-2 divide-y divide-border/70">
         {status.recent.map((r, i) => (
           <div key={`${r.at}-${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[12px]">

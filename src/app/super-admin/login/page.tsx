@@ -7,6 +7,7 @@ import { Eye, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BrandWordmark } from "@/components/brand/wordmark";
 
 export default function SuperAdminLoginPage() {
   const router = useRouter();
@@ -75,11 +76,8 @@ export default function SuperAdminLoginPage() {
   return (
     <div className="relative flex min-h-screen flex-col bg-muted/30">
       <div className="flex items-center justify-between px-5 pt-5 sm:px-8">
-        <Link href="/" aria-label="ChatNexGen home" className="flex items-center gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo/chatnexgen-logo-light.png" alt="ChatNexGen" className="h-7 w-auto object-contain dark:hidden" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo/chatnexgen-logo.png" alt="ChatNexGen" className="hidden h-7 w-auto object-contain dark:block" />
+        <Link href="/" aria-label="bizclicks home" className="flex items-center text-foreground">
+          <BrandWordmark />
         </Link>
       </div>
 
@@ -92,7 +90,7 @@ export default function SuperAdminLoginPage() {
               </span>
               <div className="min-w-0">
                 <h1 className="text-xl font-bold tracking-tight">Admin sign in</h1>
-                <p className="text-[12px] text-muted-foreground">ChatNexGen super admin portal</p>
+                <p className="text-[12px] text-muted-foreground">bizclicks super admin portal</p>
               </div>
             </div>
 

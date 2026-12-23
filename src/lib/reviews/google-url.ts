@@ -67,5 +67,5 @@ export const GOOGLE_LINK_STEPS = [
   'Select "Read reviews".',
   'Select "Get more reviews".',
   'Copy the review link that appears.',
-  'Paste it into ChatNexGen.',
+  'Paste it into bizclicks.',
 ];

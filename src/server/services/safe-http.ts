@@ -63,7 +63,7 @@ export function safeRequest(input: SafeRequestInput): Promise<SafeResponse> {
         path: `${url.pathname}${url.search}`,
         method: input.method,
         headers: {
-          'User-Agent': 'ChatNexGen-Flows/1.0',
+          'User-Agent': 'bizclicks-Flows/1.0',
           Accept: 'application/json, text/plain;q=0.8, */*;q=0.5',
           ...(input.body !== undefined ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(input.body) } : {}),
           ...(input.headers ?? {}),

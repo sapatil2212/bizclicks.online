@@ -10,6 +10,7 @@ import {
   Mail, Phone, MapPin, Send, Palette, Layout, Server, Lock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandWordmark } from "@/components/brand/wordmark";
 
 type TabType = "branding" | "footer" | "contact" | "smtp" | "announcements" | "articles" | "changelog";
 
@@ -62,7 +63,7 @@ export default function SuperAdminCmsPage() {
 
   // CMS Settings States
   const [branding, setBranding] = useState({
-    siteName: "ChatNexGen",
+    siteName: "bizclicks",
     siteTagline: "AI-Powered WhatsApp CRM & Marketing Automation",
     logoLightUrl: "/images/logo/chatnexgen-logo-light.png",
     logoDarkUrl: "/images/logo/chatnexgen-logo.png",
@@ -73,11 +74,11 @@ export default function SuperAdminCmsPage() {
   const [footer, setFooter] = useState({
     companyName: "SAP DigiTech Solutions",
     attributionText: "A product of SAP DigiTech Solutions.",
-    copyrightText: "© 2026 ChatNexGen Technologies. All rights reserved.",
+    copyrightText: "© 2026 SAP DigiTech Solutions. All rights reserved.",
     footerDescription:
-      "ChatNexGen is a premium AI-powered WhatsApp CRM and customer support automation platform. Automate business communication, configure smart chatbots, organize leads, and sync calendar reminders using the official WhatsApp Business API.",
+      "bizclicks is a premium AI-powered WhatsApp CRM and customer support automation platform. Automate business communication, configure smart chatbots, organize leads, and sync calendar reminders using the official WhatsApp Business API.",
     disclaimerText:
-      "ChatNexGen uses WhatsApp Business API solutions in accordance with Meta and WhatsApp Business policies. Businesses are responsible for obtaining user consent before initiating communication.",
+      "bizclicks uses WhatsApp Business API solutions in accordance with Meta and WhatsApp Business policies. Businesses are responsible for obtaining user consent before initiating communication.",
     socialLinks: {
       linkedin: "https://linkedin.com",
       twitter: "https://twitter.com",
@@ -100,7 +101,7 @@ export default function SuperAdminCmsPage() {
     port: 587,
     user: "infomedinexplus@gmail.com",
     pass: "",
-    fromName: "ChatNexGen Support",
+    fromName: "bizclicks Support",
     fromEmail: "infomedinexplus@gmail.com",
     bccEmail: "saptechnoeditors@gmail.com",
     secure: false,
@@ -390,7 +391,7 @@ export default function SuperAdminCmsPage() {
                   <input
                     value={branding.siteName}
                     onChange={(e) => setBranding({ ...branding, siteName: e.target.value })}
-                    placeholder="ChatNexGen"
+                    placeholder="bizclicks"
                     className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-violet-500"
                   />
                 </div>
@@ -426,28 +427,17 @@ export default function SuperAdminCmsPage() {
                 </div>
               </div>
 
-              {/* Live Logo Preview Box */}
               <div className="pt-3 border-t border-slate-100">
-                <p className="text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-2">Live Logo Preview</p>
+                <p className="text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-2">Site mark</p>
+                <p className="mb-2 text-[11px] text-slate-500">The public site shows the product name as text, not a logo image.</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-4 rounded-lg border border-slate-200 bg-white flex flex-col items-center justify-center gap-1.5">
                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Light Background</span>
-                    <img
-                      src={branding.logoLightUrl}
-                      alt="Light Logo Preview"
-                      className="h-7 w-auto object-contain max-w-[180px]"
-                      onError={(e: any) => (e.target.src = "/images/logo/chatnexgen-logo-light.png")}
-                    />
+                    <BrandWordmark className="text-slate-900" />
                   </div>
-
                   <div className="p-4 rounded-lg border border-slate-800 bg-slate-900 flex flex-col items-center justify-center gap-1.5">
                     <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Dark Background</span>
-                    <img
-                      src={branding.logoDarkUrl}
-                      alt="Dark Logo Preview"
-                      className="h-7 w-auto object-contain max-w-[180px]"
-                      onError={(e: any) => (e.target.src = "/images/logo/chatnexgen-logo.png")}
-                    />
+                    <BrandWordmark className="text-white" />
                   </div>
                 </div>
               </div>
@@ -515,7 +505,7 @@ export default function SuperAdminCmsPage() {
                   <input
                     value={footer.copyrightText}
                     onChange={(e) => setFooter({ ...footer, copyrightText: e.target.value })}
-                    placeholder="© 2026 ChatNexGen Technologies. All rights reserved."
+                    placeholder="© 2026 SAP DigiTech Solutions. All rights reserved."
                     className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-violet-500"
                   />
                 </div>
@@ -746,7 +736,7 @@ export default function SuperAdminCmsPage() {
                   <input
                     value={smtp.fromName}
                     onChange={(e) => setSmtp({ ...smtp, fromName: e.target.value })}
-                    placeholder="ChatNexGen Support"
+                    placeholder="bizclicks Support"
                     className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-violet-500"
                   />
                 </div>
@@ -1434,7 +1424,7 @@ export default function SuperAdminCmsPage() {
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">Author Name</label>
                     <input
                       name="author"
-                      defaultValue={editingArticle?.author || "ChatNexGen Team"}
+                      defaultValue={editingArticle?.author || "bizclicks Team"}
                       className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-violet-500"
                     />
                   </div>

@@ -10,7 +10,7 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 
 /** Apps Script the tenant pastes into Extensions → Apps Script. */
 export const APPS_SCRIPT = `/**
- * ChatNexGen → Google Sheets
+ * bizclicks → Google Sheets
  * Receives leads, appointments and bookings and writes each type to its own tab.
  * Columns are created automatically from the incoming data.
  */
@@ -56,7 +56,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return ContentService.createTextOutput('ChatNexGen Google Sheets connector is running.');
+  return ContentService.createTextOutput('bizclicks Google Sheets connector is running.');
 }
 `;
 

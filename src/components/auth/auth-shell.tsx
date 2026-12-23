@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { HeroGlow } from "@/components/marketing/hero-glow";
-import { useMarketingTheme } from "@/components/marketing/marketing-theme-provider";
+import { BrandWordmark } from "@/components/brand/wordmark";
 
 interface AuthShellProps {
   variant: "login" | "signup";
@@ -22,17 +22,12 @@ const TRUST_POINTS = ["Official WhatsApp Business API", "0% markup on Meta fees"
  * `lg`) and the form on the right, over the same green glow as the home-page hero.
  */
 export function AuthShell({ children, topRight, maxWidth = "narrow", className }: AuthShellProps) {
-  const { resolvedTheme } = useMarketingTheme();
-  const logo =
-    resolvedTheme === "light" ? "/images/logo/chatnexgen-logo-light.png" : "/images/logo/chatnexgen-logo.png";
-
   return (
     <div className="flex min-h-screen w-full bg-white">
       {/* Left: brand panel */}
       <aside className="hidden lg:flex w-[44%] shrink-0 flex-col justify-between bg-[var(--m-bg-secondary)] px-10 py-8">
-        <Link href="/" aria-label="ChatNexGen home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logo} alt="ChatNexGen" className="h-9 w-auto object-contain" />
+        <Link href="/" aria-label="bizclicks home" className="text-[var(--m-text-heading)]">
+          <BrandWordmark className="text-2xl" />
         </Link>
 
         <div className="flex flex-1 items-center justify-center py-6">
@@ -63,9 +58,8 @@ export function AuthShell({ children, topRight, maxWidth = "narrow", className }
             <HeroGlow />
           </div>
           <div className="relative z-10 flex items-center justify-between gap-4 px-5 pt-5 sm:px-8 lg:px-10">
-            <Link href="/" className="lg:hidden" aria-label="ChatNexGen home">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logo} alt="ChatNexGen" className="h-8 w-auto object-contain" />
+            <Link href="/" className="text-[var(--m-text-heading)] lg:hidden" aria-label="bizclicks home">
+              <BrandWordmark />
             </Link>
             <div className="ml-auto text-xs">{topRight}</div>
           </div>

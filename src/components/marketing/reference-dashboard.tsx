@@ -8,7 +8,7 @@ export function ReferenceDashboard() {
         {/* next/image serves a resized WebP/AVIF instead of the 1.1 MB PNG */}
         <Image
           src="/images/hero-dashboard.png"
-          alt="ChatNexGen Dashboard Mockup"
+          alt="bizclicks Dashboard Mockup"
           width={1684}
           height={934}
           priority

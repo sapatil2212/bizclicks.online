@@ -238,7 +238,7 @@ export function OrderTracker({ token }: { token: string }) {
             <Plus className="size-4" /> Order more
           </Link>
         )}
-        <p className="pt-2 text-center text-[11px] text-slate-400">Powered by ChatNexGen</p>
+        <p className="pt-2 text-center text-[11px] text-slate-400">Powered by bizclicks</p>
       </main>
     </div>
   );

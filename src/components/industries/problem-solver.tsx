@@ -63,7 +63,7 @@ export function ProblemSolver({ problems, business }: { problems: SolverProblem[
           </div>
           <div className="rounded-xl bg-emerald-50 p-4">
             <h3 className="flex items-center gap-2 text-[13px] font-semibold text-emerald-800">
-              <CheckCircle2 className="size-4" aria-hidden /> How ChatNexGen solves it
+              <CheckCircle2 className="size-4" aria-hidden /> How bizclicks solves it
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--m-text-heading)]">{p.solution}</p>
             {p.feature.href ? (

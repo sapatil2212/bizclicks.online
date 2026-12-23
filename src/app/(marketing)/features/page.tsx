@@ -7,9 +7,9 @@ import { AIChatWrapper } from "@/components/features/features-page/AIChatWrapper
 import { FeatureLinks } from "@/components/features/clinic/clinic-sections";
 
 export const metadata: Metadata = {
-  title: "ChatNexGen Features — WhatsApp Broadcasting, AI Agents, Team Inbox & CRM",
+  title: "bizclicks Features — WhatsApp Broadcasting, AI Agents, Team Inbox & CRM",
   description:
-    "Explore every ChatNexGen feature: WhatsApp broadcasting, AI chat agents, shared team inbox, CRM deal pipelines, appointment booking, Click-to-WhatsApp ads, and integrations — all built on the official Meta Cloud API.",
+    "Explore every bizclicks feature: WhatsApp broadcasting, AI chat agents, shared team inbox, CRM deal pipelines, appointment booking, Click-to-WhatsApp ads, and integrations — all built on the official Meta Cloud API.",
   alternates: { canonical: "/features" },
 };
 

@@ -105,7 +105,7 @@ export function AIPlayground() {
             AI WhatsApp Chatbots Already Transforming Businesses
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-            ChatNexGen deploys AI WhatsApp chatbots for anything you can think of. Here's how leading brands and creators are using AI to transform engagement.
+            bizclicks deploys AI WhatsApp chatbots for anything you can think of. Here's how leading brands and creators are using AI to transform engagement.
           </p>
         </div>
 
@@ -211,7 +211,7 @@ export function AIPlayground() {
                   Official Meta Cloud API
                 </span>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
-                  ChatNexGen
+                  bizclicks
                 </span>
               </div>
               <ul className="space-y-2.5 text-xs text-[var(--m-text-secondary)]">

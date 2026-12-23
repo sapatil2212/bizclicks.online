@@ -101,9 +101,9 @@ function Bubble({ header, body, footer, buttons }: { header?: string | null; bod
 
 /**
  * Super Admin → Integrations → WhatsApp → Message templates: every template
- * on the ChatNexGen number's WhatsApp Business Account with its Meta review
+ * on the bizclicks number's WhatsApp Business Account with its Meta review
  * status, a form to create one and submit it for approval, and a one-click
- * ChatNexGen welcome template.
+ * bizclicks welcome template.
  */
 export function PlatformTemplates({ connected, onWelcomeChange }: { connected: boolean; onWelcomeChange: () => Promise<void> | void }) {
   const [items, setItems] = useState<LibraryTemplate[] | null>(null);
@@ -166,7 +166,7 @@ export function PlatformTemplates({ connected, onWelcomeChange }: { connected: b
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 id="platform-templates-title" className="flex items-center gap-1.5 text-sm font-semibold"><FileText className="size-3.5 text-primary" /> Message templates</h3>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">Templates on the ChatNexGen WhatsApp number. Create one here and it is sent to Meta for approval; approval usually takes minutes, sometimes up to 24 hours.</p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Templates on the bizclicks WhatsApp number. Create one here and it is sent to Meta for approval; approval usually takes minutes, sometimes up to 24 hours.</p>
         </div>
         {connected && (
           <div className="flex gap-1.5">
@@ -184,15 +184,15 @@ export function PlatformTemplates({ connected, onWelcomeChange }: { connected: b
         <p className="mt-3 rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">Connect the WhatsApp number above first.</p>
       ) : (
         <div className="mt-3 space-y-3">
-          {/* The ChatNexGen welcome template */}
+          {/* The bizclicks welcome template */}
           {items && (
             <div className={cn("flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2.5", welcome?.status === "APPROVED" ? "border-emerald-500/30 bg-emerald-500/5" : "border-primary/30 bg-primary/5")}>
               <Sparkles className="size-4 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold">ChatNexGen welcome template</p>
+                <p className="text-[13px] font-semibold">bizclicks welcome template</p>
                 <p className="text-[12px] text-muted-foreground">
                   {!welcome
-                    ? 'Sent to a new tenant owner after onboarding: "Hi {first name}, welcome to ChatNexGen! Your workspace for {business} is ready…" with an Open dashboard button.'
+                    ? 'Sent to a new tenant owner after onboarding: "Hi {first name}, welcome to bizclicks! Your workspace for {business} is ready…" with an Open dashboard button.'
                     : welcome.status === "APPROVED"
                       ? welcome.usedForWelcome ? "Approved and used for the welcome message." : "Approved. Use it for the welcome message below."
                       : welcome.status === "REJECTED"
@@ -337,7 +337,7 @@ function TemplateForm({ onCreated }: { onCreated: () => Promise<void> | void }) 
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Header (optional)" hint="Up to 60 characters. One variable {{1}} allowed.">
-            <Input value={d.headerText} onChange={(e) => set("headerText", e.target.value)} maxLength={60} className={inputCls} placeholder="Welcome to ChatNexGen" />
+            <Input value={d.headerText} onChange={(e) => set("headerText", e.target.value)} maxLength={60} className={inputCls} placeholder="Welcome to bizclicks" />
           </Field>
           {headerHasVar && (
             <Field label="Header sample for {{1}}">
@@ -347,7 +347,7 @@ function TemplateForm({ onCreated }: { onCreated: () => Promise<void> | void }) 
         </div>
 
         <Field label={<span className="flex items-center justify-between">Message <span className="text-[11px] font-normal text-muted-foreground">{d.body.length}/1024</span></span>}>
-          <Textarea value={d.body} onChange={(e) => set("body", e.target.value)} maxLength={1024} rows={6} className="text-[13px]" placeholder={"Hi {{1}}, thanks for joining ChatNexGen…"} />
+          <Textarea value={d.body} onChange={(e) => set("body", e.target.value)} maxLength={1024} rows={6} className="text-[13px]" placeholder={"Hi {{1}}, thanks for joining bizclicks…"} />
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={addVariable}><Plus className="size-3" /> Add variable {`{{${varCount + 1}}}`}</Button>
@@ -364,7 +364,7 @@ function TemplateForm({ onCreated }: { onCreated: () => Promise<void> | void }) 
         )}
 
         <Field label="Footer (optional)" hint="Up to 60 characters, no variables.">
-          <Input value={d.footer} onChange={(e) => set("footer", e.target.value)} maxLength={60} className={inputCls} placeholder="ChatNexGen by SAP DigiTech Solutions" />
+          <Input value={d.footer} onChange={(e) => set("footer", e.target.value)} maxLength={60} className={inputCls} placeholder="bizclicks by SAP DigiTech Solutions" />
         </Field>
 
         <div className="space-y-2">

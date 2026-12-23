@@ -860,7 +860,7 @@ export default function ClinicSetupWizard() {
                   value={clinicInfo.clinic_name}
                   onChange={handleClinicInfoChange}
                   className="h-8 bg-background text-[13px] md:text-[13px]"
-                  placeholder="E.g. ChatNexGen Support Agency"
+                  placeholder="E.g. bizclicks Support Agency"
                 />
               </div>
               <div className="space-y-1.5">

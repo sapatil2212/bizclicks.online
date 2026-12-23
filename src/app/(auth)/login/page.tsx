@@ -94,7 +94,7 @@ function LoginPageInner() {
         if (data.error === "subscription_expired" || data.error === "payment_pending") {
           const first = data.error === "payment_pending";
           setExpired({ email: email.trim(), name: data.name ?? null, plan: data.plan ?? null, kind: first ? "first" : "renewal" });
-          setError(first ? "Your account is not active yet. Complete your payment to open your workspace." : "Your subscription has ended. Renew to continue using ChatNexGen.");
+          setError(first ? "Your account is not active yet. Complete your payment to open your workspace." : "Your subscription has ended. Renew to continue using bizclicks.");
         } else {
           const text = ERROR_TEXT[data.error as string] || data.message || data.error || "Incorrect email or password.";
           const field = (data.field as "email" | "password" | undefined) ?? FIELD_OF[data.error as string];
@@ -126,7 +126,7 @@ function LoginPageInner() {
       >
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-[var(--m-text-heading)]">Welcome back</h1>
-          <p className="text-sm text-[var(--m-text-tertiary)]">Log in to your ChatNexGen workspace.</p>
+          <p className="text-sm text-[var(--m-text-tertiary)]">Log in to your bizclicks workspace.</p>
         </div>
 
         <form onSubmit={handleLogin} className="flex flex-col gap-3.5" noValidate>

@@ -7,10 +7,9 @@ import { ArrowRight, ChevronDown, Menu, X, type LucideIcon } from "lucide-react"
 import { FEATURES } from "@/components/features/feature-nav";
 import { INDUSTRIES, INDUSTRIES_BASE, industryHref } from "@/components/industries/industry-nav";
 import { createClient } from "@/lib/supabase/client";
-import { useMarketingTheme } from "@/components/marketing/marketing-theme-provider";
 import { OfferBanner } from "./offer-banner";
-import { usePublicSettings } from "@/lib/cms/use-public-settings";
 import { cn } from "@/lib/utils";
+import { BrandWordmark } from "@/components/brand/wordmark";
 
 const NAV_LINKS = [
   { name: "Home", href: "/" },
@@ -136,13 +135,6 @@ export function GlassNavbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { resolvedTheme } = useMarketingTheme();
-  const { settings } = usePublicSettings();
-
-  const logoSrc =
-    resolvedTheme === "light"
-      ? settings.site_branding.logoLightUrl || "/images/logo/chatnexgen-logo-light.png"
-      : settings.site_branding.logoDarkUrl || "/images/logo/chatnexgen-logo.png";
 
   // Track scroll position (only re-renders when crossing the threshold).
   useEffect(() => {
@@ -184,13 +176,8 @@ export function GlassNavbar() {
           )}
         >
         <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between">
-          <Link href="/" className="flex items-center shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={logoSrc}
-              alt={settings.site_branding.siteName || "ChatNexGen Logo"}
-              className="h-8 w-auto object-contain"
-            />
+          <Link href="/" aria-label="bizclicks home" className="flex items-center shrink-0 text-[var(--m-text-heading)]">
+            <BrandWordmark />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-6">

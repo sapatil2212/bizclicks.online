@@ -160,11 +160,11 @@ export function InteractiveHero() {
 
       {/* Floating WhatsApp widget */}
       <a
-        href={`https://wa.me/${WHATSAPP_CONTACT}?text=${encodeURIComponent("Hi ChatNexGen! I'd like to see a demo of WhatsApp CRM automation.")}`}
+        href={`https://wa.me/${WHATSAPP_CONTACT}?text=${encodeURIComponent("Hi bizclicks! I'd like to see a demo of WhatsApp CRM automation.")}`}
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-6 right-6 z-50 flex size-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl transition-transform duration-300 ease-out hover:scale-105 active:scale-95"
-        aria-label="Chat with ChatNexGen on WhatsApp"
+        aria-label="Chat with bizclicks on WhatsApp"
       >
         <WhatsAppIcon className="size-6" />
       </a>

@@ -48,7 +48,7 @@ export function AIAutomationHero() {
 
             {/* Subtitle */}
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--m-text-tertiary)]">
-              Say goodbye to missed messages and repetitive queries. With ChatNexGen's AI WhatsApp Chatbot, you can deliver human-like conversations 24/7 while your team focuses on what really matters: growth.
+              Say goodbye to missed messages and repetitive queries. With bizclicks's AI WhatsApp Chatbot, you can deliver human-like conversations 24/7 while your team focuses on what really matters: growth.
             </p>
 
             {/* CTAs */}

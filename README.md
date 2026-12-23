@@ -1,4 +1,4 @@
-# ⚡ ChatNexGen Ai
+# ⚡ bizclicks
 
 > The ultimate self-hostable CRM and no-code automation engine built for the official WhatsApp Business (Cloud) API. Empower your team with a real-time shared inbox, contact segmentation, visual Kanban pipelines, automated broadcasts, and an autonomous AI Healthcare Assistant.
 
@@ -79,8 +79,8 @@ cp .env.local.example .env.local
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/sapatil2212/WhatsApp-Automation-CRM-V2.git
-cd WhatsApp-Automation-CRM-V2
+git clone https://github.com/sapatil2212/bizclicks.online.git
+cd bizclicks.online
 npm install
 ```
 

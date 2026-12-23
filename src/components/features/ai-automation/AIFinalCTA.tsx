@@ -60,7 +60,7 @@ export function AIFinalCTA() {
           transition={{ duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.08 }}
           className="text-sm sm:text-base text-[#cbd5e1] leading-relaxed max-w-2xl mx-auto"
         >
-          ChatNexGen can deploy AI WhatsApp chatbots for anything you can think of. Imagine it, and ChatNexGen will make it real. Start in under 2 minutes.
+          bizclicks can deploy AI WhatsApp chatbots for anything you can think of. Imagine it, and bizclicks will make it real. Start in under 2 minutes.
         </motion.p>
 
         {/* Trust badges */}

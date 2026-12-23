@@ -1,4 +1,7 @@
-import { BellRing, Bot, CalendarCheck, Inbox, KanbanSquare, Megaphone, MessagesSquare, QrCode, Sheet, UsersRound, type LucideIcon } from "lucide-react";
+import {
+  BarChart3, BellRing, Bot, CalendarCheck, ChefHat, CreditCard, HandPlatter, Inbox, KanbanSquare, Megaphone, MessageSquareHeart, MessagesSquare,
+  QrCode, ScanLine, Sheet, Smartphone, UsersRound, type LucideIcon,
+} from "lucide-react";
 import { CLINIC_FEATURES, clinicHref, type ClinicSlug } from "@/components/features/clinic/clinic-nav";
 import type { FeatureKey } from "./industry-content";
 
@@ -33,4 +36,12 @@ export const INDUSTRY_FEATURES: Record<FeatureKey, IndustryFeature> = {
   prescriptions: clinic("digital-prescriptions"),
   records: clinic("patient-records"),
   staff: clinic("staff-and-doctors"),
+  // Restaurant module (src/server/services/restaurant); explained on the hotels and restaurants page.
+  qrOrdering: { name: "QR table ordering", icon: ScanLine },
+  kitchen: { name: "Live orders and kitchen display", icon: ChefHat },
+  tableService: { name: "Tables and staff requests", icon: HandPlatter },
+  restaurantPayments: { name: "Bills, UPI and payments", icon: CreditCard },
+  orderUpdates: { name: "WhatsApp order updates", icon: Smartphone },
+  guestFeedback: { name: "Feedback and reviews", icon: MessageSquareHeart },
+  restaurantSales: { name: "Sales and analytics", icon: BarChart3 },
 };

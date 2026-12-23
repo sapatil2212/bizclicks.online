@@ -76,14 +76,14 @@ export async function activateAccount(
 
   sendSystemEmail({
     to: user.email,
-    subject: firstActivation ? '🎉 Your ChatNexGen workspace is active' : '✅ ChatNexGen subscription renewed',
+    subject: firstActivation ? '🎉 Your bizclicks workspace is active' : '✅ bizclicks subscription renewed',
     text: `Hi ${fullName}, ${intro} Active until ${until}. Log in: ${loginUrl}`,
     html: emailLayout({
-      title: firstActivation ? 'Your ChatNexGen account is active' : 'Your ChatNexGen subscription is renewed',
+      title: firstActivation ? 'Your bizclicks account is active' : 'Your bizclicks subscription is renewed',
       preview: `Active until ${until}.`,
       contentHtml:
         emailHeading(firstActivation ? 'Account activated 🎉' : 'Subscription renewed ✅') +
-        emailSubtitle(`Welcome to ChatNexGen, ${fullName}!`) +
+        emailSubtitle(`Welcome to bizclicks, ${fullName}!`) +
         emailDivider() +
         emailText(`${intro} Your workspace is ready to use.`) +
         emailText(`Subscription active until <strong>${until}</strong>.`, { size: 12, color: emailTokens.muted }) +
@@ -93,7 +93,7 @@ export async function activateAccount(
     attachments: pdfAttachment ? [pdfAttachment] : undefined,
   }).catch((e: unknown) => log.warn('activation email failed', { userId, err: e }));
 
-  // Welcome message from ChatNexGen's own WhatsApp number, when set to "on activation".
+  // Welcome message from bizclicks's own WhatsApp number, when set to "on activation".
   if (firstActivation) void sendPlatformWelcome(userId, 'activated');
 
   log.info('account activated', { userId, plan, reason: opts.reason, until: subscriptionExpiresAt.toISOString() });

@@ -1,5 +1,5 @@
 /**
- * ChatNexGen's own WhatsApp number (Super Admin → Integrations → WhatsApp).
+ * bizclicks's own WhatsApp number (Super Admin → Integrations → WhatsApp).
  *
  * Tenants connect their numbers under /connections (WhatsappConfig, one row
  * per tenant). This is the platform's number, connected the same way
@@ -651,7 +651,7 @@ export async function deletePlatformTemplate(name: string, adminEmail: string) {
   return { deleted: name };
 }
 
-// ── the ChatNexGen welcome template ──────────────────────────────────
+// ── the bizclicks welcome template ──────────────────────────────────
 
 export const WELCOME_TEMPLATE_NAME = 'chatnexgen_welcome';
 
@@ -661,26 +661,26 @@ const templateSite = () => {
   return /^https:\/\//.test(site) && !/localhost|127\.0\.0\.1/.test(site) ? site : 'https://chatnexgen.online';
 };
 
-/** The welcome template ChatNexGen sends to a new tenant owner: {{1}} first name, {{2}} business name. */
+/** The welcome template bizclicks sends to a new tenant owner: {{1}} first name, {{2}} business name. */
 export function welcomeTemplatePreset(site = templateSite()): z.output<typeof templateCreateSchema> {
   return {
     name: WELCOME_TEMPLATE_NAME,
     language: 'en',
     category: 'UTILITY',
-    headerText: 'Welcome to ChatNexGen',
+    headerText: 'Welcome to bizclicks',
     headerExample: '',
     body:
-      'Hi {{1}}, welcome to ChatNexGen! Your workspace for {{2}} is ready.\n\n' +
+      'Hi {{1}}, welcome to bizclicks! Your workspace for {{2}} is ready.\n\n' +
       'Next steps:\n1. Connect your WhatsApp Business number\n2. Import your contacts\n3. Set up your automations and AI assistant\n\n' +
       'Need help getting started? Reply to this message and our team will help you.',
     bodyExamples: ['Asha', 'Sunrise Clinic'],
-    footer: 'ChatNexGen by SAP DigiTech Solutions',
+    footer: 'bizclicks by SAP DigiTech Solutions',
     buttons: [{ type: 'URL', text: 'Open dashboard', url: `${site}/dashboard`, example: '' }],
   };
 }
 
 /**
- * Creates the ChatNexGen welcome template on Meta (or reuses it if it already
+ * Creates the bizclicks welcome template on Meta (or reuses it if it already
  * exists) and makes it the welcome message: first name and business name are
  * mapped, and it switches on. Sending waits until Meta approves it.
  */

@@ -3,7 +3,8 @@ import type { IndustrySlug } from "./industry-nav";
 /** Product features an industry page can point at; names, icons and links are in industry-features.ts. */
 export type FeatureKey =
   | "ai" | "booking" | "broadcast" | "inbox" | "crm" | "reviews" | "flows" | "followup" | "members" | "sheets"
-  | "receptionist" | "clinicBooking" | "reminders" | "queue" | "consultation" | "prescriptions" | "records" | "staff";
+  | "receptionist" | "clinicBooking" | "reminders" | "queue" | "consultation" | "prescriptions" | "records" | "staff"
+  | "qrOrdering" | "kitchen" | "tableService" | "restaurantPayments" | "orderUpdates" | "guestFeedback" | "restaurantSales";
 
 /** "c" is the customer, "b" is the business, "n" is a system line. */
 export type ChatLine = ["c" | "b" | "n", string];
@@ -372,10 +373,10 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryContent> = {
 
   "hotels-and-restaurants": {
     metaTitle: "WhatsApp Software for Hotels and Restaurants",
-    metaDescription: "Answer guests day and night in their language, collect room enquiries, fill quiet days and get more Google reviews on WhatsApp.",
+    metaDescription: "QR table ordering, a live kitchen display, UPI bills and WhatsApp order updates for restaurants, plus AI replies, room enquiries and Google reviews for hotels.",
     title: "Answer every guest,",
     accent: "day and night",
-    subtitle: "Room enquiries, menu questions and special offers handled on WhatsApp, in the guest's own language.",
+    subtitle: "Guests scan the table QR to order and pay, the kitchen sees every order live, and WhatsApp keeps everyone updated. Room enquiries and offers too.",
     business: "Coral Bay",
     customers: "guests",
     problems: [
@@ -385,6 +386,27 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryContent> = {
         solution: "A room reservation flow asks for dates, guests and room type straight away, so your front desk only has to confirm.",
         feature: "flows",
         visual: { kind: "chat", lines: [["c", "Room available?"], ["b", "Welcome to Coral Bay! What are your check-in and check-out dates?"], ["c", "20 to 22 December"], ["b", "How many guests, and which room type would you like?"], ["c", "2 adults, sea view"], ["n", "Complete request sent to your front desk"]] },
+      },
+      {
+        name: "Waiters can't keep up at rush hour",
+        today: "Guests wait to get a menu, wait to order, then wait again for the bill. Tables turn slowly on your busiest nights.",
+        solution: "Every table gets its own QR code. Guests scan, browse the menu with photos and veg marks, and order from their phone. The order lands on your screen with the table number.",
+        feature: "qrOrdering",
+        visual: { kind: "list", title: "Orders from table QR codes", rows: [{ name: "#1042, Table 4", detail: "2 Paneer Tikka, 1 Masala Dosa", tag: "New", tone: "warn" }, { name: "#1041, Table 9", detail: "1 Veg Biryani, 2 Sweet Lassi", tag: "Preparing" }, { name: "#1040, Table 2", detail: "3 Butter Naan, 1 Dal Makhani", tag: "Ready", tone: "good" }, { name: "#1039, Takeaway", detail: "2 Cold Coffee", tag: "Served", tone: "good" }] },
+      },
+      {
+        name: "Orders get lost on the way to the kitchen",
+        today: "Paper slips go missing, the kitchen cooks in the wrong order, and guests keep asking where their food is.",
+        solution: "The kitchen display shows every order with its age and notes. One tap moves it from accepted to preparing to ready, and the guest gets a WhatsApp update each time.",
+        feature: "kitchen",
+        visual: { kind: "chat", lines: [["n", "Order #1042 placed from Table 4"], ["b", "Hi Meera, we have received your order #1042 at Coral Bay (Table 4). Total: ₹735. Track it here: coralbay.in/t/1042"], ["b", "Your order #1042 at Coral Bay has been accepted and is being prepared."], ["b", "Good news Meera! Your order #1042 is ready."]] },
+      },
+      {
+        name: "Settling the bill takes too long",
+        today: "Guests wave for the bill, wait for the card machine, and staff add up tax and service charge by hand.",
+        solution: "The bill adds GST and service charge for you. Guests pay the balance with a UPI link from their phone, and staff record cash, card or split payments in a tap.",
+        feature: "restaurantPayments",
+        visual: { kind: "list", title: "Today's payments", rows: [{ name: "#1038, Table 6", detail: "₹1,240 by UPI", tag: "Paid", tone: "good" }, { name: "#1037, Table 1", detail: "₹600 cash of ₹980", tag: "Partly paid", tone: "warn" }, { name: "#1036, Table 3", detail: "₹455 by card", tag: "Paid", tone: "good" }, { name: "#1035, Table 8", detail: "₹1,560", tag: "Unpaid" }] },
       },
       {
         name: "Guests ask the same things",
@@ -409,16 +431,26 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryContent> = {
       },
     ],
     features: [
+      { key: "qrOrdering", text: "A QR code on every table opens your menu with photos, veg marks and prices. Guests order without waiting for a waiter." },
+      { key: "kitchen", text: "New, preparing and ready orders on one live screen, with a sound alert and one-tap status updates." },
+      { key: "tableService", text: "Guests call a waiter, ask for water or the bill from their phone. Track every table as available, occupied, reserved or cleaning." },
+      { key: "restaurantPayments", text: "GST and service charge added for you. Take cash, card or UPI, split payments, give discounts and record refunds." },
+      { key: "orderUpdates", text: "Guests get WhatsApp messages when the order is received, accepted and ready. Staff get new-order and table alerts." },
+      { key: "guestFeedback", text: "Guests rate food and service after the meal. Happy guests are sent to your Google review page." },
+      { key: "restaurantSales", text: "Revenue, average order, best-selling dishes and your busiest hours, for today or the last 90 days." },
       { key: "ai", text: "Answers menu, timing and facility questions in any language." },
       { key: "flows", text: "Collects dates, guests and room type before handing over." },
-      { key: "reviews", text: "Table and room QR codes for Google reviews." },
       { key: "broadcast", text: "Festival menus and stay offers to past guests." },
       { key: "inbox", text: "Front desk and kitchen team on one number." },
       { key: "sheets", text: "Bookings copied to your Google Sheet as they arrive." },
     ],
     faqs: [
+      { q: "Do guests need to download an app to order?", a: "No. Guests scan the QR code on their table and the menu opens in their phone's browser. They can order, call staff, track the order and pay from there." },
+      { q: "Can my kitchen and floor staff see orders as they come in?", a: "Yes. Live Orders and the Kitchen Display update on their own and play a sound for new orders. Staff can also take orders for a table or a takeaway from the dashboard." },
+      { q: "How do guests pay?", a: "You choose the payment methods: cash, card, UPI or others. If you add your UPI ID, guests get a pay button that opens any UPI app with the amount filled in. Staff record each payment, and partial and split payments are tracked." },
+      { q: "Can I turn off ordering or mark a dish as sold out?", a: "Yes. Mark any dish unavailable in one tap and guests see it as sold out, so it can't be ordered. You can also pause QR ordering for the whole restaurant, or accept new orders automatically." },
+      { q: "What if a QR code is copied or misused?", a: "Each table's QR code uses a private link. You can create a new code for any table at any time, and the old printed code stops working straight away." },
       { q: "Does it confirm rooms or tables by itself?", a: "The reservation flow collects the details, and your team confirms availability. That way you never promise a room you don't have." },
-      { q: "Can guests order food on WhatsApp?", a: "AI can share your menu and answer questions, and your team can take the order in the chat. There is no built-in payment or kitchen billing." },
     ],
   },
 

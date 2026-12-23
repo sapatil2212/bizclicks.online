@@ -18,7 +18,7 @@ export default function IntegrationsPage() {
       <IntegrationsFeatures />
       <IntegrationsSetup />
       <FinalCTA badge="Ready to connect?" title="Put WhatsApp at the Centre of Your Business" text="Official WhatsApp API, ad leads, Google Sheets and webhooks, connected in minutes from your dashboard." />
-      <BroadcastingFAQ items={INTEGRATIONS_FAQ_ITEMS} categories={INTEGRATIONS_FAQ_CATEGORIES} eyebrow="Answers about integrations" title="Frequently Asked Questions" subtitle="What ChatNexGen connects to today, and how to set it up." searchPlaceholder="Search questions (e.g. sheets, webhook, ads)..." searchLabel="Search integrations FAQs" />
+      <BroadcastingFAQ items={INTEGRATIONS_FAQ_ITEMS} categories={INTEGRATIONS_FAQ_CATEGORIES} eyebrow="Answers about integrations" title="Frequently Asked Questions" subtitle="What bizclicks connects to today, and how to set it up." searchPlaceholder="Search questions (e.g. sheets, webhook, ads)..." searchLabel="Search integrations FAQs" />
     </div>
   );
 }

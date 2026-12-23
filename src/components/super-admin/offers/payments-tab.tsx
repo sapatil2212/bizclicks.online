@@ -94,9 +94,9 @@ export function PaymentsTab() {
     const range = from || to ? `${from || "start"} to ${to || "today"}` : "All dates";
     await exportTable(
       {
-        title: "ChatNexGen payment transactions",
+        title: "bizclicks payment transactions",
         subtitle: `SAP DigiTech Solutions · ${range}${status ? ` · ${STATUS[status as Row["status"]].text}` : ""} · ${rows.length} transactions · amounts in INR`,
-        fileName: `ChatNexGen-payments-${fileDate()}`,
+        fileName: `bizclicks-payments-${fileDate()}`,
         columns: [
           { header: "Invoice / ref no.", width: 1.5 },
           { header: "Date (IST)", width: 1.4 },

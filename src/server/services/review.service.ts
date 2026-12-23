@@ -469,7 +469,7 @@ export async function analyticsOverview(db: TenantDb, r: Range) {
     languages: [...languages.entries()].map(([language, count]) => ({ language, count })).sort((a, b) => b.count - a.count),
     funnel,
     socialByPlatform: [...social.entries()].map(([platform, count]) => ({ platform, count })).sort((a, b) => b.count - a.count),
-    note: 'Google page opens are not published reviews. A review counts as confirmed only when the customer says they finished; ChatNexGen cannot verify publication on Google.',
+    note: 'Google page opens are not published reviews. A review counts as confirmed only when the customer says they finished; bizclicks cannot verify publication on Google.',
   };
 }
 

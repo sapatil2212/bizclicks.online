@@ -35,7 +35,7 @@ export function InboxBeforeAfter() {
       title="WhatsApp on one phone does not scale"
       text="When every customer message goes to one handset, replies get slow, chats get missed and nobody knows who promised what."
       before="One shared phone"
-      after="ChatNexGen team inbox"
+      after="bizclicks team inbox"
       rows={BEFORE_AFTER}
     />
   );

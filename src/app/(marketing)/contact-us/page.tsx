@@ -59,7 +59,7 @@ export default function ContactUsPage() {
           </span>
         </h1>
         <p className="text-sm text-[var(--m-text-tertiary)] leading-relaxed">
-          ChatNexGen is operated by <strong className="text-[var(--m-text-secondary)] font-semibold">SAP DigiTech Solutions</strong>. Connect with our product and engineering specialists to discuss enterprise plans, WhatsApp Cloud API setup, or custom integration parameters.
+          bizclicks is operated by <strong className="text-[var(--m-text-secondary)] font-semibold">SAP DigiTech Solutions</strong>. Connect with our product and engineering specialists to discuss enterprise plans, WhatsApp Cloud API setup, or custom integration parameters.
         </p>
 
         {/* Corporate contact cards */}

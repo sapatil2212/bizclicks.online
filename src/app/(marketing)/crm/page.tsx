@@ -18,7 +18,7 @@ export default function CRMPage() {
       <CrmFeatures />
       <CrmSetup />
       <FinalCTA badge="Ready to close more deals?" title="Never Lose a WhatsApp Lead Again" text="Save every contact, track every deal and let follow-ups go out by themselves, right where your customers already talk to you." />
-      <BroadcastingFAQ items={CRM_FAQ_ITEMS} categories={CRM_FAQ_CATEGORIES} eyebrow="Answers about the CRM" title="Frequently Asked Questions" subtitle="How contacts, pipelines and follow-ups work in ChatNexGen." searchPlaceholder="Search questions (e.g. import, pipeline, ads)..." searchLabel="Search CRM FAQs" />
+      <BroadcastingFAQ items={CRM_FAQ_ITEMS} categories={CRM_FAQ_CATEGORIES} eyebrow="Answers about the CRM" title="Frequently Asked Questions" subtitle="How contacts, pipelines and follow-ups work in bizclicks." searchPlaceholder="Search questions (e.g. import, pipeline, ads)..." searchLabel="Search CRM FAQs" />
     </div>
   );
 }

@@ -611,7 +611,7 @@ export function InteractiveMessageMockup() {
   const card = CAROUSEL_CARDS[cardIdx];
 
   const handleTap = (action: string) => {
-    setTapFeedback(`Triggered: "${action}" — tracked in ChatNexGen Analytics`);
+    setTapFeedback(`Triggered: "${action}" — tracked in bizclicks Analytics`);
   };
 
   return (

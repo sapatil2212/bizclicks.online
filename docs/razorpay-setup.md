@@ -1,15 +1,15 @@
 # Razorpay setup: subscription payments
 
-ChatNexGen uses Razorpay to take payment for **SaaS subscriptions**: a new tenant paying at signup, and renewals from the Subscription page or the login page. The code is already in place. This guide covers what you set up in Razorpay and in ChatNexGen, and how to test it before you go live.
+bizclicks uses Razorpay to take payment for **SaaS subscriptions**: a new tenant paying at signup, and renewals from the Subscription page or the login page. The code is already in place. This guide covers what you set up in Razorpay and in bizclicks, and how to test it before you go live.
 
-Clinic patients paying for appointments is **not** built. Razorpay handles only ChatNexGen's own subscription billing.
+Clinic patients paying for appointments is **not** built. Razorpay handles only bizclicks's own subscription billing.
 
 ---
 
 ## How it works
 
 ```
-Browser                         ChatNexGen server                    Razorpay
+Browser                         bizclicks server                    Razorpay
 ───────                         ─────────────────                    ────────
 Signup / Subscription / Login
   │ POST /api/billing/checkout      (signup)
@@ -70,14 +70,14 @@ Signup / Subscription / Login
 
 1. Switch the dashboard to **Test mode**.
 2. Go to **Account & Settings → API Keys** (under *Website and app settings*) → **Generate Key**.
-3. **Download or copy the Key Secret now.** Razorpay shows it only once. Afterwards only the Key ID is visible. If you lose the secret, regenerate the key. That replaces the old pair, so update ChatNexGen too.
+3. **Download or copy the Key Secret now.** Razorpay shows it only once. Afterwards only the Key ID is visible. If you lose the secret, regenerate the key. That replaces the old pair, so update bizclicks too.
 4. You now have:
    - **Key ID**, for example `rzp_test_…`. This is public, because Checkout needs it in the browser.
    - **Key Secret**. Server only. Never put it in client code, chat, tickets or git.
 
 Repeat this in **Live mode** after KYC to get the `rzp_live_…` pair.
 
-## Step 3: Put the keys into ChatNexGen
+## Step 3: Put the keys into bizclicks
 
 There are two places. **Super Admin is recommended**, and it takes priority when it is switched on.
 
@@ -200,6 +200,6 @@ After a successful payment the tenant lands on **/dashboard**: signup signs them
 
 ## Known limits (not built)
 
-- **Refunds** are done in the Razorpay dashboard. ChatNexGen does not listen for `refund.*` events, so a refunded payment stays `paid` and the subscription is not shortened. Adjust it manually in Super Admin.
+- **Refunds** are done in the Razorpay dashboard. bizclicks does not listen for `refund.*` events, so a refunded payment stays `paid` and the subscription is not shortened. Adjust it manually in Super Admin.
 - **Auto-debit / Razorpay Subscriptions** (recurring mandates) are not used. Each month is a one-off payment the tenant makes.
 - **Clinic patient payments** (appointments) are not part of this integration.

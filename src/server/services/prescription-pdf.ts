@@ -104,7 +104,7 @@ export async function renderPrescriptionPdf(snap: RxSnapshot, images: RxImages, 
   doc.setTitle(`Prescription ${snap.prescriptionNo}`);
   doc.setAuthor(pdfSafe(snap.doctor.name));
   doc.setSubject(`Prescription for ${pdfSafe(snap.patient.name)}`);
-  doc.setCreator('ChatNexGen');
+  doc.setCreator('bizclicks');
   doc.setCreationDate(new Date(snap.generatedAt));
 
   const font = await doc.embedFont(StandardFonts.Helvetica);

@@ -3,17 +3,9 @@
 import { COMPANY_CONTACT } from "@/lib/company-contact";
 import React from "react";
 import Link from "next/link";
-import { useMarketingTheme } from "@/components/marketing/marketing-theme-provider";
-import { usePublicSettings } from "@/lib/cms/use-public-settings";
+import { BrandWordmark } from "@/components/brand/wordmark";
 
 export function Footer() {
-  const { resolvedTheme } = useMarketingTheme();
-  const isLight = resolvedTheme === "light";
-  const { settings } = usePublicSettings();
-
-  const branding = settings.site_branding;
-  const footer = settings.footer_details;
-
   const productLinks = [
     { name: "Features", href: "/features" },
     { name: "Pricing", href: "/pricing" },
@@ -32,10 +24,6 @@ export function Footer() {
     { name: "Shipping & Delivery", href: "/shipping-policy" },
   ];
 
-  const logoSrc = isLight
-    ? branding.logoLightUrl || "/images/logo/chatnexgen-logo-light.png"
-    : branding.logoDarkUrl || "/images/logo/chatnexgen-logo.png";
-
   return (
     <footer className="relative w-full border-t border-[var(--m-border-primary)] bg-[var(--m-bg-glass)] py-16 px-8 sm:px-20 lg:px-32 overflow-hidden">
       {/* Background radial highlight */}
@@ -44,18 +32,14 @@ export function Footer() {
       <div className="max-w-[1360px] mx-auto grid grid-cols-1 md:grid-cols-6 gap-10 md:gap-8 relative z-10">
         {/* Brand Column */}
         <div className="col-span-1 md:col-span-2 space-y-4">
-          <Link href="/" className="inline-block">
-            <img
-              src={logoSrc}
-              alt={branding.siteName || "ChatNexGen Logo"}
-              className="h-8 w-auto object-contain"
-            />
+          <Link href="/" aria-label="bizclicks home" className="inline-block text-[var(--m-text-heading)]">
+            <BrandWordmark />
           </Link>
           <p className="text-xs text-[var(--m-text-tertiary)] leading-relaxed max-w-sm">
-            ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. We enable businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.
+            bizclicks is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. We enable businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.
           </p>
-          <p className="text-[11px] text-[var(--m-text-muted)]">
-            ChatNexGen is a product operated by SAP DigiTech Solutions.
+          <p className="text-[11px] font-medium text-[var(--m-text-secondary)]">
+            {COMPANY_CONTACT.attribution}
           </p>
         </div>
 
@@ -91,12 +75,6 @@ export function Footer() {
         <div className="col-span-1 md:col-span-2 space-y-4">
           <h6 className="text-[10px] uppercase font-bold tracking-wider text-[var(--m-text-tertiary)]">Contact Us</h6>
           <ul className="space-y-2.5 text-xs text-[var(--m-text-muted)]">
-            <li className="font-semibold text-[var(--m-text-secondary)]">ChatNexGen</li>
-            <li className="text-[11px] text-[var(--m-text-tertiary)]">SAP DigiTech Solutions</li>
-            <li>
-              <span className="block text-[11px] text-[var(--m-text-tertiary)] font-medium">Registered office:</span>
-              Pune, Maharashtra, India
-            </li>
             <li>
               <span className="block text-[11px] text-[var(--m-text-tertiary)] font-medium">Phone / WhatsApp:</span>
               {COMPANY_CONTACT.phones.map((p) => (
@@ -116,7 +94,18 @@ export function Footer() {
       {/* Meta API disclaimer & Copyright footer */}
       <div className="max-w-[1360px] mx-auto mt-12 pt-8 border-t border-[var(--m-border-primary)]/50 space-y-4 relative z-10 text-center">
         <div className="text-[10px] text-[var(--m-text-muted)] pt-2 space-y-1">
-          <p>{footer.copyrightText}</p>
+          <p>
+            © bizclicks {new Date().getFullYear()} &nbsp;|&nbsp; Product of{" "}
+            <a
+              href="https://www.sapdigitechsolutions.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-emerald-500 hover:underline"
+            >
+              SAP DigiTech Solutions
+            </a>
+            . All rights reserved.
+          </p>
         </div>
       </div>
     </footer>

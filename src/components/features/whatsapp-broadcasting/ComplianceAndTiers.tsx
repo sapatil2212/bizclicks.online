@@ -97,7 +97,7 @@ const ANTI_BAN_PILLARS = [
   {
     icon: Activity,
     title: "Live Quality Monitoring",
-    desc: "Track your phone number's Green/Yellow/Red quality rating inside ChatNexGen in real time.",
+    desc: "Track your phone number's Green/Yellow/Red quality rating inside bizclicks in real time.",
   },
   {
     icon: Ban,
@@ -127,7 +127,7 @@ export function ComplianceAndTiers() {
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
             Grey-area Chrome extensions and unofficial bulk senders get numbers banned overnight.
-            ChatNexGen runs strictly on the official Meta Cloud API and helps you scale smoothly
+            bizclicks runs strictly on the official Meta Cloud API and helps you scale smoothly
             from 250/day to Unlimited.
           </p>
         </div>
@@ -242,7 +242,7 @@ export function ComplianceAndTiers() {
                   Official Meta Cloud API
                 </span>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
-                  ChatNexGen
+                  bizclicks
                 </span>
               </div>
               <ul className="space-y-2.5 text-xs text-[var(--m-text-secondary)]">

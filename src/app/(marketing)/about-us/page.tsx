@@ -58,10 +58,10 @@ export default function AboutUsPage() {
           <Sparkles className="size-3 animate-pulse" /> our profile
         </div>
         <h1 className="text-4xl sm:text-6xl font-extrabold text-[var(--m-text-heading)] tracking-tight leading-[1.1]">
-          About <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">ChatNexGen</span>
+          About <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">bizclicks</span>
         </h1>
         <p className="text-sm text-[var(--m-text-tertiary)] max-w-xl mx-auto leading-relaxed mt-4">
-          ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by <strong className="text-[var(--m-text-secondary)] font-semibold">SAP DigiTech Solutions</strong>. We empower modern businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.
+          bizclicks is a WhatsApp Business communication and automation SaaS platform operated by <strong className="text-[var(--m-text-secondary)] font-semibold">SAP DigiTech Solutions</strong>. We empower modern businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.
         </p>
       </div>
 
@@ -71,7 +71,7 @@ export default function AboutUsPage() {
           <div>
             <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-400">Legal Entity</span>
             <h3 className="text-base font-bold text-[var(--m-text-secondary)] mt-1">SAP DigiTech Solutions</h3>
-            <p className="text-xs text-[var(--m-text-tertiary)] mt-1">Incorporated &amp; registered in India. ChatNexGen is a proprietary SaaS product owned and operated by SAP DigiTech Solutions.</p>
+            <p className="text-xs text-[var(--m-text-tertiary)] mt-1">Incorporated &amp; registered in India. bizclicks is a proprietary SaaS product owned and operated by SAP DigiTech Solutions.</p>
           </div>
           <div>
             <span className="text-[10px] uppercase font-bold tracking-wider text-teal-400">Architecture</span>

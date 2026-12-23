@@ -39,7 +39,7 @@ export function HeroHub() {
       </div>
       <div className="mt-3 flex items-start gap-3 rounded-xl bg-[var(--m-bg-secondary)] p-3.5" aria-live="polite">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#00C975] text-[11px] font-extrabold text-[#ffffff]" aria-hidden>CNG</span>
-        <p className="text-[12px] leading-relaxed text-[var(--m-text-secondary)]"><span className="font-bold text-[var(--m-text-heading)]">{node.label} ⇄ ChatNexGen.</span> {node.flow}</p>
+        <p className="text-[12px] leading-relaxed text-[var(--m-text-secondary)]"><span className="font-bold text-[var(--m-text-heading)]">{node.label} ⇄ bizclicks.</span> {node.flow}</p>
       </div>
     </div>
   );
@@ -108,7 +108,7 @@ export function SheetsDemo() {
         {[
           { label: "New WhatsApp lead", row: { type: "lead", name: "Rohan Mehta", detail: "First message: Is the 2 BHK still available?" } },
           { label: "New booking", row: { type: "booking", name: "Ananya Rao", detail: "Hair spa · Sat 5:00 PM · Token 4" } },
-          { label: "Send a test row", row: { type: "test", name: "ChatNexGen", detail: "Test row: your sheet is connected" } },
+          { label: "Send a test row", row: { type: "test", name: "bizclicks", detail: "Test row: your sheet is connected" } },
         ].map((b) => (
           <button key={b.label} type="button" disabled={!connected} onClick={() => add(b.row)} className="rounded-full border border-[var(--m-border-primary)] px-3 py-1 text-[11px] font-bold text-[var(--m-text-secondary)] hover:border-emerald-500/50 disabled:opacity-40">
             + {b.label}

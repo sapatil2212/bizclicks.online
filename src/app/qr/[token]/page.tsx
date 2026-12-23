@@ -95,7 +95,7 @@ export default async function AllInOneQrPage({ params }: { params: Promise<{ tok
           </p>
         )}
 
-        <p className="pt-2 text-center text-[11px] text-slate-400">Powered by ChatNexGen</p>
+        <p className="pt-2 text-center text-[11px] text-slate-400">Powered by bizclicks</p>
       </div>
     </main>
   );

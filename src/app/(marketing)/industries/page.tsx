@@ -8,7 +8,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "WhatsApp Software for Every Industry",
-  description: "See how clinics, gyms, salons, schools, shops, hotels, garages and other businesses solve everyday problems with ChatNexGen on WhatsApp.",
+  description: "See how clinics, gyms, salons, schools, shops, hotels, garages and other businesses solve everyday problems with bizclicks on WhatsApp.",
   path: INDUSTRIES_BASE,
 });
 

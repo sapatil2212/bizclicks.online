@@ -31,7 +31,7 @@ export function AnalyticsBeforeAfter() {
       title="Stop guessing which messages bring customers"
       text="On a normal WhatsApp phone you see blue ticks one chat at a time. Here you see the whole business, and what changed."
       before="Guesswork"
-      after="ChatNexGen analytics"
+      after="bizclicks analytics"
       rows={[
         { before: "You count blue ticks one chat at a time.", after: "Every campaign shows delivered, read, replied and failed in one place.", icon: Send },
         { before: "Failed messages go unnoticed.", after: "Each failed message shows Meta's reason, so you can fix it.", icon: Eye },

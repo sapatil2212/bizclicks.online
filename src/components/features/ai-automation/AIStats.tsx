@@ -68,7 +68,7 @@ const STATS: StatCard[] = [
     target: 2.5,
     decimals: 1,
     suffix: "L+",
-    label: "Businesses Trust ChatNexGen",
+    label: "Businesses Trust bizclicks",
     description:
       "Trusted by businesses across healthcare, finance, e-commerce, travel and more to run their WhatsApp AI agents on the official Meta Cloud API.",
     icon: ArrowUp,
@@ -157,7 +157,7 @@ export function AIStats() {
 
           <div className="flex flex-col items-start md:col-span-5 md:pl-4">
             <p className="text-sm leading-relaxed text-[var(--m-text-tertiary)]">
-              Unlike basic chatbots with scripted responses, ChatNexGen's AI Chatbot uses
+              Unlike basic chatbots with scripted responses, bizclicks's AI Chatbot uses
               artificial intelligence and machine learning to understand your customers' needs,
               respond intelligently, and deliver personalized, engaging experiences.
             </p>

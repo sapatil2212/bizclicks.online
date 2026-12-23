@@ -24,7 +24,7 @@ function prepare(observation, approval) {
       textReady: Boolean(approval && approval.finalText),
       textChars: approval && approval.finalText ? approval.finalText.length : 0,
       published: false,
-      note: 'Preparation only. ChatNexGen never submits or publishes a Google review.',
+      note: 'Preparation only. bizclicks never submits or publishes a Google review.',
     },
   };
 }

@@ -1,5 +1,5 @@
 /**
- * ChatNexGen's own WhatsApp number (super admin only).
+ * bizclicks's own WhatsApp number (super admin only).
  *
  *   GET/PUT/DELETE  /api/super-admin/integrations/whatsapp            status / connect / disconnect
  *   PUT             /api/super-admin/integrations/whatsapp/welcome    welcome message settings
@@ -7,7 +7,7 @@
  *   POST            /api/super-admin/integrations/whatsapp/test       send the welcome template to a number
  *
  *   GET/POST/DELETE /api/super-admin/integrations/whatsapp/message-templates          every template (any status) / submit one to Meta / delete (?name=)
- *   POST            /api/super-admin/integrations/whatsapp/message-templates/welcome  create the ChatNexGen welcome template and use it
+ *   POST            /api/super-admin/integrations/whatsapp/message-templates/welcome  create the bizclicks welcome template and use it
  */
 
 import { z } from 'zod';

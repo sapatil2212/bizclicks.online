@@ -9,6 +9,7 @@ import { BarList } from "@/components/dashboard/charts";
 import { OrderDetailDialog } from "@/components/restaurant/order-dialogs";
 import { EmptyState, LoadState, PageHeader, Panel, PaymentBadge, StatTile, money, useRestaurantData, useSettings } from "@/components/restaurant/shared";
 import type { Order } from "@/components/restaurant/types";
+import { useAuth } from "@/hooks/use-auth";
 import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@/lib/restaurant/constants";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ export default function PaymentsPage() {
   const [days, setDays] = useState(30);
   const { data, error, loading, reload } = useRestaurantData<PaymentsData>(`/payments?days=${days}`, { kinds: ["payment", "order"], pollMs: 60_000 });
   const settings = useSettings();
+  const { profile } = useAuth();
   const currency = settings?.currency ?? "INR";
   const [viewing, setViewing] = useState<Order | null>(null);
   const label = (m: string) => PAYMENT_METHOD_LABEL[m as PaymentMethod] ?? m;
@@ -109,7 +111,7 @@ export default function PaymentsPage() {
           </>
         )}
       </LoadState>
-      <OrderDetailDialog order={viewing} currency={currency} onClose={() => setViewing(null)} onChanged={(o) => { setViewing(o); void reload(); }} />
+      <OrderDetailDialog order={viewing} currency={currency} restaurantName={profile?.business_name ?? "Restaurant"} onClose={() => setViewing(null)} onChanged={(o) => { setViewing(o); void reload(); }} />
     </div>
   );
 }

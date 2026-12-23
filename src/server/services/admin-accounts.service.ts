@@ -143,7 +143,7 @@ export async function createAccountByAdmin(input: AdminAccountInput, adminEmail:
 
   if (body.sendWelcome) {
     void sendWelcomeEmail({ ...body, planName: plan.name, until: subscriptionExpiresAt, paymentId: created.paymentId });
-    // WhatsApp welcome from the ChatNexGen number, when set to "on activation".
+    // WhatsApp welcome from the bizclicks number, when set to "on activation".
     void sendPlatformWelcome(created.userId, 'activated');
   }
   return { userId: created.userId, tenantId: created.tenantId, paymentId: created.paymentId, subscriptionExpiresAt: subscriptionExpiresAt.toISOString() };
@@ -160,23 +160,23 @@ async function sendWelcomeEmail(a: { email: string; fullName: string; planName: 
     }
     await sendSystemEmail({
       to: a.email,
-      subject: '🎉 Your ChatNexGen workspace is ready',
-      text: `Hi ${a.fullName}, your ChatNexGen account is active on the ${a.planName} plan until ${until}. Log in at ${site}/login with this email and the password shared by our team.`,
+      subject: '🎉 Your bizclicks workspace is ready',
+      text: `Hi ${a.fullName}, your bizclicks account is active on the ${a.planName} plan until ${until}. Log in at ${site}/login with this email and the password shared by our team.`,
       html: emailLayout({
-        title: 'Your ChatNexGen account is ready',
+        title: 'Your bizclicks account is ready',
         preview: `Active on ${a.planName} until ${until}.`,
         contentHtml:
           emailHeading('Your workspace is ready 🎉') +
-          emailSubtitle(`Welcome to ChatNexGen, ${a.fullName}!`) +
+          emailSubtitle(`Welcome to bizclicks, ${a.fullName}!`) +
           emailDivider() +
-          emailText('Our team has set up your ChatNexGen account. Log in with this email address and the password we shared with you.') +
+          emailText('Our team has set up your bizclicks account. Log in with this email address and the password we shared with you.') +
           emailDetails([
             { label: 'Login email', value: a.email },
             { label: 'Plan', value: a.planName, highlight: true },
             { label: 'Active until', value: until },
           ]) +
           (attachments ? emailText('Your payment invoice is attached.', { size: 12, color: emailTokens.muted }) : '') +
-          emailButton(`${site}/login`, 'Log in to ChatNexGen'),
+          emailButton(`${site}/login`, 'Log in to bizclicks'),
       }),
       attachments,
     });

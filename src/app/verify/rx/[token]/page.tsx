@@ -37,7 +37,7 @@ export default function VerifyPrescriptionPage() {
         ) : (
           <p className="flex items-center gap-2 text-lg font-semibold text-rose-700"><ShieldAlert className="size-6" /> Prescription not found</p>
         )}
-        <p className="mt-6 text-center text-[11px] text-slate-400">Verified by ChatNexGen</p>
+        <p className="mt-6 text-center text-[11px] text-slate-400">Verified by bizclicks</p>
       </div>
     </main>
   );

@@ -62,7 +62,7 @@ export function LegalContact({ team, extra }: { team?: string; extra?: ReactNode
     <div className="mt-1 grid gap-4 rounded-2xl border border-[var(--m-border-primary)] bg-[var(--m-bg-secondary)]/60 p-5 sm:grid-cols-2">
       <div className="space-y-1">
         <p className="text-[14px] font-semibold text-[var(--m-text-heading)]">{COMPANY_CONTACT.company}</p>
-        <p className="text-[13px] text-[var(--m-text-secondary)]">Operators of ChatNexGen (chatnexgen.online)</p>
+        <p className="text-[13px] text-[var(--m-text-secondary)]">{COMPANY_CONTACT.product} · {COMPANY_CONTACT.attribution}</p>
         {team && <p className="text-[13px] text-[var(--m-text-tertiary)]">{team}</p>}
       </div>
       <div className="space-y-2 text-[13px] text-[var(--m-text-secondary)]">
@@ -149,6 +149,7 @@ export function LegalPage({
             <div className="min-w-0 space-y-2">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-600">{badge}</p>
               <h1 className="text-3xl font-bold tracking-tight text-[var(--m-text-heading)] sm:text-4xl">{title}</h1>
+              <p className="text-[13px] font-medium text-[var(--m-text-secondary)]">{COMPANY_CONTACT.product} · {COMPANY_CONTACT.attribution}</p>
               <p className="text-[13px] text-[var(--m-text-tertiary)]">{meta} · Operated by SAP DigiTech Solutions (India)</p>
             </div>
           </div>

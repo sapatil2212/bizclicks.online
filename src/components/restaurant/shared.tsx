@@ -68,16 +68,27 @@ export function useRestaurantData<T>(path: string | null, opts: { kinds?: string
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const timer = useRef<number | null>(null);
+  const latest = useRef(0);
+  const loadedPath = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     if (!path) return;
+    // Only the newest request may update the page: a slow answer for the
+    // previous tab or filter must not replace the current one.
+    const id = ++latest.current;
     try {
-      setData(await rApi<T>(path));
+      const next = await rApi<T>(path);
+      if (id !== latest.current) return;
+      loadedPath.current = path;
+      setData(next);
       setError(null);
     } catch (e) {
+      if (id !== latest.current) return;
+      // Keep showing data through a failed refresh, but never another filter's data.
+      if (loadedPath.current !== path) setData(null);
       setError(e instanceof Error ? e.message : 'Failed to load');
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
   }, [path]);
 

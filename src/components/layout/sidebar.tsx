@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { BrandWordmark } from "@/components/brand/wordmark";
 import { cn } from "@/lib/utils";
 import { useAccess, useAuth } from "@/hooks/use-auth";
 import { STAFF_PAGES } from "@/lib/auth/staff-access";
 import { useTotalUnread } from "@/hooks/use-total-unread";
-import { useTheme } from "@/hooks/use-theme";
 import { getBusinessSegment, getTerminology, isFitnessSegment } from "@/lib/business/terminology";
 import { ReviewsNavSection } from "@/components/reviews/reviews-nav-section";
 import { RESTAURANT_NAV_ITEMS } from "@/lib/restaurant/nav";
@@ -112,8 +112,6 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const isDoctor = user?.role === "doctor";
   const { isStaff, can } = useAccess();
   const totalUnread = useTotalUnread();
-  const { mode } = useTheme();
-  const isLight = mode === "light";
 
   const segment = getBusinessSegment(profile?.business_type);
   const term = getTerminology(segment);
@@ -210,12 +208,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Logo row. On mobile we put a close button here; on desktop the
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <img
-              src={isLight ? "/images/logo/chatnexgen-logo-light.png" : "/images/logo/chatnexgen-logo.png"}
-              alt="ChatNexGen Logo"
-              className="h-8 w-auto object-contain"
-            />
+          <Link href="/dashboard" aria-label="bizclicks home" className="flex items-center text-sidebar-foreground">
+            <BrandWordmark />
           </Link>
           <button
             type="button"
@@ -373,7 +367,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Help & support */}
         <div className="shrink-0 border-t border-sidebar-border p-2.5">
           <a
-            href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("ChatNexGen support request")}`}
+            href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("bizclicks support request")}`}
             className="group flex items-start gap-2.5 rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-2.5 transition-colors hover:border-primary/40 hover:bg-primary/5"
           >
             <span className="relative mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

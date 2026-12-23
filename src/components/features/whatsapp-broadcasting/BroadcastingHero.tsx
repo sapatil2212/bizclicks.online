@@ -50,7 +50,7 @@ export function BroadcastingHero() {
 
             {/* Subtitle */}
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--m-text-tertiary)]">
-              ChatNexGen brings WhatsApp communication, team collaboration, customer engagement,
+              bizclicks brings WhatsApp communication, team collaboration, customer engagement,
               and intelligent automation together in one powerful platform. Simplify conversations,
               strengthen customer relationships, and scale your business with confidence.
             </p>
@@ -85,7 +85,7 @@ export function BroadcastingHero() {
           <div className="relative mx-auto w-full max-w-[640px] self-end lg:max-w-none">
             <Image
               src="/images/broadcast/broadcast.webp"
-              alt="ChatNexGen WhatsApp broadcast dashboard showing campaign analytics and template builder"
+              alt="bizclicks WhatsApp broadcast dashboard showing campaign analytics and template builder"
               width={1240}
               height={900}
               priority

@@ -4,6 +4,9 @@
  */
 export const COMPANY_CONTACT = {
   company: "SAP DigiTech Solutions",
+  product: "bizclicks",
+  /** Shown under the product name on every legal page and in the site footer. */
+  attribution: "A product of SAP DigiTech Solutions.",
   email: "chatnexgen@gmail.com",
   office: "Pune, Maharashtra, India",
   phones: [

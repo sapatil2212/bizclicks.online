@@ -404,7 +404,7 @@ export default function BookDemoPage() {
 
           {/* bottom note */}
           <div className="border-t border-slate-100 px-7 py-4 text-center text-[11px] text-slate-400">
-            Already using ChatNexGen?{" "}
+            Already using bizclicks?{" "}
             <Link href="/login" className="font-semibold text-emerald-600 hover:text-emerald-500">Log in to your dashboard</Link>
           </div>
         </div>

@@ -9,7 +9,7 @@ const SECTIONS: LegalSection[] = [
     title: "No Physical Shipping",
     content: (
       <LegalP>
-        ChatNexGen is online software (SaaS). We do not sell or ship any physical goods, so no courier, shipping charges or delivery address are involved. Everything you buy from us is delivered electronically to the email address and account you sign up with.
+        bizclicks is online software (SaaS). We do not sell or ship any physical goods, so no courier, shipping charges or delivery address are involved. Everything you buy from us is delivered electronically to the email address and account you sign up with.
       </LegalP>
     ),
   },
@@ -18,7 +18,7 @@ const SECTIONS: LegalSection[] = [
     title: "Delivery of Subscriptions",
     content: (
       <>
-        <LegalP>Your plan is delivered as online access to your ChatNexGen workspace.</LegalP>
+        <LegalP>Your plan is delivered as online access to your bizclicks workspace.</LegalP>
         <LegalList
           items={[
             <><strong className="font-semibold text-[var(--m-text-heading)]">Self-Managed plan:</strong> your workspace is activated immediately after the payment succeeds. You can log in and start setting it up straight away.</>,
@@ -60,7 +60,7 @@ const SECTIONS: LegalSection[] = [
   {
     id: "service-area",
     title: "Service Area",
-    content: <LegalP>ChatNexGen is available online to businesses in India. Prices are in Indian Rupees (INR), and any applicable taxes are shown at checkout before you pay.</LegalP>,
+    content: <LegalP>bizclicks is available online to businesses in India. Prices are in Indian Rupees (INR), and any applicable taxes are shown at checkout before you pay.</LegalP>,
   },
   {
     id: "contact",
@@ -84,7 +84,7 @@ export default function ShippingPolicyPage() {
       sections={SECTIONS}
       intro={
         <>
-          This policy explains how <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>, the operator of ChatNexGen, delivers the subscriptions and services you pay for.
+          This policy explains how <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>, the operator of bizclicks, delivers the subscriptions and services you pay for.
         </>
       }
     />

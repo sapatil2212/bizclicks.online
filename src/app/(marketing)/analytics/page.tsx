@@ -18,7 +18,7 @@ export default function AnalyticsPage() {
       <AnalyticsFeatures />
       <AnalyticsSetup />
       <FinalCTA badge="Ready to grow with data?" title="Know Exactly What Your WhatsApp Brings In" text="Campaigns, chats, bookings, deals and reviews, all measured for you from the day you connect your number." />
-      <BroadcastingFAQ items={ANALYTICS_FAQ_ITEMS} categories={ANALYTICS_FAQ_CATEGORIES} eyebrow="Answers about analytics" title="Frequently Asked Questions" subtitle="What you can measure in ChatNexGen and where to find it." searchPlaceholder="Search questions (e.g. campaign, failed, pipeline)..." searchLabel="Search analytics FAQs" />
+      <BroadcastingFAQ items={ANALYTICS_FAQ_ITEMS} categories={ANALYTICS_FAQ_CATEGORIES} eyebrow="Answers about analytics" title="Frequently Asked Questions" subtitle="What you can measure in bizclicks and where to find it." searchPlaceholder="Search questions (e.g. campaign, failed, pipeline)..." searchLabel="Search analytics FAQs" />
     </div>
   );
 }

@@ -53,15 +53,15 @@ Target:  SAP DigiTech Solutions (${superAdmin})
       await transporter.sendMail({
         from: smtpFrom,
         to: email,
-        subject: "We received your message — ChatNexGen",
-        text: `Hi ${name},\n\nThank you for reaching out to ChatNexGen (operated by SAP DigiTech Solutions). We have received your inquiry and our team will get back to you shortly.\n\nBest regards,\nSAP DigiTech Solutions / ChatNexGen Support`,
+        subject: "We received your message — bizclicks",
+        text: `Hi ${name},\n\nThank you for reaching out to bizclicks (operated by SAP DigiTech Solutions). We have received your inquiry and our team will get back to you shortly.\n\nBest regards,\nSAP DigiTech Solutions / bizclicks Support`,
         html: emailLayout({
           title: "We received your inquiry",
-          preview: "Thank you for contacting ChatNexGen",
+          preview: "Thank you for contacting bizclicks",
           center: false,
           contentHtml:
             emailHeading("Message received") +
-            emailSubtitle(`Hi ${name}, thank you for reaching out to ChatNexGen.`) +
+            emailSubtitle(`Hi ${name}, thank you for reaching out to bizclicks.`) +
             emailText("Our business operations team at SAP DigiTech Solutions has received your request and will follow up with you within 1 business day.") +
             emailDetails([
               { label: "Your Email", value: email },

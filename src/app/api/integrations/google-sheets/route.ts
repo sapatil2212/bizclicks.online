@@ -35,7 +35,7 @@ export const PUT = createHandler({
       throw new ValidationError('Paste the Web app URL from Apps Script — it looks like https://script.google.com/macros/s/…/exec');
     }
     if (url) {
-      const ok = await pushToGoogleSheetDirect(url, { type: 'test', message: 'ChatNexGen connected successfully ✅' });
+      const ok = await pushToGoogleSheetDirect(url, { type: 'test', message: 'bizclicks connected successfully ✅' });
       if (!ok) throw new ValidationError('Could not reach this Apps Script. Check that it is deployed as a Web app with access "Anyone".');
     }
     await systemDb.tenantConfiguration.upsert({
@@ -72,7 +72,7 @@ export const POST = createHandler({
   async handle({ ctx, body }) {
     const tenantId = ctx.tenantId;
     if (body.action === 'test') {
-      const ok = await pushToGoogleSheet(tenantId, { type: 'test', message: 'Test row from ChatNexGen' });
+      const ok = await pushToGoogleSheet(tenantId, { type: 'test', message: 'Test row from bizclicks' });
       if (!ok) throw new ValidationError('Test failed. Re-check the Web app URL and deployment access.');
       return { sent: 1 };
     }

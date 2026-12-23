@@ -184,7 +184,7 @@ Extract the complete operational knowledge base, doctors, services, policies, an
             'Content-Type': 'application/json',
             Authorization: `Bearer ${openRouterKey}`,
             'HTTP-Referer': 'https://chatnexgen.online',
-            'X-Title': 'ChatNexGen Healthcare AI',
+            'X-Title': 'bizclicks Healthcare AI',
           },
           body: JSON.stringify({
             model,

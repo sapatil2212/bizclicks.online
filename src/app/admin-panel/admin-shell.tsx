@@ -8,6 +8,7 @@ import {
   Menu, X, Bell, ChevronRight, Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandWordmark } from "@/components/brand/wordmark";
 
 const NAV = [
   { href: "/admin-panel",          label: "Overview",  icon: BarChart2  },
@@ -41,12 +42,8 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
       )}>
         {/* Logo */}
         <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-800 px-4">
-          <Link href="/admin-panel" className="flex items-center gap-2.5">
-            <img
-              src="/images/logo/chatnexgen-logo.png"
-              alt="ChatNexGen Logo"
-              className="h-8 w-auto object-contain"
-            />
+          <Link href="/admin-panel" aria-label="bizclicks home" className="flex items-center gap-2.5 text-white">
+            <BrandWordmark />
             <div>
               <p className="text-sm font-bold text-white leading-none">Super Admin</p>
               <p className="text-[10px] text-slate-500 mt-0.5">Agency Panel</p>

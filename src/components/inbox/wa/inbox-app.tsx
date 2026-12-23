@@ -955,7 +955,7 @@ export function InboxApp() {
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--wa-chip-active)]">
                 <MessagesSquare className="h-10 w-10 text-[var(--wa-accent-strong)]" />
               </div>
-              <h2 className="mt-6 text-lg font-semibold text-[var(--wa-text)]">ChatNexGen Inbox</h2>
+              <h2 className="mt-6 text-lg font-semibold text-[var(--wa-text)]">bizclicks Inbox</h2>
               <p className="mt-3 max-w-md text-[12.5px] leading-5 text-[var(--wa-text-2)]">
                 Reply to customers, hand chats between the AI assistant and your team, and resolve conversations — all in real time.
               </p>

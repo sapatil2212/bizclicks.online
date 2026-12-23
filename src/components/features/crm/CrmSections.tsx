@@ -33,7 +33,7 @@ export function CrmBeforeAfter() {
       title="Leads live in chats, not in spreadsheets"
       text="Customers ask, compare and decide on WhatsApp. When the details sit in phones and notebooks, good leads go cold."
       before="Phone, Excel and memory"
-      after="ChatNexGen CRM"
+      after="bizclicks CRM"
       rows={[
         { before: "Numbers are saved by hand, if at all.", after: "Everyone who messages you is saved as a contact automatically.", icon: BookUser },
         { before: "Old customer lists sit in Excel files and photos of registers.", after: "AI reads your sheets, photos and documents and imports the contacts.", icon: Upload },

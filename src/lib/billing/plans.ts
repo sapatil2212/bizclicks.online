@@ -1,5 +1,5 @@
 /**
- * ChatNexGen plans: the single source for the marketing site (home + /pricing),
+ * bizclicks plans: the single source for the marketing site (home + /pricing),
  * signup, Settings and the Subscription page. Ids are what signup stores in
  * `user.selectedPlan`.
  */

@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
       }
     })
 
-    // Welcome message from ChatNexGen's own WhatsApp number (Super Admin → Integrations), when set to "on registration".
+    // Welcome message from bizclicks's own WhatsApp number (Super Admin → Integrations), when set to "on registration".
     void sendPlatformWelcome(user.id, 'registered')
 
     return NextResponse.json({

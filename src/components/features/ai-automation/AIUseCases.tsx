@@ -215,7 +215,7 @@ export function AIUseCases() {
             AI WhatsApp Chatbot for Every Industry
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-            From healthcare to finance, retail to real estate — ChatNexGen's AI Chatbot automates customer conversations, qualifies leads, and books appointments 24/7 without human intervention.
+            From healthcare to finance, retail to real estate — bizclicks's AI Chatbot automates customer conversations, qualifies leads, and books appointments 24/7 without human intervention.
           </p>
         </div>
 

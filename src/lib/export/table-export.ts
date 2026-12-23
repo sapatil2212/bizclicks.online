@@ -308,7 +308,7 @@ async function renderPdf(report: ReportDoc): Promise<Blob> {
 
   const doc = await PDFDocument.create();
   doc.setTitle(pdfSafe(report.title));
-  doc.setCreator('ChatNexGen');
+  doc.setCreator('bizclicks');
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const size: [number, number] = report.landscape ? [841.89, 595.28] : [595.28, 841.89];

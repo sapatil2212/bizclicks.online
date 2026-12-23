@@ -219,7 +219,7 @@ function Standee({ tab }: { tab: Tab }) {
               className="mt-3 flex items-center justify-center gap-1.5 py-2 text-[9px] font-semibold uppercase tracking-wider"
               style={{ background: "#f8fafc", color: "#94a3b8" }}
             >
-              <QrCode className="size-3" /> Your Business · Powered by ChatNexGen
+              <QrCode className="size-3" /> Your Business · Powered by bizclicks
             </div>
           </div>
         </div>

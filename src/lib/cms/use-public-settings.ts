@@ -36,7 +36,7 @@ export interface PublicSettings {
 
 const DEFAULT_SETTINGS: PublicSettings = {
   site_branding: {
-    siteName: "ChatNexGen",
+    siteName: "bizclicks",
     siteTagline: "AI-Powered WhatsApp CRM & Marketing Automation",
     logoLightUrl: "/images/logo/chatnexgen-logo-light.png",
     logoDarkUrl: "/images/logo/chatnexgen-logo.png",
@@ -45,12 +45,12 @@ const DEFAULT_SETTINGS: PublicSettings = {
   },
   footer_details: {
     companyName: "SAP DigiTech Solutions",
-    attributionText: "ChatNexGen is a product operated by SAP DigiTech Solutions.",
+    attributionText: "bizclicks is a product operated by SAP DigiTech Solutions.",
     copyrightText: "© 2026 SAP DigiTech Solutions. All rights reserved.",
     footerDescription:
-      "ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. We enable businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.",
+      "bizclicks is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. We enable businesses to connect their own WhatsApp Business Accounts via Meta Cloud API for customer support, CRM, and consent-based messaging.",
     disclaimerText:
-      "ChatNexGen is an independent software application operated by SAP DigiTech Solutions. ChatNexGen is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. or WhatsApp Inc. WhatsApp is a registered trademark of Meta Platforms, Inc. Businesses are strictly required to obtain prior explicit user opt-in before initiating any WhatsApp communications.",
+      "bizclicks is an independent software application operated by SAP DigiTech Solutions. bizclicks is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. or WhatsApp Inc. WhatsApp is a registered trademark of Meta Platforms, Inc. Businesses are strictly required to obtain prior explicit user opt-in before initiating any WhatsApp communications.",
     socialLinks: {
       linkedin: "https://linkedin.com",
       twitter: "https://twitter.com",

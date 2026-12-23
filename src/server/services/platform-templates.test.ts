@@ -67,7 +67,7 @@ describe('buildTemplateComponents', () => {
       headerExample: 'Asha',
       body: 'Hello {{1}}, your workspace for {{2}} is ready.',
       bodyExamples: ['Asha', 'Sunrise Clinic'],
-      footer: 'ChatNexGen',
+      footer: 'bizclicks',
       buttons: [
         { type: 'URL', text: 'Open', url: 'https://chatnexgen.online/dashboard' },
         { type: 'QUICK_REPLY', text: 'Help' },
@@ -75,7 +75,7 @@ describe('buildTemplateComponents', () => {
     });
     expect(c[0]).toEqual({ type: 'HEADER', format: 'TEXT', text: 'Hi {{1}}', example: { header_text: ['Asha'] } });
     expect(c[1]).toEqual({ type: 'BODY', text: 'Hello {{1}}, your workspace for {{2}} is ready.', example: { body_text: [['Asha', 'Sunrise Clinic']] } });
-    expect(c[2]).toEqual({ type: 'FOOTER', text: 'ChatNexGen' });
+    expect(c[2]).toEqual({ type: 'FOOTER', text: 'bizclicks' });
     // Quick replies are grouped first.
     expect(c[3]).toEqual({ type: 'BUTTONS', buttons: [{ type: 'QUICK_REPLY', text: 'Help' }, { type: 'URL', text: 'Open', url: 'https://chatnexgen.online/dashboard' }] });
   });
@@ -94,7 +94,7 @@ describe('buildTemplateComponents', () => {
   });
 });
 
-describe('the ChatNexGen welcome template', () => {
+describe('the bizclicks welcome template', () => {
   it('is a valid template with first name and business name variables', () => {
     const preset = welcomeTemplatePreset('https://chatnexgen.online');
     const components = buildTemplateComponents(preset);

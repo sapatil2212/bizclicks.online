@@ -46,7 +46,7 @@ export default function FeedbackPage() {
           </>
         }
       />
-      {!settings?.googleReviewUrl && (
+      {settings && !settings.googleReviewUrl && (
         <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs">
           Add your Google review link in <Link href="/restaurant/configuration" className="font-medium text-primary hover:underline">Restaurant Settings</Link> so 4 and 5 star guests are asked to review you on Google.
         </p>

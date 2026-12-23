@@ -13,5 +13,5 @@ export const INBOX_FAQ_ITEMS = [
   { category: "AI & Automation", q: "Can I hand a chat back to the AI?", a: "Yes. Switch the chat to AI and it replies automatically again. Resolved chats are answered by the AI if the customer writes again." },
   { category: "AI & Automation", q: "What happens when a customer asks for a person?", a: "The AI tells the customer that someone will reply, marks the chat for your team and sends your team a notification." },
   { category: "WhatsApp Rules", q: "What is the 24-hour window?", a: "WhatsApp lets businesses send free-form replies for 24 hours after the customer's last message. The inbox shows the time left. After that, you can restart the chat with an approved template." },
-  { category: "WhatsApp Rules", q: "Is this the official WhatsApp Business API?", a: "Yes. ChatNexGen uses Meta's official WhatsApp Cloud API, so your number is not at risk from unofficial tools." },
+  { category: "WhatsApp Rules", q: "Is this the official WhatsApp Business API?", a: "Yes. bizclicks uses Meta's official WhatsApp Cloud API, so your number is not at risk from unofficial tools." },
 ] as const;

@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { title, slug, category = "general", excerpt, content, status = "published", author = "ChatNexGen Team" } = body;
+    const { title, slug, category = "general", excerpt, content, status = "published", author = "bizclicks Team" } = body;
 
     if (!title?.trim() || !content?.trim()) {
       return NextResponse.json({ error: "Title and content are required" }, { status: 400 });

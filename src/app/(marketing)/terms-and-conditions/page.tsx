@@ -9,7 +9,7 @@ const SECTIONS: LegalSection[] = [
     title: "SaaS Subscription & Billing",
     content: (
       <>
-        <LegalP>Subscribing to ChatNexGen grants your business a non-exclusive, non-transferable, revocable license to access our platform services.</LegalP>
+        <LegalP>Subscribing to bizclicks grants your business a non-exclusive, non-transferable, revocable license to access our platform services.</LegalP>
         <LegalList
           items={[
             "Subscriptions are billed monthly or annually in advance based on the plan selected.",
@@ -25,7 +25,7 @@ const SECTIONS: LegalSection[] = [
     title: "User Responsibilities & Acceptable Use",
     content: (
       <>
-        <LegalP>You agree to use ChatNexGen only for lawful business operations and in absolute compliance with local, national, and international laws.</LegalP>
+        <LegalP>You agree to use bizclicks only for lawful business operations and in absolute compliance with local, national, and international laws.</LegalP>
         <LegalList
           items={[
             "You must verify and manage the permissions of any team member added to your workspace.",
@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
     title: "Meta & WhatsApp Policy Compliance",
     content: (
       <>
-        <LegalP>ChatNexGen operates using the official WhatsApp Business API provided by Meta. All customers must comply with Meta&apos;s developer policies and WhatsApp Business Platform guidelines.</LegalP>
+        <LegalP>bizclicks operates using the official WhatsApp Business API provided by Meta. All customers must comply with Meta&apos;s developer policies and WhatsApp Business Platform guidelines.</LegalP>
         <LegalList
           items={[
             "You represent that your business profile, logos, and links submitted for verification are authentic.",
@@ -83,7 +83,7 @@ const SECTIONS: LegalSection[] = [
     title: "Service Limitations & Disclaimers",
     content: (
       <>
-        <LegalP>ChatNexGen is provided on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis. While we maintain a high standard of platform stability, we do not warrant that service will be uninterrupted.</LegalP>
+        <LegalP>bizclicks is provided on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis. While we maintain a high standard of platform stability, we do not warrant that service will be uninterrupted.</LegalP>
         <LegalList
           items={[
             "We are not responsible for delivery delays or downtime caused directly by Meta/WhatsApp API node failures.",
@@ -124,7 +124,7 @@ export default function TermsAndConditionsPage() {
       sections={SECTIONS}
       intro={
         <>
-          Welcome to ChatNexGen. These Terms &amp; Conditions (&quot;Terms&quot;) govern your access to and use of the website, SaaS dashboard, automation engines, APIs, and customer relationship interfaces of ChatNexGen, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). By subscribing to or utilizing our Platform, you agree to comply with and be bound by these Terms.
+          Welcome to bizclicks. These Terms &amp; Conditions (&quot;Terms&quot;) govern your access to and use of the website, SaaS dashboard, automation engines, APIs, and customer relationship interfaces of bizclicks, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). By subscribing to or utilizing our Platform, you agree to comply with and be bound by these Terms.
         </>
       }
     />

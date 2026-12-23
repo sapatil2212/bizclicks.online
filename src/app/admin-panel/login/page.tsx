@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, Eye, EyeOff, Loader2 } from "lucide-react";
+import { BrandWordmark } from "@/components/brand/wordmark";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -47,11 +48,7 @@ export default function AdminLoginPage() {
         <div className="relative rounded-2xl border border-slate-800 bg-slate-900/80 backdrop-blur-xl p-8 shadow-2xl">
           {/* Logo */}
           <div className="flex flex-col items-center mb-8">
-            <img
-              src="/images/logo/chatnexgen-logo.png"
-              alt="ChatNexGen Logo"
-              className="h-14 w-auto object-contain mb-4"
-            />
+            <BrandWordmark className="mb-4 text-3xl text-white" />
             <h1 className="text-xl font-bold text-white">Super Admin</h1>
             <p className="text-sm text-slate-400 mt-1">Agency Control Panel</p>
           </div>

@@ -9,7 +9,7 @@ import { WhatsappIntegration } from "@/components/super-admin/integrations/whats
 
 const TABS = [
   { id: "razorpay", label: "Razorpay", icon: CreditCard, intro: "Payment gateway for signups and renewals. Keys saved here override the server .env." },
-  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, intro: "ChatNexGen's official WhatsApp number. Used to send the welcome message to new tenants." },
+  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, intro: "bizclicks's official WhatsApp number. Used to send the welcome message to new tenants." },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];

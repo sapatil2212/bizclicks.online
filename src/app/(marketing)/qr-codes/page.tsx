@@ -14,16 +14,16 @@ export const metadata: Metadata = {
     "Print one QR code standee for your counter. Customers scan to book a slot, leave a Google review, or find all your social pages. Download print-ready PNG and SVG.",
   alternates: { canonical: "/qr-codes" },
   openGraph: {
-    title: "QR Codes and Standees — Booking, Google Reviews & Social | ChatNexGen",
+    title: "QR Codes and Standees — Booking, Google Reviews & Social | bizclicks",
     description:
       "Print one QR code standee for your counter. Customers scan to book a slot, leave a Google review, or find all your social pages.",
     url: "https://chatnexgen.online/qr-codes",
-    siteName: "ChatNexGen",
+    siteName: "bizclicks",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "QR Codes and Standees — Booking, Google Reviews & Social | ChatNexGen",
+    title: "QR Codes and Standees — Booking, Google Reviews & Social | bizclicks",
     description:
       "Print one QR code standee for your counter. Customers scan to book a slot, leave a Google review, or find all your social pages.",
   },

@@ -6,9 +6,6 @@
  * gets the same number and no extra column is needed.
  */
 
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
 import { planById } from '@/lib/billing/plans';
 import { getLogger, NotFoundError, systemDb } from '../kernel';
 import { publicSiteUrl } from '../site-origin';
@@ -16,9 +13,9 @@ import { renderPaymentReceiptPdf, type ReceiptSnapshot } from './payment-receipt
 
 const log = getLogger('payment-receipt');
 
-/** ChatNexGen is a product of this company; the invoice names it as the parent company. */
+/** bizclicks is a product of this company; the invoice names it as the parent company. */
 export const ISSUER_NAME = 'SAP DigiTech Solutions';
-export const PRODUCT_NAME = 'ChatNexGen';
+export const PRODUCT_NAME = 'bizclicks';
 const DEFAULT_CONTACT = { supportEmail: 'chatnexgen@gmail.com', phone: '+91 7745868073', address: '' };
 
 /** CNX-20261214-1A2B3C4D: IST date of payment (or start) + first 8 of the payment id. */
@@ -44,17 +41,6 @@ async function issuer(): Promise<ReceiptSnapshot['issuer']> {
     phone: str(contact.phone) ?? DEFAULT_CONTACT.phone,
     website: (publicSiteUrl() || 'https://chatnexgen.online').replace(/^https?:\/\//, ''),
   };
-}
-
-let logoCache: Uint8Array | null | undefined;
-async function logo(): Promise<Uint8Array | null> {
-  if (logoCache !== undefined) return logoCache;
-  try {
-    logoCache = new Uint8Array(await readFile(path.join(process.cwd(), 'public', 'images', 'logo', 'chatnexgen-logo-light.png')));
-  } catch {
-    logoCache = null; // the PDF falls back to a text heading
-  }
-  return logoCache;
 }
 
 export async function receiptSnapshot(paymentId: string, opts: { ownerUserId?: string; now?: Date } = {}): Promise<ReceiptSnapshot> {
@@ -106,7 +92,7 @@ export async function receiptSnapshot(paymentId: string, opts: { ownerUserId?: s
 /** The invoice PDF and a file name for it. Pass `ownerUserId` for a tenant's own request. */
 export async function paymentReceiptPdf(paymentId: string, opts: { ownerUserId?: string } = {}) {
   const snap = await receiptSnapshot(paymentId, opts);
-  const bytes = await renderPaymentReceiptPdf(snap, await logo());
+  const bytes = await renderPaymentReceiptPdf(snap, null);
   return { bytes, fileName: `${snap.status === 'paid' ? 'Invoice' : 'Transaction'}-${snap.receiptNo}.pdf` };
 }
 

@@ -11,9 +11,9 @@ const snap = (over: Partial<ReceiptSnapshot> = {}): ReceiptSnapshot => ({
   receiptNo: 'CNX-20261214-1A2B3C4D',
   status: 'paid',
   generatedAt: '2026-12-14T06:00:00.000Z',
-  issuer: { name: 'SAP DigiTech Solutions', product: 'ChatNexGen', address: 'Pune, Maharashtra, India', email: 'billing@example.com', phone: null, website: 'chatnexgen.online' },
+  issuer: { name: 'SAP DigiTech Solutions', product: 'bizclicks', address: 'Pune, Maharashtra, India', email: 'billing@example.com', phone: null, website: 'chatnexgen.online' },
   customer: { name: 'Test Owner', business: 'Test Clinic', email: 'owner@example.com', phone: '+91 90000 00000' },
-  item: { planName: 'Starter', description: 'ChatNexGen Starter plan subscription (WhatsApp CRM SaaS), billed monthly.', originalPaise: 99_900, discountPaise: 10_000, promoCode: 'WELCOME10', amountPaise: 89_900, currency: 'INR' },
+  item: { planName: 'Starter', description: 'bizclicks Starter plan subscription (WhatsApp CRM SaaS), billed monthly.', originalPaise: 99_900, discountPaise: 10_000, promoCode: 'WELCOME10', amountPaise: 89_900, currency: 'INR' },
   payment: { provider: 'razorpay', method: 'upi', paymentId: 'pay_TEST123', orderId: 'order_TEST123', createdAt: '2026-12-14T05:58:00.000Z', paidAt: '2026-12-14T06:00:00.000Z', confirmedVia: 'checkout', failureReason: null },
   ...over,
 });

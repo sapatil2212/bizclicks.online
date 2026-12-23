@@ -65,7 +65,7 @@ const TEMPLATES: BroadcastTemplate[] = [
       "Hi {{first_name}}, your order {{order_id}} has left our warehouse and arrives {{delivery_day}}.",
     personalizedBody:
       "Hi Priya, your order #CNG-4829 has left our warehouse and arrives Tomorrow by 6 PM.",
-    footer: "ChatNexGen Delivery Alerts",
+    footer: "bizclicks Delivery Alerts",
     quickReplies: ["Reschedule Slot", "Talk to Support"],
     ctaLabel: "Track Live Shipment",
     ctaUrl: "track.brand.co/4829",
@@ -195,7 +195,7 @@ export function BroadcastingConversion() {
           </h2>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
-            Test how a real ChatNexGen campaign looks and performs before you even sign up. Pick a
+            Test how a real bizclicks campaign looks and performs before you even sign up. Pick a
             template, toggle variable personalization, and simulate live delivery metrics.
           </p>
 
@@ -403,7 +403,7 @@ export function BroadcastingConversion() {
                     </div>
                     <div>
                       <div className="flex items-center gap-1">
-                        <span className="text-xs font-bold text-[#ffffff]">ChatNexGen Store</span>
+                        <span className="text-xs font-bold text-[#ffffff]">bizclicks Store</span>
                         <CheckCircle2 className="size-3 text-[#34d399]" />
                       </div>
                       <span className="block text-[10px] text-[#d1fae5]">Official Business Account</span>

@@ -9,23 +9,23 @@ import { BroadcastingFAQ } from "@/components/features/whatsapp-broadcasting/Bro
 import { FAQ_ITEMS } from "@/components/features/whatsapp-broadcasting/faq-data";
 
 export const metadata: Metadata = {
-  title: "WhatsApp Broadcast Software | Bulk WhatsApp Campaigns – ChatNexGen",
+  title: "WhatsApp Broadcast Software | Bulk WhatsApp Campaigns – bizclicks",
   description:
-    "Send bulk WhatsApp broadcast campaigns officially via Meta Cloud API with ChatNexGen. Personalize approved templates, retarget unread leads, and track clicks from one platform.",
+    "Send bulk WhatsApp broadcast campaigns officially via Meta Cloud API with bizclicks. Personalize approved templates, retarget unread leads, and track clicks from one platform.",
   alternates: { canonical: "/whatsapp-broadcast" },
   openGraph: {
-    title: "WhatsApp Broadcast Software | Bulk WhatsApp Campaigns – ChatNexGen",
+    title: "WhatsApp Broadcast Software | Bulk WhatsApp Campaigns – bizclicks",
     description:
-      "Send bulk WhatsApp broadcast campaigns officially via Meta Cloud API with ChatNexGen. Personalize approved templates, retarget unread leads, and track clicks from one platform.",
+      "Send bulk WhatsApp broadcast campaigns officially via Meta Cloud API with bizclicks. Personalize approved templates, retarget unread leads, and track clicks from one platform.",
     url: "https://chatnexgen.online/whatsapp-broadcast",
-    siteName: "ChatNexGen",
+    siteName: "bizclicks",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "WhatsApp Broadcast Software | Bulk WhatsApp Campaigns – ChatNexGen",
+    title: "WhatsApp Broadcast Software | Bulk WhatsApp Campaigns – bizclicks",
     description:
-      "Send official bulk WhatsApp broadcasts, personalize templates, and track conversions with ChatNexGen.",
+      "Send official bulk WhatsApp broadcasts, personalize templates, and track conversions with bizclicks.",
   },
 };
 

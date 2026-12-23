@@ -13,7 +13,7 @@ export default function AdminSettingsPage() {
   const [form, setForm] = useState({
     adminEmail: "admin@agency.com",
     adminPassword: "",
-    agencyName: "ChatNexGen Technologies",
+    agencyName: "SAP DigiTech Solutions",
     supportEmail: "chatnexgen@gmail.com",
     notifyNewClient: true,
     notifyChurn: true,

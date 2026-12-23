@@ -108,7 +108,7 @@ function downloadIcs(o: { title: string; date: string; time: string; minutes: nu
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').slice(0, 15);
   const esc = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
   const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ChatNexGen//Booking//EN', 'BEGIN:VEVENT',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bizclicks//Booking//EN', 'BEGIN:VEVENT',
     `UID:${o.ref}@chatnexgen`, `DTSTAMP:${stamp(new Date())}Z`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
     `SUMMARY:${esc(`${o.title} · ${o.clinic}`)}`, `LOCATION:${esc(o.location)}`, `DESCRIPTION:${esc(`Appointment ID ${o.ref}`)}`,
     'END:VEVENT', 'END:VCALENDAR',
@@ -740,7 +740,7 @@ export default function PublicBookingPage() {
             <Hours timings={profile.timings} today={today} />
           </div>
 
-          <p className="text-center text-[11px] text-slate-400">Powered by ChatNexGen</p>
+          <p className="text-center text-[11px] text-slate-400">Powered by bizclicks</p>
         </aside>
       </div>
     </main>

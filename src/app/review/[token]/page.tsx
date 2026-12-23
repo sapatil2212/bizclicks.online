@@ -581,7 +581,7 @@ export default function PublicReviewPage() {
           </div>
         </section>
 
-        <p className="mt-3 text-center text-[11px] text-slate-400">No sign-up needed. Your feedback is only used to prepare your review. Powered by ChatNexGen.</p>
+        <p className="mt-3 text-center text-[11px] text-slate-400">No sign-up needed. Your feedback is only used to prepare your review. Powered by bizclicks.</p>
       </div>
     </main>
   );

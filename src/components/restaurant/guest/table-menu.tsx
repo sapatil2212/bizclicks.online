@@ -281,7 +281,7 @@ export function TableMenu({ token }: { token: string }) {
             </ul>
           </section>
         ))}
-        <p className="pb-4 text-center text-[11px] text-slate-400">Powered by ChatNexGen</p>
+        <p className="pb-4 text-center text-[11px] text-slate-400">Powered by bizclicks</p>
       </main>
 
       {count > 0 && menu.settings.orderingEnabled && (

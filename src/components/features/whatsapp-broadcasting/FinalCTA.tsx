@@ -21,7 +21,7 @@ interface FinalCTAProps {
 export function FinalCTA({
   badge = "Ready to Scale WhatsApp Revenue?",
   title = "Launch Official WhatsApp Broadcasts That Customers Actually Open & Reply To",
-  text = "Start managing your opted-in contacts, approved templates, smart retargeting, and shared team inbox from one unified ChatNexGen workspace.",
+  text = "Start managing your opted-in contacts, approved templates, smart retargeting, and shared team inbox from one unified bizclicks workspace.",
 }: FinalCTAProps = {}) {
   const reduced = useReducedMotion();
 

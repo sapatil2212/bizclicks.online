@@ -14,16 +14,16 @@ export const metadata: Metadata = {
     "Deploy an AI WhatsApp Chatbot on the official Meta Cloud API. Automate customer support, qualify leads, book appointments, and reply in 50+ languages — 24/7 without human intervention.",
   alternates: { canonical: "/ai-automation" },
   openGraph: {
-    title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | ChatNexGen",
+    title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | bizclicks",
     description:
       "Deploy an AI WhatsApp Chatbot on the official Meta Cloud API. Automate customer support, qualify leads, book appointments, and reply in 50+ languages — 24/7 without human intervention.",
     url: "https://chatnexgen.online/ai-automation",
-    siteName: "ChatNexGen",
+    siteName: "bizclicks",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | ChatNexGen",
+    title: "AI WhatsApp Chatbot — 24/7 Customer Support Automation | bizclicks",
     description:
       "Deploy an AI WhatsApp Chatbot on the official Meta Cloud API. Automate customer support, qualify leads, book appointments, and reply in 50+ languages — 24/7 without human intervention.",
   },

@@ -1,5 +1,5 @@
 /**
- * Payment invoice PDF for ChatNexGen subscription payments (A4, one page,
+ * Payment invoice PDF for bizclicks subscription payments (A4, one page,
  * selectable text). Used by Super Admin → Payments and the tenant's /subscription.
  *
  * A successful payment renders as an "Invoice" marked PAID. Failed and
@@ -14,7 +14,7 @@ export interface ReceiptSnapshot {
   receiptNo: string;
   status: 'paid' | 'created' | 'failed';
   generatedAt: string; // ISO
-  /** `product` is the brand (ChatNexGen); `name` is the parent company (SAP DigiTech Solutions). */
+  /** `product` is the brand (bizclicks); `name` is the parent company (SAP DigiTech Solutions). */
   issuer: { name: string; product: string; address?: string | null; email?: string | null; phone?: string | null; website?: string | null };
   customer: { name?: string | null; business?: string | null; email: string; phone?: string | null };
   item: { planName: string; description: string; originalPaise: number; discountPaise: number; promoCode?: string | null; amountPaise: number; currency: string };
@@ -69,7 +69,7 @@ const METHOD: Record<string, string> = {
 
 export const methodLabel = (p: ReceiptSnapshot['payment']): string => {
   if (p.provider === 'free') return 'Promo code (no payment due)';
-  // Collected offline and recorded by the ChatNexGen team: upi / cash / card, or the mode typed for "other".
+  // Collected offline and recorded by the bizclicks team: upi / cash / card, or the mode typed for "other".
   if (p.provider === 'manual') return `${p.method ? METHOD[p.method] ?? p.method : 'Offline payment'} (recorded by our team)`;
   if (p.method) return METHOD[p.method] ?? p.method;
   return 'Online payment';

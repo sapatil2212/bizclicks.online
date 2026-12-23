@@ -392,7 +392,7 @@ export function AIFeatures() {
             Built for Businesses That Want to Scale
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-            No matter your industry — retail, finance, healthcare, travel, or beyond — ChatNexGen's AI WhatsApp Chatbot automates your most important workflows on autopilot.
+            No matter your industry — retail, finance, healthcare, travel, or beyond — bizclicks's AI WhatsApp Chatbot automates your most important workflows on autopilot.
           </p>
         </div>
 

@@ -37,7 +37,7 @@ export default function EnterprisePage() {
           </span>
         </h1>
         <p className="text-sm text-[var(--m-text-tertiary)] max-w-xl mx-auto">
-          ChatNexGen, operated by SAP DigiTech Solutions, delivers enterprise-grade WhatsApp Cloud API integrations with high availability, tenant isolation, and direct technical support.
+          bizclicks, operated by SAP DigiTech Solutions, delivers enterprise-grade WhatsApp Cloud API integrations with high availability, tenant isolation, and direct technical support.
         </p>
       </div>
 

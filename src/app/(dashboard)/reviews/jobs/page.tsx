@@ -68,7 +68,7 @@ function JobDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
           {data.result && (
             <div className="rounded-md bg-muted/50 px-2.5 py-2">
               <p className="font-medium">Google page result: {String(data.result.state ?? '—')}</p>
-              <p className="text-muted-foreground">Published on Google: never set by ChatNexGen. The customer completes Google&apos;s own steps.</p>
+              <p className="text-muted-foreground">Published on Google: never set by bizclicks. The customer completes Google&apos;s own steps.</p>
             </div>
           )}
           <div>

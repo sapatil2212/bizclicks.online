@@ -4,14 +4,14 @@
   "private": true,
   "description": "Self-hostable CRM template for WhatsApp built on Next.js and Supabase — shared inbox, contacts, sales pipelines, broadcasts, and no-code automations.",
   "license": "MIT",
-  "author": "ChatNexGen Ai",
-  "homepage": "https://github.com/sapatil2212/WhatsApp-Automation-CRM-V2",
+  "author": "bizclicks",
+  "homepage": "https://github.com/sapatil2212/bizclicks.online",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sapatil2212/WhatsApp-Automation-CRM-V2.git"
+    "url": "git+https://github.com/sapatil2212/bizclicks.online.git"
   },
   "bugs": {
-    "url": "https://github.com/sapatil2212/WhatsApp-Automation-CRM-V2/issues"
+    "url": "https://github.com/sapatil2212/bizclicks.online/issues"
   },
   "keywords": [
     "crm",

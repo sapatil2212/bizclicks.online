@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, Landmark } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck, Check, ChevronDown, Landmark, MessageCircle, ShieldCheck, Zap } from "lucide-react";
 import { PLANS } from "@/lib/billing/plans";
 import { InteractiveHero } from "@/components/marketing/interactive-hero";
 import { OfferPopups } from "@/components/marketing/offer-popups";
@@ -49,12 +49,12 @@ export default function HomePage() {
 
   const faqs: FAQItem[] = [
     {
-      q: "What is ChatNexGen and how does it work?",
-      a: "ChatNexGen is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. It enables businesses to connect their own WhatsApp Business Account via Meta Cloud API, manage conversations in a collaborative team inbox, build automated response flows, and organize deals in visual kanban pipelines.",
+      q: "What is bizclicks and how does it work?",
+      a: "bizclicks is a WhatsApp Business communication and automation SaaS platform operated by SAP DigiTech Solutions. It enables businesses to connect their own WhatsApp Business Account via Meta Cloud API, manage conversations in a collaborative team inbox, build automated response flows, and organize deals in visual kanban pipelines.",
     },
     {
-      q: "Is ChatNexGen compliant with WhatsApp policies?",
-      a: "Yes. ChatNexGen strictly follows Meta's Business Messaging Policy and Commerce Policy. We integrate exclusively via the official WhatsApp Cloud API. We strictly require user opt-in consent and provide automated opt-out mechanisms (STOP keyword), protecting your business reputation.",
+      q: "Is bizclicks compliant with WhatsApp policies?",
+      a: "Yes. bizclicks strictly follows Meta's Business Messaging Policy and Commerce Policy. We integrate exclusively via the official WhatsApp Cloud API. We strictly require user opt-in consent and provide automated opt-out mechanisms (STOP keyword), protecting your business reputation.",
     },
     {
       q: "Do I need my own WhatsApp Business Account (WABA)?",
@@ -62,7 +62,7 @@ export default function HomePage() {
     },
     {
       q: "What are the subscription rates and Meta API fees?",
-      a: "Self-Managed is ₹1,499/month per WhatsApp number (you run everything), Fully Managed is ₹1,999/month (our team runs it for you), and Custom plans are quoted for larger setups. Meta conversation-based fees (Utility, Authentication, Marketing, Service) are paid directly to Meta according to their official regional card rates; ChatNexGen passes through Meta API charges with 0% markup.",
+      a: "Self-Managed is ₹1,499/month per WhatsApp number (you run everything), Fully Managed is ₹1,999/month (our team runs it for you), and Custom plans are quoted for larger setups. Meta conversation-based fees (Utility, Authentication, Marketing, Service) are paid directly to Meta according to their official regional card rates; bizclicks passes through Meta API charges with 0% markup.",
     },
     {
       q: "How does the AI Assistant resolve queries?",
@@ -299,11 +299,13 @@ export default function HomePage() {
       </section>
       </ScrollReveal>
 
-      {/* 10. GIANT CTA SECTION */}
+      {/* 10. GIANT CTA SECTION
+          The card is always dark, so text uses arbitrary hex colours: the
+          light-theme overrides in globals.css repaint .text-white / .text-slate-*
+          to dark ink, which made this copy invisible in light mode. */}
       <ScrollReveal>
       <section className="box-content px-4 py-16 sm:px-6 sm:py-20 lg:px-8 max-w-[1360px] mx-auto">
-        {/* dark gradient card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a0f1a] via-[#0d1521] to-[#0a1118]">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a0f1a] via-[#0d1521] to-[#0a1118] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
 
           {/* grid texture */}
           <div
@@ -317,62 +319,86 @@ export default function HomePage() {
           {/* emerald glow blobs */}
           <div className="pointer-events-none absolute -left-32 -top-32 size-[480px] rounded-full bg-emerald-500/15 blur-[120px]" />
           <div className="pointer-events-none absolute -bottom-32 -right-32 size-[480px] rounded-full bg-emerald-500/10 blur-[120px]" />
-          <div className="pointer-events-none absolute right-1/4 top-0 size-[300px] rounded-full bg-teal-500/8 blur-[90px]" />
 
           {/* top accent line */}
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
 
-          {/* content */}
-          <div className="relative z-10 grid items-center gap-10 px-8 py-14 sm:px-14 sm:py-18 lg:grid-cols-[1fr_auto] lg:gap-16 lg:px-16 lg:py-20">
+          <div className="relative z-10 grid items-center gap-12 px-6 py-14 sm:px-12 sm:py-16 lg:grid-cols-[1.2fr_1fr] lg:gap-14 lg:px-16 lg:py-20">
 
-            {/* left: copy */}
-            <div className="max-w-2xl">
-              {/* eyebrow */}
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            {/* left: copy + actions */}
+            <div className="text-center lg:text-left">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#10b981]/30 bg-[#10b981]/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#34d399]">
                 <span className="relative flex size-1.5">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#34d399] opacity-75" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-[#34d399]" />
                 </span>
                 Get started today
               </div>
 
-              <h2 className="mb-4 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
-                Ready to Automate{" "}
-                <span className="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
+              <h2 className="mb-4 text-3xl font-bold tracking-tight text-[#ffffff] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
+                Ready to automate{" "}
+                <span className="bg-gradient-to-r from-[#34d399] to-[#5eead4] bg-clip-text text-transparent">
                   your WhatsApp?
                 </span>
               </h2>
 
-              <p className="mb-7 max-w-lg text-sm leading-relaxed text-slate-400">
+              <p className="mx-auto mb-8 max-w-xl text-sm leading-relaxed text-[#cbd5e1] sm:text-base lg:mx-0">
                 Get started in minutes. Connect your Meta Business account, set up your AI customer support workspace, and watch your business scale.
               </p>
 
-              {/* CTAs */}
-              <div className="flex flex-wrap items-center gap-3">
+              {/* primary actions */}
+              <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center lg:justify-start">
                 <MagneticButton>
                   <Link
                     href="/signup"
-                    className="group inline-flex items-center gap-2 rounded-xl bg-[#00C975] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(0,201,117,0.35)] transition-all duration-300 hover:-translate-y-px hover:bg-[#00B368] hover:shadow-[0_0_40px_rgba(0,201,117,0.5)]"
+                    className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#00C975] px-6 py-3 text-sm font-semibold text-[#ffffff] shadow-[0_0_28px_rgba(0,201,117,0.35)] transition-all duration-300 hover:-translate-y-px hover:bg-[#00B368] hover:shadow-[0_0_40px_rgba(0,201,117,0.5)] sm:w-auto"
                   >
                     Start Free Trial
                     <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
                   </Link>
                 </MagneticButton>
 
-                <BookDemoTrigger className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/6 px-6 py-3 text-sm font-semibold text-white/80 backdrop-blur-sm transition-all duration-300 hover:border-white/30 hover:bg-white/10 hover:text-white">
-                  Contact Enterprise
+                <BookDemoTrigger className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#ffffff]/20 bg-[#ffffff]/[0.06] px-6 py-3 text-sm font-semibold text-[#f1f5f9] backdrop-blur-sm transition-all duration-300 hover:border-[#ffffff]/40 hover:bg-[#ffffff]/[0.12]">
+                  <CalendarCheck className="size-4 text-[#34d399]" />
+                  Book a Live Demo
                 </BookDemoTrigger>
+
+                <a
+                  href="https://wa.me/917745868073?text=Hi%2C%20I%27d%20like%20to%20know%20more%20about%20bizclicks"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 px-6 py-3 text-sm font-semibold text-[#4ade80] transition-all duration-300 hover:border-[#25D366]/70 hover:bg-[#25D366]/20"
+                >
+                  <MessageCircle className="size-4" />
+                  Chat on WhatsApp
+                </a>
               </div>
 
-              {/* trust micro-line */}
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+              {/* secondary links */}
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm lg:justify-start">
+                <Link href="/pricing" className="group inline-flex items-center gap-1 font-medium text-[#cbd5e1] transition-colors hover:text-[#34d399]">
+                  View pricing
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+                <span className="hidden h-4 w-px bg-[#ffffff]/15 sm:block" />
+                <Link href="/contact-us" className="group inline-flex items-center gap-1 font-medium text-[#cbd5e1] transition-colors hover:text-[#34d399]">
+                  Contact Enterprise
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+
+              {/* trust line */}
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                 {[
-                  { icon: "🔒", text: "No credit card required" },
-                  { icon: "✅", text: "Official Meta Cloud API" },
-                  { icon: "⚡", text: "Setup in 30 min" },
-                ].map(({ icon, text }) => (
-                  <span key={text} className="flex items-center gap-1.5">
-                    <span>{icon}</span>
+                  { Icon: ShieldCheck, text: "No credit card required" },
+                  { Icon: BadgeCheck, text: "Official Meta Cloud API" },
+                  { Icon: Zap, text: "Setup in 30 min" },
+                ].map(({ Icon, text }) => (
+                  <span
+                    key={text}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#ffffff]/10 bg-[#ffffff]/[0.04] px-3 py-1 text-xs text-[#cbd5e1]"
+                  >
+                    <Icon className="size-3.5 text-[#34d399]" />
                     {text}
                   </span>
                 ))}
@@ -380,7 +406,7 @@ export default function HomePage() {
             </div>
 
             {/* right: stat cards */}
-            <div className="grid grid-cols-2 gap-3 lg:w-56 lg:grid-cols-1">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {[
                 { value: "10x", label: "Faster response time" },
                 { value: "98%", label: "Message delivery rate" },
@@ -389,10 +415,10 @@ export default function HomePage() {
               ].map(({ value, label }) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-white/8 bg-white/5 px-4 py-4 backdrop-blur-sm"
+                  className="flex min-h-[116px] flex-col justify-center rounded-2xl border border-[#ffffff]/10 bg-[#ffffff]/[0.05] px-5 py-5 text-center backdrop-blur-sm transition-colors duration-300 hover:border-[#10b981]/40 lg:text-left"
                 >
-                  <p className="text-2xl font-bold text-white lg:text-3xl">{value}</p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{label}</p>
+                  <p className="bg-gradient-to-r from-[#ffffff] to-[#a7f3d0] bg-clip-text text-3xl font-bold text-transparent lg:text-4xl">{value}</p>
+                  <p className="mt-1.5 text-xs leading-snug text-[#94a3b8] sm:text-sm">{label}</p>
                 </div>
               ))}
             </div>

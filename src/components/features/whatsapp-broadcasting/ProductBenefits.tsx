@@ -73,7 +73,7 @@ const ROLE_OUTCOMES: RoleOutcome[] = [
     icon: ShoppingBag,
     headline: "Faster repeat orders from COD confirmations and restock drops",
     summary:
-      "Trigger back-in-stock alerts and dispatch updates via webhooks, then let ChatNexGen AI answer sizing and delivery questions 24/7.",
+      "Trigger back-in-stock alerts and dispatch updates via webhooks, then let bizclicks AI answer sizing and delivery questions 24/7.",
     highlights: ["0% Meta conversation markup", "AI + CRM pipeline sync"],
   },
 ];
@@ -92,7 +92,7 @@ export function ProductBenefits() {
               Built to Make Business Communication Simpler
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-              ChatNexGen removes the operational friction of running compliant WhatsApp broadcasts
+              bizclicks removes the operational friction of running compliant WhatsApp broadcasts
               — from first contact import to automated two-way follow-ups.
             </p>
           </div>
@@ -130,7 +130,7 @@ export function ProductBenefits() {
                 Real Team Workflows
               </p>
               <h3 className="mt-1.5 text-xl sm:text-2xl font-extrabold text-[var(--m-text-heading)]">
-                How Teams Put ChatNexGen Broadcasting to Work
+                How Teams Put bizclicks Broadcasting to Work
               </h3>
             </div>
             <p className="text-xs text-slate-600 max-w-md">

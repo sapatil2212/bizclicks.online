@@ -103,7 +103,7 @@ ${kbText.trim()}`
             'Content-Type': 'application/json',
             Authorization: `Bearer ${openRouterKey}`,
             'HTTP-Referer': 'https://chatnexgen.online',
-            'X-Title': 'ChatNexGen Playground',
+            'X-Title': 'bizclicks Playground',
           },
           body: JSON.stringify({
             model: 'google/gemini-2.5-flash',

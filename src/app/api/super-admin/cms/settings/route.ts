@@ -12,7 +12,7 @@ async function isAuthed(): Promise<boolean> {
 
 // Defaults for each setting
 const DEFAULT_BRANDING = {
-  siteName: "ChatNexGen",
+  siteName: "bizclicks",
   siteTagline: "AI-Powered WhatsApp CRM & Marketing Automation",
   logoLightUrl: "/images/logo/chatnexgen-logo-light.png",
   logoDarkUrl: "/images/logo/chatnexgen-logo.png",
@@ -23,11 +23,11 @@ const DEFAULT_BRANDING = {
 const DEFAULT_FOOTER = {
   companyName: "SAP DigiTech Solutions",
   attributionText: "A product of SAP DigiTech Solutions.",
-  copyrightText: "© 2026 ChatNexGen Technologies. All rights reserved.",
+  copyrightText: "© 2026 SAP DigiTech Solutions. All rights reserved.",
   footerDescription:
-    "ChatNexGen is a premium AI-powered WhatsApp CRM and customer support automation platform. Automate business communication, configure smart chatbots, organize leads, and sync calendar reminders using the official WhatsApp Business API.",
+    "bizclicks is a premium AI-powered WhatsApp CRM and customer support automation platform. Automate business communication, configure smart chatbots, organize leads, and sync calendar reminders using the official WhatsApp Business API.",
   disclaimerText:
-    "\"ChatNexGen uses WhatsApp Business API solutions in accordance with Meta and WhatsApp Business policies. Businesses are responsible for obtaining user consent before initiating communication.\"",
+    "\"bizclicks uses WhatsApp Business API solutions in accordance with Meta and WhatsApp Business policies. Businesses are responsible for obtaining user consent before initiating communication.\"",
   socialLinks: {
     linkedin: "https://linkedin.com",
     twitter: "https://twitter.com",

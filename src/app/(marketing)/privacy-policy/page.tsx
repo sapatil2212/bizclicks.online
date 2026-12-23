@@ -43,7 +43,7 @@ const SECTIONS: LegalSection[] = [
     title: "Data We Receive from Meta",
     content: (
       <>
-        <LegalP>When you connect a WhatsApp Business Account, Meta gives ChatNexGen access to it through the WhatsApp Business Platform (Cloud API). Through that access we receive and store, for your account only:</LegalP>
+        <LegalP>When you connect a WhatsApp Business Account, Meta gives bizclicks access to it through the WhatsApp Business Platform (Cloud API). Through that access we receive and store, for your account only:</LegalP>
         <LegalList
           items={[
             "Your WhatsApp Business Account ID, phone number ID and display phone number, and the access token Meta issues for them (stored encrypted).",
@@ -51,7 +51,7 @@ const SECTIONS: LegalSection[] = [
             "Delivery and read status of the messages you send, and the approval status of your message templates.",
           ]}
         />
-        <LegalP>We use this data only to provide the Platform to you: showing your inbox, sending the messages and replies you or your automations create, and reporting on them. We do not sell it, use it for advertising, or share it with other ChatNexGen customers.</LegalP>
+        <LegalP>We use this data only to provide the Platform to you: showing your inbox, sending the messages and replies you or your automations create, and reporting on them. We do not sell it, use it for advertising, or share it with other bizclicks customers.</LegalP>
       </>
     ),
   },
@@ -60,7 +60,7 @@ const SECTIONS: LegalSection[] = [
     title: "Your Customers’ and Patients’ Data",
     content: (
       <>
-        <LegalP>Businesses use ChatNexGen to manage their own customers. For that data, the business is the data controller and ChatNexGen processes it on the business’s behalf and instructions. Depending on the features a business uses, this can include contact details, conversation history, bookings and appointments, and for clinics, patient profiles, consultation notes, prescriptions and uploaded medical documents.</LegalP>
+        <LegalP>Businesses use bizclicks to manage their own customers. For that data, the business is the data controller and bizclicks processes it on the business’s behalf and instructions. Depending on the features a business uses, this can include contact details, conversation history, bookings and appointments, and for clinics, patient profiles, consultation notes, prescriptions and uploaded medical documents.</LegalP>
         <LegalP>Health information is visible only to the clinic’s own staff accounts and, where a clinic gives a doctor their own login, only to the patients of that doctor. Customers and patients who want their data corrected or deleted should contact the business directly; see our <LegalLink href="/data-deletion">Data Deletion Instructions</LegalLink>.</LegalP>
       </>
     ),
@@ -71,7 +71,7 @@ const SECTIONS: LegalSection[] = [
     content: (
       <>
         <LegalP>Some features use AI models to read and write text for you, for example suggested and automatic WhatsApp replies, template review, and, for clinics, turning a doctor’s dictation into consultation notes and draft prescriptions. To do this, the relevant message text, business information or dictation is sent to our AI providers (Anthropic, Google Gemini and OpenRouter) through their APIs.</LegalP>
-        <LegalP>Voice recordings are sent only to be transcribed and are not stored by ChatNexGen. AI output is a draft: a doctor must review and approve every prescription before it is signed and sent.</LegalP>
+        <LegalP>Voice recordings are sent only to be transcribed and are not stored by bizclicks. AI output is a draft: a doctor must review and approve every prescription before it is signed and sent.</LegalP>
       </>
     ),
   },
@@ -123,7 +123,7 @@ const SECTIONS: LegalSection[] = [
     title: "Security Practices",
     content: (
       <LegalP>
-        Security is central to the ChatNexGen architecture. All data transfers between the browser and our servers are encrypted using TLS 1.3 (HTTPS). Core databases are isolated, and payment transactions are offloaded entirely to PCI-DSS compliant third-party payment gateways (e.g., Razorpay).
+        Security is central to the bizclicks architecture. All data transfers between the browser and our servers are encrypted using TLS 1.3 (HTTPS). Core databases are isolated, and payment transactions are offloaded entirely to PCI-DSS compliant third-party payment gateways (e.g., Razorpay).
       </LegalP>
     ),
   },
@@ -150,7 +150,7 @@ const SECTIONS: LegalSection[] = [
     title: "Third-Party Integrations",
     content: (
       <LegalP>
-        ChatNexGen integrates with third-party software (such as e-commerce systems, spreadsheet tools, and messaging networks). We are not responsible for the privacy policies of these external platforms. We advise checking their independent terms before configuring webhook endpoints or sync permissions.
+        bizclicks integrates with third-party software (such as e-commerce systems, spreadsheet tools, and messaging networks). We are not responsible for the privacy policies of these external platforms. We advise checking their independent terms before configuring webhook endpoints or sync permissions.
       </LegalP>
     ),
   },
@@ -176,7 +176,7 @@ export default function PrivacyPolicyPage() {
       sections={SECTIONS}
       intro={
         <>
-          This Privacy Policy (the &quot;Policy&quot;) describes how ChatNexGen, a multi-tenant WhatsApp communication SaaS platform operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), collects, uses, maintains, and discloses information from users of our Platform. By accessing or using the ChatNexGen SaaS platform, you consent to the practices described in this Policy. If you do not agree, please do not use the Platform.
+          This Privacy Policy (the &quot;Policy&quot;) describes how bizclicks, a multi-tenant WhatsApp communication SaaS platform operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), collects, uses, maintains, and discloses information from users of our Platform. By accessing or using the bizclicks SaaS platform, you consent to the practices described in this Policy. If you do not agree, please do not use the Platform.
         </>
       }
     />

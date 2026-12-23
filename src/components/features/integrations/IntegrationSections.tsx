@@ -31,7 +31,7 @@ export function IntegrationsBeforeAfter() {
       title="Stop copying data between apps by hand"
       text="When WhatsApp is cut off from the rest of your business, someone spends their day copying numbers and bookings from one screen to another."
       before="Copy and paste"
-      after="Connected with ChatNexGen"
+      after="Connected with bizclicks"
       rows={[
         { before: "Ad leads land in a phone and are noted down later.", after: "Click-to-WhatsApp ad leads become contacts and deals instantly.", icon: Megaphone },
         { before: "Someone types every booking into a spreadsheet.", after: "New leads and bookings appear in your Google Sheet by themselves.", icon: FileSpreadsheet },
@@ -48,7 +48,7 @@ const FEATURES: ExplorerItem[] = [
   { id: "ads", title: "Click-to-WhatsApp Ads", shortTitle: "Meta ads", desc: "People who tap your Facebook or Instagram ad become contacts and deals, and the AI knows which ad they came from.", highlight: "Ad leads straight into your CRM", icon: Megaphone, demo: AdLeadDemo },
   { id: "sheets", title: "Google Sheets", shortTitle: "Sheets", desc: "Connect a Google Sheet with a ready-made Apps Script. New leads and bookings are added as rows, and you can send the last 30 days in one go.", highlight: "No code, live rows", icon: FileSpreadsheet, demo: SheetsDemo },
   { id: "webhooks", title: "Webhooks from Automations", shortTitle: "Webhooks", desc: "Add a Send webhook step to any automation to post to your own URL, with your own headers and body.", highlight: "Connect your own software", icon: Webhook, demo: WebhookDemo },
-  { id: "reviews", title: "Google Reviews", shortTitle: "Reviews", desc: "Add your Google review link once. ChatNexGen creates a review page and QR codes that send happy customers to Google.", highlight: "More reviews from every visit", icon: Star, demo: ReviewsLinkDemo },
+  { id: "reviews", title: "Google Reviews", shortTitle: "Reviews", desc: "Add your Google review link once. bizclicks creates a review page and QR codes that send happy customers to Google.", highlight: "More reviews from every visit", icon: Star, demo: ReviewsLinkDemo },
   { id: "import", title: "Import and Export", shortTitle: "Import", desc: "Bring contacts in from CSV, Excel, PDF, Word or photos with AI, and download them as CSV whenever you need.", highlight: "Your data, in and out", icon: Download, demo: ImportDemo },
 ];
 

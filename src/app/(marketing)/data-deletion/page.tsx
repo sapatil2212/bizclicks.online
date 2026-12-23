@@ -15,9 +15,9 @@ const SECTIONS: LegalSection[] = [
           ordered
           items={[
             <>
-              Email <LegalLink href="mailto:chatnexgen@gmail.com?subject=Data%20deletion%20request">chatnexgen@gmail.com</LegalLink> from the email address registered with your ChatNexGen account, with the subject <strong>&quot;Data deletion request&quot;</strong>. You can also message us on WhatsApp at the numbers below.
+              Email <LegalLink href="mailto:chatnexgen@gmail.com?subject=Data%20deletion%20request">chatnexgen@gmail.com</LegalLink> from the email address registered with your bizclicks account, with the subject <strong>&quot;Data deletion request&quot;</strong>. You can also message us on WhatsApp at the numbers below.
             </>,
-            "Include your business name and the WhatsApp Business phone number connected to ChatNexGen, so we can find your account.",
+            "Include your business name and the WhatsApp Business phone number connected to bizclicks, so we can find your account.",
             "We confirm that the request comes from the account owner. If it was sent from a different email address, we reply to your registered email address to confirm before deleting anything.",
             "Within 7 working days of confirmation, your data is permanently deleted and we email you to confirm that it is done.",
           ]}
@@ -32,8 +32,8 @@ const SECTIONS: LegalSection[] = [
       <>
         <LegalList
           items={[
-            "Your ChatNexGen account, profile and team member logins.",
-            "Your WhatsApp Business connection details, including the access tokens Meta issued to ChatNexGen for your account.",
+            "Your bizclicks account, profile and team member logins.",
+            "Your WhatsApp Business connection details, including the access tokens Meta issued to bizclicks for your account.",
             "Contacts, tags, notes, conversations and messages, message templates, campaigns, automations and flows.",
             "Appointments, patient records, consultations, prescriptions and uploaded documents, if you use the healthcare features.",
             "Files you uploaded and AI chat logs stored for your account.",
@@ -47,19 +47,19 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: "meta-access",
-    title: "Removing ChatNexGen’s access on Meta",
+    title: "Removing bizclicks’s access on Meta",
     content: (
       <LegalP>
-        Deleting your data with us does not change your accounts on Meta. You can also remove ChatNexGen’s access to your WhatsApp Business Account at any time from your Meta Business settings, by removing ChatNexGen from the apps connected to that account. After that, ChatNexGen can no longer send or receive WhatsApp messages for you.
+        Deleting your data with us does not change your accounts on Meta. You can also remove bizclicks’s access to your WhatsApp Business Account at any time from your Meta Business settings, by removing bizclicks from the apps connected to that account. After that, bizclicks can no longer send or receive WhatsApp messages for you.
       </LegalP>
     ),
   },
   {
     id: "end-customers",
-    title: "If you messaged a business that uses ChatNexGen",
+    title: "If you messaged a business that uses bizclicks",
     content: (
       <LegalP>
-        If you are a customer or patient of a business that uses ChatNexGen, that business decides what happens to your data. Please ask the business directly to delete it. If you cannot reach them, email us with the business name and your WhatsApp number, and we will pass your request on and help them complete it.
+        If you are a customer or patient of a business that uses bizclicks, that business decides what happens to your data. Please ask the business directly to delete it. If you cannot reach them, email us with the business name and your WhatsApp number, and we will pass your request on and help them complete it.
       </LegalP>
     ),
   },
@@ -88,10 +88,10 @@ export default function DataDeletionPage() {
       sections={SECTIONS}
       intro={
         <>
-          You can ask us at any time to permanently delete your data from the ChatNexGen platform, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>. This page explains how to make the request, what we delete and how long it takes.
+          You can ask us at any time to permanently delete your data from the bizclicks platform, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>. This page explains how to make the request, what we delete and how long it takes.
         </>
       }
-      footnote="ChatNexGen is operated by SAP DigiTech Solutions (India). All trademarks belong to their respective owners."
+      footnote="bizclicks is operated by SAP DigiTech Solutions (India). All trademarks belong to their respective owners."
     />
   );
 }

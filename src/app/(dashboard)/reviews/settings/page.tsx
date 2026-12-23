@@ -84,7 +84,7 @@ export default function ReviewSettingsPage() {
           <li>The AI only rewrites what the customer said. It never invents experiences, and low ratings stay critical.</li>
           <li>The customer reads, edits and confirms the wording, then publishes it on Google themselves.</li>
           <li>The browser worker never signs in, never solves CAPTCHAs, never uses stealth tricks and never presses Publish. If Google asks for verification it stops.</li>
-          <li>Opening Google is not counted as a published review. &ldquo;Customer said done&rdquo; is self-reported and cannot be verified by ChatNexGen.</li>
+          <li>Opening Google is not counted as a published review. &ldquo;Customer said done&rdquo; is self-reported and cannot be verified by bizclicks.</li>
         </ul>
       </Card>
     </div>

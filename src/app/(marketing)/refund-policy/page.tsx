@@ -26,7 +26,7 @@ const SECTIONS: LegalSection[] = [
       <LegalList
         ordered
         items={[
-          "Each plan period is a one-time payment. To stop using ChatNexGen, simply do not renew when the period ends. You will not be charged again.",
+          "Each plan period is a one-time payment. To stop using bizclicks, simply do not renew when the period ends. You will not be charged again.",
           "Your workspace stays active until the end of the period you have already paid for.",
           "To close your account and have your data deleted, email chatnexgen@gmail.com from your registered email address.",
         ]}
@@ -129,7 +129,7 @@ export default function RefundPolicyPage() {
       sections={SECTIONS}
       intro={
         <>
-          At ChatNexGen, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>, we deliver enterprise-grade WhatsApp CRM and communication automation services. This policy explains how to cancel, when you are eligible for a refund, and how and when refunds are paid.
+          At bizclicks, operated by <strong className="font-semibold text-[var(--m-text-heading)]">SAP DigiTech Solutions</strong>, we deliver enterprise-grade WhatsApp CRM and communication automation services. This policy explains how to cancel, when you are eligible for a refund, and how and when refunds are paid.
         </>
       }
     />

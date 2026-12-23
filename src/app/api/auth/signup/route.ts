@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
     const otpCode = result.user.verificationToken!
 
     const htmlContent = emailLayout({
-      title: "Verify your ChatNexGen account",
+      title: "Verify your bizclicks account",
       preview: `Your verification code is ${otpCode}`,
       contentHtml:
         emailHeading("Verify your account") +
@@ -163,7 +163,7 @@ export async function POST(req: NextRequest) {
 
     sendSystemEmail({
       to: email,
-      subject: "Verify your ChatNexGen Account",
+      subject: "Verify your bizclicks Account",
       text: `Your verification code is: ${otpCode}. It is valid for 5 minutes.`,
       html: htmlContent,
     })

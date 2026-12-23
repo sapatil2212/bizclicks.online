@@ -20,7 +20,7 @@ interface CmsSettings { site_branding: Json; footer_details: Json }
 
 /** The fields this page edits. They live in the same CMS records as /super-admin/cms. */
 const FIELDS = {
-  siteName: { record: "site_branding", label: "Product name", max: 60, required: true, placeholder: "ChatNexGen", hint: "Shown next to the logo and in the site footer." },
+  siteName: { record: "site_branding", label: "Product name", max: 60, required: true, placeholder: "bizclicks", hint: "The product name. The site shows it as text, not a logo image." },
   companyName: { record: "footer_details", label: "Company name", max: 120, required: true, placeholder: "SAP DigiTech Solutions", hint: "The business that operates the product, shown in the site footer." },
   copyrightText: { record: "footer_details", label: "Copyright line", max: 160, required: false, placeholder: "© 2026 SAP DigiTech Solutions. All rights reserved.", hint: "Shown at the bottom of every public page." },
 } as const;
@@ -39,7 +39,7 @@ const SECTIONS = [
 
 const RELATED = [
   { href: "/super-admin/cms", title: "CMS & content", text: "Footer text, disclaimer, logos and email (SMTP).", icon: FileText },
-  { href: "/super-admin/integrations", title: "Integrations", text: "Razorpay payments and ChatNexGen's WhatsApp number.", icon: Plug },
+  { href: "/super-admin/integrations", title: "Integrations", text: "Razorpay payments and bizclicks's WhatsApp number.", icon: Plug },
   { href: "/super-admin/users", title: "Users & tenants", text: "Accounts, plans and access.", icon: Users },
 ] as const;
 

@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { ACTIVE_ORDER_STATUSES, canMoveOrder, ORDER_STATUSES, PAYMENT_METHODS, type OrderStatus } from '@/lib/restaurant/constants';
 import { computeTotals, lineTotal, paymentStatusFor } from '@/lib/restaurant/pricing';
 import { ConflictError, NotFoundError, systemDb, ValidationError, type TenantDb } from '../../kernel';
+import { localDayStart } from './analytics.service';
 import { emitRestaurant, loadSettings, newPublicToken, normalizePhone, num } from './common';
 import { notifyGuest, notifyStaffNewOrder, type NotifyOrder } from './notify.service';
 
@@ -216,7 +217,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<OrderDto> {
 export async function listOrders(db: TenantDb, q: z.infer<typeof orderListSchema>) {
   const where: Prisma.RestaurantOrderWhereInput = {};
   if (q.scope === 'active') where.status = { in: [...ACTIVE_ORDER_STATUSES] };
-  else if (q.scope === 'today') where.createdAt = { gte: new Date(new Date().setHours(0, 0, 0, 0)) };
+  else if (q.scope === 'today') where.createdAt = { gte: localDayStart(0) };
   else where.createdAt = { gte: new Date(Date.now() - q.days * 86_400_000) };
   if (q.status) where.status = q.status;
   if (q.search) {
@@ -326,7 +327,8 @@ export const paymentListSchema = z.object({
 
 /** Payments page: recent payments, method split, and orders still owing. */
 export async function listPayments(db: TenantDb, q: z.infer<typeof paymentListSchema>) {
-  const since = new Date(Date.now() - q.days * 86_400_000);
+  // "Today" is the restaurant's calendar day, as on the Overview and Sales pages.
+  const since = q.days === 1 ? localDayStart(0) : new Date(Date.now() - q.days * 86_400_000);
   const [payments, unpaid] = await Promise.all([
     db.restaurantPayment.findMany({ where: { createdAt: { gte: since } }, orderBy: { createdAt: 'desc' }, take: 500, include: { order: { select: { orderNumber: true, tableName: true, customerName: true } } } }),
     db.restaurantOrder.findMany({ where: { status: { not: 'cancelled' }, paymentStatus: { in: ['unpaid', 'partial'] } }, include: orderInclude, orderBy: { createdAt: 'desc' }, take: 200 }),

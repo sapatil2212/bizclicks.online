@@ -12,12 +12,12 @@ function resolveSiteUrl(): string {
   return raw;
 }
 export const SITE_URL = resolveSiteUrl();
-export const SITE_NAME = "ChatNexGen";
+export const SITE_NAME = "bizclicks";
 export const DEFAULT_TITLE = "WhatsApp Marketing Software | WhatsApp Automation Tool to Send Personalized Messages";
 export const DEFAULT_DESCRIPTION =
-  "ChatNexGen is WhatsApp marketing software for businesses. Use the official WhatsApp Business API to send personalized campaigns, automate replies with AI, manage leads in a WhatsApp CRM and share one team inbox.";
+  "bizclicks is WhatsApp marketing software for businesses. Use the official WhatsApp Business API to send personalized campaigns, automate replies with AI, manage leads in a WhatsApp CRM and share one team inbox.";
 /** 1200x630 JPG made from public/images/banner-image.png (the original is 1.7 MB, too big for WhatsApp link previews). */
-export const OG_IMAGE = { url: `${SITE_URL}/images/banner-og.jpg`, width: 1200, height: 630, alt: "ChatNexGen WhatsApp marketing, automation and CRM platform" };
+export const OG_IMAGE = { url: `${SITE_URL}/images/banner-og.jpg`, width: 1200, height: 630, alt: "bizclicks WhatsApp marketing, automation and CRM platform" };
 export const KEYWORDS = [
   "WhatsApp marketing software", "WhatsApp automation tool", "WhatsApp CRM", "WhatsApp Business API",
   "official WhatsApp marketing", "WhatsApp campaigns", "personalized WhatsApp messages", "WhatsApp bulk message sender",

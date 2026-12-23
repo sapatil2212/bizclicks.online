@@ -278,7 +278,7 @@ export default function SubscriptionPage() {
   const business = profile?.businessName || tenant?.name || '';
   const waMessage = (target: BillingPlan) =>
     encodeURIComponent(
-      `Hello! I'd like to ${target.selfServe ? 'change my ChatNexGen plan' : 'discuss a custom ChatNexGen plan'}${plan ? ` (currently *${plan.name}*)` : ''}${target.selfServe ? ` to *${target.name}* (${target.price}${target.period})` : ''}.\n\n*Name:* ${name}\n*Email:* ${account?.email ?? ''}${business ? `\n*Business:* ${business}` : ''}`,
+      `Hello! I'd like to ${target.selfServe ? 'change my bizclicks plan' : 'discuss a custom bizclicks plan'}${plan ? ` (currently *${plan.name}*)` : ''}${target.selfServe ? ` to *${target.name}* (${target.price}${target.period})` : ''}.\n\n*Name:* ${name}\n*Email:* ${account?.email ?? ''}${business ? `\n*Business:* ${business}` : ''}`,
     );
   const openWhatsApp = (text: string) => window.open(`https://wa.me/${BILLING_WHATSAPP}?text=${text}`, '_blank', 'noopener');
 
@@ -420,7 +420,7 @@ export default function SubscriptionPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Mail className="size-3.5 text-muted-foreground" />
-                  <a href={`mailto:${BILLING_EMAIL}?subject=${encodeURIComponent('ChatNexGen subscription')}`} className="flex-1 truncate hover:text-primary">{BILLING_EMAIL}</a>
+                  <a href={`mailto:${BILLING_EMAIL}?subject=${encodeURIComponent('bizclicks subscription')}`} className="flex-1 truncate hover:text-primary">{BILLING_EMAIL}</a>
                   <button type="button" className="text-muted-foreground hover:text-foreground" aria-label="Copy email" onClick={() => copy(BILLING_EMAIL, 'Email')}><Copy className="size-3.5" /></button>
                 </div>
               </div>

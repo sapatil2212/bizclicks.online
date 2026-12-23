@@ -199,7 +199,7 @@ async function verifySubscription(url: URL): Promise<Response> {
     return plainText(challenge);
   }
 
-  // ChatNexGen's own number (Super Admin → Integrations → WhatsApp).
+  // bizclicks's own number (Super Admin → Integrations → WhatsApp).
   const platform = await platformWebhookSecrets();
   if (platform?.verifyToken && platform.verifyToken === verifyToken) {
     log.info('webhook verified for the platform WhatsApp number');
@@ -766,7 +766,7 @@ export const webhookController = {
             log.warn('tenant app secret could not be decrypted', { err: error });
           }
         }
-        // No tenant has this number: it may be ChatNexGen's own (super admin).
+        // No tenant has this number: it may be bizclicks's own (super admin).
         if (!config) {
           const platform = await platformWebhookSecrets();
           const ours = platform && (phoneNumberId ? platform.phoneNumberId === phoneNumberId : platform.wabaId === wabaId);

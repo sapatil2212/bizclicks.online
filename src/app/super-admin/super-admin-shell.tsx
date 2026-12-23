@@ -6,6 +6,7 @@ import Link from "next/link";
 import { BarChart2, CreditCard, FileText, Gift, Loader2, LogOut, Menu, Plug, Settings, ShieldCheck, Stethoscope, Users, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { BrandWordmark } from "@/components/brand/wordmark";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const NAV = [
@@ -40,11 +41,8 @@ function Sidebar({ open, onClose, onSignOut }: { open: boolean; onClose: () => v
         )}
       >
         <div className="flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border px-4">
-          <Link href="/super-admin" className="flex min-w-0 items-center gap-2" onClick={onClose}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/logo/chatnexgen-logo-light.png" alt="ChatNexGen" className="h-7 w-auto object-contain dark:hidden" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/logo/chatnexgen-logo.png" alt="ChatNexGen" className="hidden h-7 w-auto object-contain dark:block" />
+          <Link href="/super-admin" aria-label="bizclicks home" className="flex min-w-0 items-center gap-2 text-foreground" onClick={onClose}>
+            <BrandWordmark />
             <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">Admin</span>
           </Link>
           <button type="button" onClick={onClose} aria-label="Close menu" className="ml-auto flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent lg:hidden">

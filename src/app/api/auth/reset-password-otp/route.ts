@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       });
 
       const emailHtml = emailLayout({
-        title: "Reset your ChatNexGen password",
+        title: "Reset your bizclicks password",
         preview: `Your password reset code is ${code}`,
         contentHtml:
           emailHeading("Reset your password") +
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
 
       await sendSystemEmail({
         to: email,
-        subject: "ChatNexGen Password Reset Code",
+        subject: "bizclicks Password Reset Code",
         text: `Your password reset code is: ${code}. It expires in 10 minutes.`,
         html: emailHtml,
       });

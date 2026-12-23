@@ -39,7 +39,7 @@ function tzOffsetMs(d: Date) {
 }
 
 /** Start of the local day `daysAgo` days back, as an instant. */
-function localDayStart(daysAgo: number): Date {
+export function localDayStart(daysAgo: number): Date {
   const now = new Date();
   const key = dayKey(new Date(now.getTime() - daysAgo * DAY));
   return new Date(new Date(`${key}T00:00:00Z`).getTime() - tzOffsetMs(now));

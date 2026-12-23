@@ -239,7 +239,7 @@ export default function SignupPage() {
           <motion.div key="form" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
             <div className="mb-3.5">
               <h1 className="text-lg font-bold tracking-tight text-[var(--m-text-heading)]">Create your account</h1>
-              <p className="text-[12px] text-[var(--m-text-tertiary)]">Set up ChatNexGen for your business in a few minutes.</p>
+              <p className="text-[12px] text-[var(--m-text-tertiary)]">Set up bizclicks for your business in a few minutes.</p>
             </div>
 
             <form onSubmit={handleSignupSubmit} className="flex flex-col gap-2.5 [&_label]:text-[10px]" noValidate>
@@ -444,7 +444,7 @@ export default function SignupPage() {
             )}
             <p className="mt-3 text-center text-[11px] text-[var(--m-text-muted)]">
               Payment trouble?{" "}
-              <a href={`https://wa.me/${WHATSAPP_CONTACT}?text=${encodeURIComponent(`Hello! I need help paying for my ChatNexGen account (${email.trim()}).`)}`} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-500 hover:text-emerald-400">
+              <a href={`https://wa.me/${WHATSAPP_CONTACT}?text=${encodeURIComponent(`Hello! I need help paying for my bizclicks account (${email.trim()}).`)}`} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-500 hover:text-emerald-400">
                 Chat with us on WhatsApp
               </a>
             </p>

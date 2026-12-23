@@ -9,6 +9,7 @@ import { INDUSTRY_FEATURES } from "@/components/industries/industry-features";
 import { INDUSTRIES, industryHref } from "@/components/industries/industry-nav";
 import { IndustryFeatures, IndustryLinks } from "@/components/industries/industry-sections";
 import { ProblemSolver } from "@/components/industries/problem-solver";
+import { RestaurantExplorer } from "@/components/industries/restaurant/restaurant-explorer";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,19 @@ export default async function IndustryPage({ params }: Props) {
             <Heading>Try it like your staff would</Heading>
             <div className="mt-8">
               <ClinicDemoExplorer hints={CLINIC_HINTS} />
+            </div>
+          </div>
+        </section>
+      )}
+      {slug === "hotels-and-restaurants" && (
+        <section id="restaurant-demo" className={cn("scroll-mt-20 bg-white py-16 lg:py-20", GUTTER)}>
+          <div className="mx-auto max-w-[1120px]">
+            <Heading>Explore the restaurant tools</Heading>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--m-text-tertiary)]">
+              Everything from the table QR code to the end-of-day report. Click through each screen the way your guests and staff would use it.
+            </p>
+            <div className="mt-8">
+              <RestaurantExplorer />
             </div>
           </div>
         </section>

@@ -25,18 +25,18 @@ export const FAQ_ITEMS: FAQEntry[] = [
     category: "Getting Started",
   },
   {
-    q: "Can I send bulk WhatsApp messages using ChatNexGen?",
-    a: "Yes. ChatNexGen supports bulk WhatsApp broadcast campaigns through our official Meta Cloud API integration. You can send personalized, pre-approved templates to thousands of opted-in contacts, subject to your current Meta messaging tier and quality rating.",
+    q: "Can I send bulk WhatsApp messages using bizclicks?",
+    a: "Yes. bizclicks supports bulk WhatsApp broadcast campaigns through our official Meta Cloud API integration. You can send personalized, pre-approved templates to thousands of opted-in contacts, subject to your current Meta messaging tier and quality rating.",
     category: "Limits & Safety",
   },
   {
     q: "Do I need WhatsApp Business API access?",
-    a: "Yes. Official WhatsApp Business Platform access is required for compliant API broadcasting. ChatNexGen guides you through Embedded Signup so you can connect your WhatsApp Business Account in minutes without technical overhead.",
+    a: "Yes. Official WhatsApp Business Platform access is required for compliant API broadcasting. bizclicks guides you through Embedded Signup so you can connect your WhatsApp Business Account in minutes without technical overhead.",
     category: "Pricing & API",
   },
   {
     q: "Will my WhatsApp number get banned if I send broadcasts?",
-    a: "No, as long as you follow WhatsApp Business policies. Because ChatNexGen runs strictly on the official Meta Cloud API, uses Meta-approved templates, enforces explicit opt-in, and honors instant STOP opt-outs, you avoid the ban risks of unofficial scraping or grey-area bulk tools.",
+    a: "No, as long as you follow WhatsApp Business policies. Because bizclicks runs strictly on the official Meta Cloud API, uses Meta-approved templates, enforces explicit opt-in, and honors instant STOP opt-outs, you avoid the ban risks of unofficial scraping or grey-area bulk tools.",
     category: "Limits & Safety",
   },
   {
@@ -45,7 +45,7 @@ export const FAQ_ITEMS: FAQEntry[] = [
     category: "Limits & Safety",
   },
   {
-    q: "Can I import contacts into ChatNexGen?",
+    q: "Can I import contacts into bizclicks?",
     a: "Yes. You can import opted-in customer contacts via CSV/Excel upload, sync them through webhooks and CRM integrations, and organize everyone with custom attributes and tags for targeted segmentation.",
     category: "Getting Started",
   },
@@ -61,22 +61,22 @@ export const FAQ_ITEMS: FAQEntry[] = [
   },
   {
     q: "Can I track broadcast delivery, clicks, and retarget unread users?",
-    a: "Yes. ChatNexGen tracks real-time Sent, Delivered, Read, Failed, Replied, and CTA Click metrics. With Smart Retargeting, you can launch a follow-up campaign in one click to contacts who didn't read or click your previous broadcast.",
+    a: "Yes. bizclicks tracks real-time Sent, Delivered, Read, Failed, Replied, and CTA Click metrics. With Smart Retargeting, you can launch a follow-up campaign in one click to contacts who didn't read or click your previous broadcast.",
     category: "Automation",
   },
   {
     q: "Can multiple team members manage WhatsApp replies?",
-    a: "Yes. Every reply to a broadcast automatically routes into ChatNexGen's Shared Team Inbox, where multiple agents can collaborate, assign conversations, add internal notes, and update CRM pipeline stages.",
+    a: "Yes. Every reply to a broadcast automatically routes into bizclicks's Shared Team Inbox, where multiple agents can collaborate, assign conversations, add internal notes, and update CRM pipeline stages.",
     category: "Automation",
   },
   {
-    q: "Does ChatNexGen charge extra markup on Meta WhatsApp API fees?",
-    a: "No. ChatNexGen charges 0% markup on official Meta WhatsApp conversation fees. Meta conversation charges depend on message category (Marketing, Utility, Authentication) and recipient country, billed transparently alongside your ChatNexGen plan.",
+    q: "Does bizclicks charge extra markup on Meta WhatsApp API fees?",
+    a: "No. bizclicks charges 0% markup on official Meta WhatsApp conversation fees. Meta conversation charges depend on message category (Marketing, Utility, Authentication) and recipient country, billed transparently alongside your bizclicks plan.",
     category: "Pricing & API",
   },
   {
-    q: "How fast can I get started with ChatNexGen?",
-    a: "You can create your ChatNexGen workspace, connect your WhatsApp Business number via Meta Embedded Signup, import contacts, and send your first broadcast campaign in under 30 minutes.",
+    q: "How fast can I get started with bizclicks?",
+    a: "You can create your bizclicks workspace, connect your WhatsApp Business number via Meta Embedded Signup, import contacts, and send your first broadcast campaign in under 30 minutes.",
     category: "Getting Started",
   },
 ];

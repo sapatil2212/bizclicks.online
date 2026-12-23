@@ -91,7 +91,7 @@ export function PlatformFeatures() {
             Everything You Need for WhatsApp Engagement
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[var(--m-text-tertiary)] leading-relaxed">
-            Broadcasting is only half the journey. ChatNexGen connects campaigns directly to AI
+            Broadcasting is only half the journey. bizclicks connects campaigns directly to AI
             workflows, CRM pipelines, and your shared team inbox.
           </p>
         </div>

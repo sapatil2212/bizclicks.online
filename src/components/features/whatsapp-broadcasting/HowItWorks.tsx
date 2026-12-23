@@ -33,7 +33,7 @@ const STEPS: StepItem[] = [
     title: "Connect Official API",
     summary: "Link your WhatsApp Business number via Meta Embedded Signup in under 5 minutes.",
     detail:
-      "Authorize your Meta Business Account inside ChatNexGen with zero manual webhook wiring. Your number goes live immediately on the official Cloud API.",
+      "Authorize your Meta Business Account inside bizclicks with zero manual webhook wiring. Your number goes live immediately on the official Cloud API.",
     badge: "Setup · ~5 mins",
     icon: Wifi,
   },
@@ -42,7 +42,7 @@ const STEPS: StepItem[] = [
     title: "Import Contacts",
     summary: "Upload CSV/Excel lists or sync opted-in leads directly from CRM & webhooks.",
     detail:
-      "Map phone numbers, custom attributes, and opt-in consent automatically. ChatNexGen deduplicates records and validates country codes cleanly.",
+      "Map phone numbers, custom attributes, and opt-in consent automatically. bizclicks deduplicates records and validates country codes cleanly.",
     badge: "Contacts · CSV / API",
     icon: Upload,
   },

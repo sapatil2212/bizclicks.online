@@ -81,7 +81,7 @@ export function CampaignMockup() {
                 <div className="size-5 rounded-full bg-white/20 flex items-center justify-center">
                   <span className="text-[8px] font-bold text-[#ffffff]">CN</span>
                 </div>
-                <p className="text-[10px] font-bold text-[#ffffff]">ChatNexGen</p>
+                <p className="text-[10px] font-bold text-[#ffffff]">bizclicks</p>
               </div>
               {/* Message bubble */}
               <div className="p-2 bg-[#ECE5DD] dark:bg-[#1a1a2e] min-h-[72px]">
