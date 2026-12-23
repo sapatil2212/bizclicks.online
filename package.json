@@ -90,7 +90,7 @@
     "prisma": "^5.22.0",
     "simple-icons": "^13.21.0",
     "tailwindcss": "^4",
-    "typescript": "^6",
+    "typescript": "^7",
     "vitest": "^4.1.6"
   },
   "overrides": {
